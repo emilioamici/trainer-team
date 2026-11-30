@@ -14,12 +14,16 @@ export const applyTheme = (pref: ThemePref, palette: PaletteId = getPalette()) =
   const colors = paletteColors(palette)
   const root = document.documentElement
   try { pref === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, pref) } catch { /* ignora */ }
-  const eff: ThemePref = nostalgiaActive() ? 'dark' : pref // Modalità Nostalgia: sempre scuro (la preferenza resta salvata)
+  const nos = nostalgiaActive()
+  if (nos) root.dataset.nostalgia = 'on'
+  else delete root.dataset.nostalgia
+  const eff: ThemePref = nos ? 'dark' : pref // Modalità Nostalgia: sempre scuro (la preferenza resta salvata)
   if (eff === 'auto') delete root.dataset.theme
   else root.dataset.theme = eff
   const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
   metas.forEach((m) => {
-    if (eff === 'auto') m.content = m.media.includes('dark') ? colors.dark : colors.light
+    if (nos) m.content = '#12110f'
+    else if (eff === 'auto') m.content = m.media.includes('dark') ? colors.dark : colors.light
     else m.content = colors[eff]
   })
 }

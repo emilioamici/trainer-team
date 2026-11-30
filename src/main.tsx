@@ -6,6 +6,7 @@ import { StoreProvider } from './state/store'
 import { getTheme, applyTheme } from './lib/theme'
 import './index.css'
 import './palettes.css'
+import './nostalgia.css'
 
 applyTheme(getTheme())
 
