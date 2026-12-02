@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { lang, t } from '../i18n'
 import { buildImportPrompt } from '../lib/aiPrompt'
-import { copyText, downloadJSON, readFileText } from '../lib/files'
+import { copyText, downloadJSON, downloadText, readFileText } from '../lib/files'
+import { planToCsv } from '../lib/csv'
+import { uid } from '../lib/ids'
+import { parseRows, parseWorkoutText } from '../lib/workoutText'
 import { addDays, todayISO, weekStart } from '../lib/dates'
-import { addSessions } from '../lib/db'
+import { addSessions, blankSession } from '../lib/db'
 import {
   cloneSessionsWithNewIds,
   exportAllAthletes,
@@ -53,6 +56,7 @@ export function ImportExportSheet({
   const [text, setText] = useState('')
   const [start, setStart] = useState(defaultWeek)
   const [err, setErr] = useState('')
+  const [rows, setRows] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const aiFile = useRef<HTMLInputElement>(null)
   const [aiOn, setAiOn] = useState(false)
@@ -106,6 +110,21 @@ export function ImportExportSheet({
         }
       })()
     : null
+
+  const doRows = () => {
+    if (!currentSrc) return
+    const parsed = parseRows(rows, new Date().getFullYear())
+    const sessions = parsed
+      .map((r) => ({ r, w: parseWorkoutText(r.text) }))
+      .filter((x) => !x.w.rest && x.w.blocks.length)
+      .map(({ r, w }) => ({ ...blankSession(r.date, currentSrc.kind === 'linked' ? 'athlete' : e.role), title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })) }))
+    if (!sessions.length) { setErr(t('Nessuna riga valida: ogni riga deve iniziare con la data (es. 19/01) seguita dall’allenamento.')); return }
+    e.mutate(currentSrc.id, (d) => addSessions(d, sessions, e.by()))
+    e.announce(currentSrc.id, { type: 'plan' })
+    e.notify(t('Importate {n} sessioni', { n: sessions.length }))
+    setRows('')
+    onClose()
+  }
 
   const doExportAll = () => {
     const athletesData = coachAthleteSources
@@ -279,6 +298,12 @@ export function ImportExportSheet({
               </div>
             )}
 
+            {currentDb && (
+              <button className="btn btn-soft w-full" onClick={() => downloadText(`${base}-piano.csv`, planToCsv(currentDb))}>
+                <Download size={16} />
+                {t('Esporta per Excel (CSV)')}
+              </button>
+            )}
             <button className="btn btn-soft w-full" onClick={() => downloadJSON('trainer-modello-piano.json', templatePlan())}>
               <Download size={16} />
               {t('Scarica il modello (settimana tipo)')}
@@ -346,6 +371,14 @@ export function ImportExportSheet({
                 />
               </details>
               <p className="text-xs text-muted">{t('L’AI vede il contenuto del file: se contiene dati personali, usa un servizio di cui ti fidi.')}</p>
+            </Fold>
+
+            <Fold id="import-rows" icon={<FileUp size={18} />} title={t('Incolla righe da Excel')} summary={t('Data + allenamento, una riga per giorno')}>
+              <p className="text-xs text-muted">
+                {t("Copia da Excel le colonne data e allenamento e incollale qui. Esempio: 19/01 → 4 km fondo + 6x1000 @3'45'' rec 2' + 2 km scarico. «Riposo» viene saltato.")}
+              </p>
+              <textarea className="input min-h-24 font-mono text-xs" aria-label={t('Righe da Excel')} value={rows} onChange={(ev) => setRows(ev.target.value)} />
+              <button type="button" className="btn btn-primary w-full" disabled={!rows.trim()} onClick={doRows}>{t('Aggiungi righe al piano')}</button>
             </Fold>
 
             <input

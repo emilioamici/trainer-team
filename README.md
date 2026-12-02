@@ -13,6 +13,12 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
 - **Importa con AI** (Coach, serve il Worker con `GEMINI_API_KEY`) – in Importa, «Converti un file con l'AI»: PDF/foto/CSV letti da Gemini (piano gratuito) con tetto mensile; il JSON compare per il controllo prima dell'import. Vedi `worker/README.md`.
 - **Grafica minimal** – come money-duo: superfici piatte con un filo sottile, niente ombre, sfocature, sfumature o macchie di colore; barra di navigazione piena, angoli più sobri.
 - **Interfaccia compatta** – spaziature, angoli, titoli e pulsanti ridotti per vedere più contenuto per schermata.
+- **Strumenti per il coach** –
+  - *Scrivi come in Excel*: nel Piano ogni giorno ha una riga di testo («4 km fondo + 6x1000 @3'45'' rec 2' + 2 km scarico»), che diventa un allenamento a blocchi; stessa cosa nell'editor («Interpreta»). Sposta un allenamento di un giorno (scambia se occupato), incolla righe da Excel (data + allenamento) ed esporta il piano in CSV per Excel.
+  - *Panoramica* in Atleti: per ogni atleta oggi, settimana, km fatti/previsti, sedute da registrare e segnali (fastidi, RPE alto, commenti con «dolore»…), con chi ha più bisogno di attenzione in cima.
+  - *Risultati dall'orologio*: nel feedback di una corsa si carica il file FIT, GPX o TCX (Garmin, Strava…): km, passo, battiti, cadenza, dislivello e parziali si compilano da soli e vengono confrontati con il piano (ritmo previsto/reale per ripetuta). Il file si legge sul dispositivo, non viene caricato altrove.
+  - *Km Q / F / M / D+* di settimana e mese nel Piano, come le colonne del foglio.
+  - *Fastidi fisici* (zona e intensità) con andamento, e *commenti* coach ⇄ atleta su ogni seduta con notifica.
 - **Piano** – vista settimanale e mensile, aggiunta/modifica/duplica/elimina sessioni, copia della settimana precedente, **import/export JSON** (con modello di esempio).
 - **Atleti / Progressi** – *Coach*: elenco atleti, completamento settimanale, feedback recenti, inviti. *Atleta*: sessioni, ore, km, RPE medio, grafici e storico.
 - **Profilo** – ruolo (Atleta/Coach, cambiabile in ogni momento), tema e lingua (italiano/inglese), Client ID, stato di sincronizzazione, collegamento a un coach, backup.

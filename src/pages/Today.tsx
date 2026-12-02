@@ -1,7 +1,7 @@
 import { CalendarOff, Check, Plus, Timer } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
-import { BlockList, FeedbackSummary } from '../components/Workout'
+import { BlockList, FeedbackSummary, ResultBox } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
 import { DISCIPLINES, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
@@ -34,6 +34,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         {s.coachNotes && <p className="rounded-lg bg-brand/10 p-2.5 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{s.coachNotes}</p>}
         <BlockList blocks={s.blocks} />
         <FeedbackSummary fb={s.feedback} status={s.status} />
+        <ResultBox s={s} />
         <div className="flex gap-2">
           {(canLog || canEdit) && s.blocks.length > 0 && <button data-tour="today-timer" className="btn btn-soft !py-2" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
           {canLog && <button data-tour="today-feedback" className={`btn flex-1 !py-2 ${s.status === 'planned' ? 'btn-primary' : 'btn-soft'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{s.status === 'planned' ? t('Completa') : t('Modifica feedback')}</button>}

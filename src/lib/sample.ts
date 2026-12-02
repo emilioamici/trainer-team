@@ -16,6 +16,7 @@ interface Tpl {
   notes?: string
   blocks: WorkoutBlock[]
   log?: Partial<WorkoutFeedback>
+  comments?: { by: 'coach' | 'athlete'; text: string }[]
 }
 
 const weekTemplatePro = (): Tpl[] => [
@@ -101,6 +102,7 @@ const toSession = (t: Tpl, date: string, status: SessionStatus): WorkoutSession 
     feedback: status === 'planned' ? null : { loggedAt: stamp, ...(t.log ?? {}) },
     logUpdatedAt: stamp,
     updatedAt: stamp,
+    ...(t.comments ? { comments: t.comments.map((c, i) => ({ id: `c-${date}-${t.day}-${i}`, by: c.by, text: c.text, at: `${date}T${String(10 + i).padStart(2, '0')}:00:00.000Z` })) } : {}),
   }
 }
 
@@ -116,7 +118,12 @@ const weekTemplateRunner = (): Tpl[] => [
       b('main', 'Ripetute 1000 m', { sets: '6', distance: '1000 m', pace: "3'45\" /km", rest: "2'" }),
       b('cooldown', 'Scarico', { distance: '2 km', pace: "5'30\" /km" }),
     ],
-    log: { durationMin: 68, distanceKm: 13.4, avgPace: '4:48', rpe: 8, feel: 'good', comment: "Ripetute 3'46\" - 3'44\" - 3'43\" - 3'41\" - 3'42\" - 3'38\". Gambe buone, un po' di vento nelle prime due." },
+    log: {
+      durationMin: 68, distanceKm: 13.4, avgPace: '4:48', rpe: 8, feel: 'good', elevGain: 42, avgHr: 163, maxHr: 187, cadence: 176,
+      laps: [{ d: 4000, t: 1290, hr: 148 }, ...[226, 224, 223, 221, 222, 218].map((t) => ({ d: 1000, t, hr: 178 })), { d: 2000, t: 640, hr: 150 }],
+      comment: 'Gambe buone, un po’ di vento nelle prime due.',
+    },
+    comments: [{ by: 'coach', text: 'Ottima gestione: le ultime due sono le più veloci, come previsto.' }, { by: 'athlete', text: 'Grazie! Giovedì faccio scarico vero.' }],
   },
   {
     day: 2,
@@ -175,7 +182,7 @@ const weekTemplateRunner = (): Tpl[] => [
       b('main', 'Blocco 2', { distance: '5 km', pace: "4'15\" /km" }),
       b('main', 'Blocco 3', { distance: '3 km', pace: "4'00\" /km" }),
     ],
-    log: { durationMin: 69, distanceKm: 16.2, avgPace: '4:16', rpe: 7, feel: 'great', comment: "Blocchi 4'26\" - 4'13\" - 3'56\". Bel lavoro, finale forte." },
+    log: { durationMin: 69, distanceKm: 16.2, avgPace: '4:16', rpe: 7, feel: 'great', elevGain: 60, avgHr: 171, maxHr: 190, cadence: 178, pain: [{ zone: 'Flessore', level: 2 }], comment: "Blocchi 4'26\" - 4'13\" - 3'56\". Bel lavoro, finale forte, solo un po’ di fastidio al flessore." },
   },
   {
     day: 7,
@@ -207,7 +214,7 @@ const weekTemplateTri = (): Tpl[] => [
     discipline: 'ergo',
     notes: 'Cadenza 85-95 rpm, sempre in conversazione.',
     blocks: [b('main', 'Bici a ritmo costante', { duration: "60'", zone: 'Z2', notes: 'Cadenza 85-95 rpm' })],
-    log: { durationMin: 60, distanceKm: 28, rpe: 4, feel: 'good', comment: 'Pedalata fluida, battiti stabili.' },
+    log: { durationMin: 60, distanceKm: 28, rpe: 4, feel: 'good', avgHr: 138, pain: [{ zone: 'Schiena', level: 3 }], comment: 'Pedalata fluida, battiti stabili. Un po’ di schiena dopo 50 minuti.' },
   },
   {
     day: 3,

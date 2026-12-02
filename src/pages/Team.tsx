@@ -16,9 +16,10 @@ import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { getGroupColor, getGroupIcon } from '../lib/branding'
-import { FEELS } from '../lib/disciplines'
+import { FEELS, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, todayISO, weekStart } from '../lib/dates'
 import { lastCompleted, periodStats } from '../lib/db'
+import { athleteOverview } from '../lib/overview'
 import { useEngine } from '../state/store'
 import type { TrainingPlanDatabase, WorkoutSession } from '../types'
 
@@ -44,6 +45,11 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
     return !!db && !isGroup(db)
   })
   const pros = filteredList
+  // panoramica: chi ha più bisogno di attenzione per primo
+  const overviews = filteredList
+    .map((src) => ({ s: src, db: e.dbOf(src.id)! }))
+    .map((x) => ({ ...x, o: athleteOverview(x.db, today) }))
+    .sort((a, b) => b.o.attention - a.o.attention)
 
   const feedbacks = filteredList
     .flatMap((s) => {
@@ -77,6 +83,39 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           </div>
         }
       />
+      {filteredList.length > 0 && (
+        <section className="card mb-2 overflow-hidden" data-testid="overview" aria-label={t('Panoramica atleti')}>
+          <p className="label !mb-0 px-2.5 pt-2">{t('Panoramica')}</p>
+          <ul className="divide-y divide-line">
+            {overviews.map(({ s: src, db, o }) => (
+              <li key={src.id}>
+                <button
+                  type="button"
+                  className="flex w-full flex-col gap-1 px-2.5 py-2 text-left hover:bg-line/40"
+                  onClick={() => { e.setActive(src.id); onOpenPlan() }}
+                  aria-label={`${t('Vedi piano')}: ${db.athlete.name}`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-semibold">{db.athlete.name.replace(/\s*\(.*$/, '')}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs">
+                      <span className="text-muted">{o.weekDone}/{o.weekSessions}</span>
+                      {(o.weekPlannedKm > 0 || o.weekDoneKm > 0) && <span className="text-muted">{o.weekDoneKm}/{o.weekPlannedKm} km</span>}
+                      {o.today === 'none' ? <Badge className="bg-line/60 text-muted">{t('Riposo')}</Badge> : <Badge className={STATUS_BADGE[o.today]}>{t(STATUS_LABEL[o.today])}</Badge>}
+                    </span>
+                  </span>
+                  {(o.flags.length > 0 || o.missing > 0) && (
+                    <span className="flex flex-wrap gap-1 text-[11px] font-semibold">
+                      {o.pain.map((p) => <span key={p.zone} className="rounded-md bg-exp/10 px-1.5 py-0.5 text-exp">{p.zone} {p.level}/10 {p.trend === 'up' ? '↑' : p.trend === 'down' ? '↓' : ''}</span>)}
+                      {o.flags.filter((f) => f.kind === 'rpe' || f.kind === 'note').map((f) => <span key={f.kind} className="rounded-md bg-warn/15 px-1.5 py-0.5 text-warn">{f.kind === 'rpe' ? f.text : `${t('Commento da leggere')}: ${f.text}`}</span>)}
+                      {o.missing > 0 && <span className="rounded-md bg-line/70 px-1.5 py-0.5 text-muted">{t('Da registrare')}: {o.missing}</span>}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="space-y-2">
         {filteredList.length === 0 && (
           <EmptyState
