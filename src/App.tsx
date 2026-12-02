@@ -31,8 +31,8 @@ export default function App() {
   }, [tab])
 
   const gate = e.gateMode()
-  // il ruolo decide quali schede esistono: coach = Gruppi + Atleti, atleta = Progressi (cambiando ruolo la scheda si adegua)
-  const tabNow: Tab = e.role === 'coach' ? (tab === 'team' ? 'groups' : tab) : tab === 'groups' || tab === 'athletes' ? 'team' : tab
+  // il ruolo decide quali schede esistono: coach = Atleti, atleta = Progressi (cambiando ruolo la scheda si adegua)
+  const tabNow: Tab = e.role === 'coach' ? (tab === 'team' ? 'athletes' : tab) : tab === 'athletes' ? 'team' : tab
   const goPlan = (date?: string) => {
     setPlanDate(date ?? null)
     setTab('plan')
@@ -64,7 +64,7 @@ export default function App() {
             >
               {tab === 'today' && <Today onGoPlan={goPlan} />}
               {tab === 'plan' && <Plan initialDate={planDate} />}
-              {(tabNow === 'team' || tabNow === 'groups' || tabNow === 'athletes') && <Team kind={tabNow === 'athletes' ? 'athletes' : 'groups'} onOpenPlan={goPlan} />}
+              {(tabNow === 'team' || tabNow === 'athletes') && <Team onOpenPlan={goPlan} />}
             </m.main>
           </AnimatePresence>
         </div>

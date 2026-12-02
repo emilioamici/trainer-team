@@ -77,7 +77,6 @@ const today = new Date(); const iso = `${today.getFullYear()}-${String(today.get
   ok(true, 'coach collegato a Google dalla schermata di accesso')
   await nav(cp, 'Atleti')
   await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
-  await cp.getByRole('tab', { name: 'Individual Athlete', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Luca Rossi')
   await cp.getByLabel('Email Google dell’atleta (facoltativa per invito)').fill('atleta@x.it')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()

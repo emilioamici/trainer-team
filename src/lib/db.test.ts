@@ -86,11 +86,11 @@ describe('registro del coach', () => {
 
 describe('statistiche e demo', () => {
   it('la demo copre 3 settimane con sessioni completate e pianificate', () => {
-    const db = sampleDb(1)
-    expect(db.sessions.length).toBeGreaterThan(15)
+    const db = sampleDb()
+    expect(db.sessions.length).toBeGreaterThan(10)
     expect(db.sessions.some((s) => s.status === 'planned')).toBe(true)
     const st = periodStats(db.sessions)
-    expect(st.done).toBeGreaterThan(5)
+    expect(st.done).toBeGreaterThan(2)
     expect(st.avgRpe).not.toBeNull()
     expect(parseDb(JSON.parse(JSON.stringify(db)))).toEqual(db)
   })

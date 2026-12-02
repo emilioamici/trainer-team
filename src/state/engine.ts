@@ -125,7 +125,7 @@ export class Engine {
   // ---------- elenco dei piani ----------
   private personal = (): Source => ({ id: 'personal', kind: 'personal', fileId: this.personalFileId, name: t('Il mio piano') })
   private demos = (): Source[] => this.demoEnabled
-    ? ([1, 2] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
+    ? ([1] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
     : []
   private athletes = (): Source[] => this.registry.athletes.map((e) => ({ id: 'athlete:' + e.athleteId, kind: 'coach-athlete' as const, fileId: e.fileId, name: e.name }))
   private linkedSources = (): Source[] => this.linked.map((l) => ({ id: l.id, kind: 'linked' as const, fileId: l.fileId, name: this.rt.get(l.id)?.db?.athlete.name || l.name }))
@@ -135,7 +135,7 @@ export class Engine {
   sources = (): Source[] =>
     orderSources(
       this.role === 'coach'
-        ? [...this.athletes(), ...this.demos().slice(0, 2), this.personal()]
+        ? [...this.athletes(), ...this.demos(), this.personal()]
         : [...this.linkedSources(), this.personal(), ...this.demos().slice(0, 1)],
       this.planOrder,
     )
@@ -192,7 +192,7 @@ export class Engine {
     if (cached) {
       try { r.db = parseDb(cached.db); r.rev = cached.rev; r.dirty = !!cached.dirty; r.reconciled = false; r.status = s.fileId ? (r.dirty ? 'pending' : 'synced') : 'local'; return } catch { /* copia danneggiata: si ricrea */ }
     }
-    if (s.kind === 'demo') r.db = sampleDb(s.id === 'demo:2' ? 2 : 1)
+    if (s.kind === 'demo') r.db = sampleDb()
     else if (s.kind === 'personal') r.db = placeholderDb(newAthlete(this.profileName || t('Io')), this.by())
     else if (s.kind === 'coach-athlete') {
       const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === s.id)

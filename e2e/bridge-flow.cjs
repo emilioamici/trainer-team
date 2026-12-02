@@ -113,7 +113,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cp.getByRole('button', { name: /Sono un coach/ }).click(); await cp.getByRole('button', { name: 'Continua con Google' }).click()
   await cp.waitForSelector('text=Collegato a Google come coach@x.it', { timeout: 10000 })
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
-  await cp.getByRole('tab', { name: 'Individual Athlete', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Luca Rossi')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Impostazioni', exact: true }).nth(1).click()
@@ -171,21 +170,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const s2 = JSON.parse(f.content).sessions.find((s) => s.title === 'Test 10 km')
   ok(s2.coachNotes === 'Nota del coach' && s2.feedback.comment === 'Via ponte 2', 'scritture concorrenti dal ponte: 409 gestito con rilettura e merge, nessuna perdita')
 
-  // ---- atleta di un GRUPPO: niente presenze né componenti, solo gli allenamenti ----
-  { const doc = JSON.parse(f.content); const later = new Date(Date.now() + 120000).toISOString()
-    doc.athlete = { ...doc.athlete, targetKind: 'group', members: ['Anna', 'Bruno'], updatedAt: later }
-    const sess = doc.sessions.find((x) => x.title === 'Test 10 km'); sess.attendance = ['Anna']; sess.planUpdatedAt = later; sess.updatedAt = later
-    f.content = JSON.stringify(doc); f.version++ }
-  await syncNow(ap); await nav(ap, 'Oggi'); await ap.waitForSelector('text=Test 10 km')
-  ok(await ap.getByText(/presenti/i).count() === 0 && await ap.getByText('Anna').count() === 0, 'atleta di un gruppo: nessuna presenza né componente in "Oggi"')
-  await nav(ap, 'Piano'); await ap.waitForSelector('text=Test 10 km')
-  ok(await ap.getByText('Anna').count() === 0 && await ap.getByText('1/2').count() === 0, 'atleta di un gruppo: nessun conteggio presenze nel piano')
-  await syncNow(cp); await nav(cp, 'Piano'); await cp.waitForSelector('text=Test 10 km')
-  ok(await cp.getByText('1/2').count() > 0, 'il coach continua a vedere i conteggi delle presenze')
-  // si torna a un atleta singolo per le prove successive
-  { const doc = JSON.parse(f.content); const later = new Date(Date.now() + 240000).toISOString(); doc.athlete = { ...doc.athlete, targetKind: 'individual', members: [], updatedAt: later }; f.content = JSON.stringify(doc); f.version++ }
-  await syncNow(cp); await syncNow(ap)
-
   // ---- atleta singolo già condiviso: niente codice, «Annulla condivisione» ----
   await nav(cp, 'Atleti'); await cp.locator('article', { hasText: 'Luca Rossi' }).getByRole('button', { name: 'Impostazioni', exact: true }).click()
   await cp.getByRole('button', { name: 'Annulla condivisione' }).first().waitFor()
@@ -208,7 +192,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cp.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
   await cp.keyboard.press('Escape')
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
-  await cp.getByRole('tab', { name: 'Individual Athlete', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Anna Verdi'); await cp.getByLabel('Email Google dell’atleta (facoltativa per invito)').fill('anna@x.it')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
   await nav(cp, 'Atleti')

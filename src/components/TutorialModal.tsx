@@ -160,14 +160,14 @@ export function TutorialModal({
         <div className="space-y-3 text-sm text-ink/90">
           <p>
             {t(
-              'Trainer Team è l’applicazione progettata per preparatori atletici e maestri di tennis FIT: gestisci i gruppi della scuola tennis, gli atleti agonisti individuali e le tabelle di lavoro con facilità.'
+              'Trainer Team è l’applicazione progettata per preparatori atletici e maestri di tennis FIT: gestisci i tuoi atleti individuali e le tabelle di lavoro con facilità.'
             )}
           </p>
           <div className="grid grid-cols-2 gap-2 pt-2">
             <div className="rounded-xl border border-line bg-surface/60 p-3">
-              <span className="mb-1 block font-bold text-brand">{t('Gruppi Scuola Tennis')}</span>
+              <span className="mb-1 block font-bold text-brand">{t('Atleti individuali')}</span>
               <span className="text-xs text-muted">
-                {t('Agonistica, Under, SAT e atleti con calendario palestra dedicato.')}
+                {t('Una scheda e un piano dedicati a ognuno, con feedback e progressi.')}
               </span>
             </div>
             <div className="rounded-xl border border-line bg-surface/60 p-3">
@@ -182,40 +182,24 @@ export function TutorialModal({
     },
     {
       id: 'coach-team',
-      title: t('Gestione Gruppi e Atleti (schede Gruppi e Atleti)'),
-      subtitle: t('Organizza i tuoi allievi e pianifica gli orari'),
-      badge: t('Gruppi e Atleti'),
+      title: t('Gestione Atleti (scheda Atleti)'),
+      subtitle: t('Organizza i tuoi atleti'),
+      badge: t('Atleti'),
       icon: Users,
       color: 'from-blue-600 to-cyan-500',
       content: (
         <div className="space-y-3 text-sm text-ink/90">
           <p>
             {t(
-              'Dalle schede "Gruppi" e "Atleti" puoi creare nuovi gruppi di allenamento o schede per atleti individuali.'
+              'Dalla scheda "Atleti" puoi creare le schede dei tuoi atleti individuali.'
             )}
           </p>
           <ul className="space-y-2 text-xs">
             <li className="flex items-start gap-2">
               <Check className="mt-0.5 shrink-0 text-brand" size={15} />
               <span>
-                <b>{t('Orari palestra anti-conflitto:')}</b>{' '}
-                {t(
-                  'Imposta i giorni della settimana e le fasce orarie; se un orario è già occupato da un altro gruppo, riceverai un alert immediato.'
-                )}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Check className="mt-0.5 shrink-0 text-brand" size={15} />
-              <span>
                 <b>{t('Colori e icone personalizzate:')}</b>{' '}
-                {t('Identifica visivamente ogni gruppo con un’icona e un colore dedicato.')}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Check className="mt-0.5 shrink-0 text-brand" size={15} />
-              <span>
-                <b>{t('Filtro allievi integrato:')}</b>{' '}
-                {t('Cerca velocemente i ragazzi o aggiungine di nuovi direttamente dalla lista.')}
+                {t('Identifica visivamente ogni atleta con un’icona e un colore dedicato.')}
               </span>
             </li>
           </ul>
@@ -233,7 +217,7 @@ export function TutorialModal({
         <div className="space-y-3 text-sm text-ink/90">
           <p>
             {t(
-              'Ogni gruppo o atleta dispone di un codice invito univoco e di un link diretto per la sincronizzazione.'
+              'Ogni atleta dispone di un codice invito univoco e di un link diretto per la sincronizzazione.'
             )}
           </p>
           <div className="rounded-xl border border-line bg-surface/60 p-3.5 space-y-2">
@@ -242,7 +226,7 @@ export function TutorialModal({
               <span>{t('Come invitare i ragazzi:')}</span>
             </div>
             <ol className="list-decimal pl-4 space-y-1.5 text-xs text-muted">
-              <li>{t('Tocca l’ingranaggio (Impostazioni) sulla scheda del gruppo o atleta, in Gruppi o Atleti.')}</li>
+              <li>{t('Tocca l’ingranaggio (Impostazioni) sulla scheda dell’atleta, in Atleti.')}</li>
               <li>{t('Copia il codice d’invito o tocca "Condividi" per inviare il link.')}</li>
               <li>
                 {t(

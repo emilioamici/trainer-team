@@ -1,16 +1,15 @@
 import { CalendarOff, Check, Plus, Timer } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
-import { AttendanceBox, BlockList, FeedbackSummary } from '../components/Workout'
+import { BlockList, FeedbackSummary } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
 import { DISCIPLINES, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
-import { setAttendance } from '../lib/db'
 import type { WorkoutSession } from '../types'
 
 export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void }) {
-  const { e, src, db, canEdit, canLog, role, members: groupMembers } = useActive()
+  const { src, db, canEdit, canLog, role } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const today = todayISO()
   if (!src || !db) return <PageHeader title={t('Oggi')} />
@@ -32,16 +31,6 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
           </div>
           {s.status !== 'planned' && <Badge className={STATUS_BADGE[s.status]}>{t(STATUS_LABEL[s.status])}</Badge>}
         </div>
-        {groupMembers.length > 0 && (
-          <AttendanceBox
-            members={groupMembers}
-            attendance={s.attendance ?? []}
-            canEdit={canEdit}
-            onChange={(attendance) => {
-              e.mutate(src.id, (d) => setAttendance(d, s.id, attendance, e.by()))
-            }}
-          />
-        )}
         {s.coachNotes && <p className="rounded-2xl bg-brand/10 p-3 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{s.coachNotes}</p>}
         <BlockList blocks={s.blocks} />
         <FeedbackSummary fb={s.feedback} status={s.status} />
