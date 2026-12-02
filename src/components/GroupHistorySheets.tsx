@@ -156,10 +156,10 @@ export function GroupDetailSheet({
                   key={m.name}
                   type="button"
                   onClick={() => onSelectMember(m.name)}
-                  className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition hover:border-brand/50 hover:bg-surface/90 active:scale-[0.99] shadow-sm"
+                  className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition hover:border-brand/50 hover:bg-surface/90 active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/15 to-warn/20 text-sm font-bold text-brand ring-1 ring-brand/20">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-sm font-bold text-brand">
                       {m.name.charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -279,7 +279,7 @@ export function MemberHistorySheet({
         {/* Statistiche dell'allievo */}
         <div className="rounded-2xl border border-line bg-surface p-3.5 space-y-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand via-blue-600 to-indigo-600 text-base font-extrabold text-white shadow-md shadow-brand/20">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-base font-extrabold text-onbrand">
               {memberName.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
@@ -324,7 +324,7 @@ export function MemberHistorySheet({
               onClick={() => setFilter('attended')}
               className={`rounded-full px-2.5 py-1 transition ${
                 filter === 'attended'
-                  ? 'bg-brand text-onbrand shadow-sm'
+                  ? 'bg-brand text-onbrand'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -335,7 +335,7 @@ export function MemberHistorySheet({
               onClick={() => setFilter('all')}
               className={`rounded-full px-2.5 py-1 transition ${
                 filter === 'all'
-                  ? 'bg-brand text-onbrand shadow-sm'
+                  ? 'bg-brand text-onbrand'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -363,7 +363,7 @@ export function MemberHistorySheet({
                   key={s.id}
                   className={`rounded-2xl border p-3.5 transition-all space-y-2.5 ${
                     isPresent
-                      ? 'border-line/80 bg-surface shadow-sm'
+                      ? 'border-line/80 bg-surface'
                       : 'border-line/50 bg-surface/50 opacity-75'
                   }`}
                 >

@@ -79,7 +79,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
       </div>
 
       {onOpenTutorial && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand">
               <BookOpen size={17} />
@@ -100,7 +100,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
       )}
 
       {onOpenTour && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand">
               <Compass size={17} />

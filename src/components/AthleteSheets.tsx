@@ -92,12 +92,12 @@ export function ColorIconPicker({
                 title={c.name}
                 className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all active:scale-90 ${
                   active
-                    ? 'ring-2 ring-white ring-offset-2 ring-offset-surface shadow-sm scale-105'
+                    ? 'ring-2 ring-white ring-offset-2 ring-offset-surface scale-105'
                     : 'opacity-85 hover:opacity-100 hover:scale-105'
                 }`}
                 style={{ backgroundColor: c.hex }}
               >
-                {active && <Check size={13} className="text-white drop-shadow-sm" strokeWidth={3} />}
+                {active && <Check size={13} className="text-white" strokeWidth={3} />}
               </button>
             )
           })}
@@ -118,7 +118,7 @@ export function ColorIconPicker({
                 title={i.label}
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-90 ${
                   active
-                    ? 'border-brand bg-brand text-onbrand shadow-sm scale-105'
+                    ? 'border-brand bg-brand text-onbrand scale-105'
                     : 'border-line bg-bg text-muted hover:border-brand/40 hover:text-ink hover:scale-105'
                 }`}
               >
@@ -383,7 +383,7 @@ export function GroupMembersSelector({
               onClick={() => toggle(athleteName)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                 active
-                  ? 'bg-brand text-onbrand shadow-sm'
+                  ? 'bg-brand text-onbrand'
                   : 'border border-line bg-bg text-ink hover:border-brand/40'
               }`}
             >

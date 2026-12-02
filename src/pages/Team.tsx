@@ -168,7 +168,7 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
                             setSelectedGroupDb(db)
                             setSelectedMemberName(m)
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-brand/50 hover:bg-surface/90 hover:text-brand active:scale-95 shadow-sm"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-brand/50 hover:bg-surface/90 hover:text-brand active:scale-95"
                           title={t('Tocca per vedere lo storico di {name}', { name: m })}
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-brand" />
@@ -195,7 +195,7 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
                   aria-valuemax={100}
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn transition-all"
+                    className="h-full rounded-full bg-brand transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -339,7 +339,7 @@ const BarChart = ({
               </span>
               <div className="flex h-20 w-full items-end justify-center rounded-lg bg-line/40">
                 <div
-                  className="w-full rounded-lg bg-gradient-to-t from-brand to-sky-400 transition-all shadow-sm"
+                  className="w-full rounded-lg bg-brand transition-all"
                   style={{ height: `${Math.max(h, 4)}%` }}
                   title={`${d.label}: ${d.v}${unit}`}
                 />

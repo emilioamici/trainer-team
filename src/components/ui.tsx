@@ -6,22 +6,17 @@ import { t } from '../i18n'
 import { useEngine } from '../state/store'
 
 // ---------- sfondo vivo ----------
+/** Sfondo: tinta unita del tema (stile minimal, niente macchie di colore). */
 export function Background() {
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-24 -top-24 h-96 w-96 animate-float1 rounded-full blur-3xl" style={{ background: 'rgb(var(--blob-a))' }} />
-      <div className="absolute -right-32 top-1/4 h-[28rem] w-[28rem] animate-float2 rounded-full blur-3xl" style={{ background: 'rgb(var(--blob-b))' }} />
-      <div className="absolute -bottom-32 left-1/4 h-[30rem] w-[30rem] animate-float3 rounded-full blur-3xl" style={{ background: 'rgb(var(--blob-c))' }} />
-    </div>
-  )
+  return <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-bg" />
 }
 
 // ---------- logo ----------
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2.5 ${className}`} role="img" aria-label="Trainer Team">
-      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand via-blue-600 to-indigo-600 text-white shadow-md shadow-brand/25 ring-1 ring-white/20">
-        <Dumbbell size={18} strokeWidth={2.4} className="text-yellow-300" />
+      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-onbrand">
+        <Dumbbell size={18} strokeWidth={2.4} />
       </span>
       <div className="flex items-center gap-1.5">
         <span className="text-base font-extrabold tracking-tight text-ink">Trainer Team</span>
@@ -148,14 +143,14 @@ export function Sheet({
           aria-modal="true"
           aria-label={title}
         >
-          <m.div className="absolute inset-0 bg-ink/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <m.div className="absolute inset-0 bg-ink/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <m.div className="relative w-full max-w-lg overflow-x-hidden" initial={{ y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
             <m.div
               style={{
                 y: dragY,
                 maxHeight: vpHeight ? `${Math.min(vpHeight * 0.94, window.innerHeight * 0.92)}px` : undefined,
               }}
-              className="glass-strong flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[2rem] md:rounded-[2rem]"
+              className="glass-strong flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl md:rounded-2xl"
             >
               <div className="flex touch-none justify-center pb-1 pt-2.5" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
                 <div className="h-1.5 w-10 rounded-full bg-muted/50" />
@@ -254,7 +249,7 @@ export function Segmented<V extends string>({ value, options, onChange }: { id?:
   return (
     <div className="rounded-full border border-line bg-line/40 p-1" role="tablist">
       <div className="relative flex">
-        <span aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-surface shadow-sm transition-transform duration-300 ease-[cubic-bezier(.3,1.3,.5,1)]" style={{ width: `${100 / options.length}%`, transform: `translateX(${idx * 100}%)` }} />
+        <span aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-surface transition-transform duration-300 ease-[cubic-bezier(.3,1.3,.5,1)]" style={{ width: `${100 / options.length}%`, transform: `translateX(${idx * 100}%)` }} />
         {options.map((o) => (
           <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={`relative z-10 flex-1 rounded-full px-3 py-1.5 text-sm font-semibold ${value === o.value ? 'text-ink' : 'text-muted'}`}>{o.label}</button>
         ))}
