@@ -94,6 +94,19 @@ describe('statistiche e demo', () => {
     expect(st.avgRpe).not.toBeNull()
     expect(parseDb(JSON.parse(JSON.stringify(db)))).toEqual(db)
   })
+  it('tre atleti di esempio con piani diversi, validi e con km di corsa', () => {
+    const dbs = ([1, 2, 3] as const).map((n) => sampleDb(n))
+    expect(new Set(dbs.map((d) => d.athlete.name)).size).toBe(3)
+    expect(new Set(dbs.map((d) => d.meta.dbId)).size).toBe(3)
+    for (const d of dbs) {
+      expect(d.athlete.targetKind).toBe('individual')
+      expect(d.sessions.length).toBeGreaterThan(10)
+      expect(parseDb(JSON.parse(JSON.stringify(d)))).toEqual(d)
+    }
+    expect(periodStats(dbs[0].sessions).km).toBeGreaterThan(50) // il corridore ha km
+    expect(dbs[0].sessions.some((x) => x.blocks.some((bl) => bl.supersetId))).toBe(true) // e un superset
+    expect(dbs[1].sessions.every((x) => !x.discipline.startsWith('run_'))).toBe(true) // il tennista no
+  })
   it('periodStats somma minuti e km solo di sessioni svolte', () => {
     const st = periodStats([
       { ...blankSession('2026-03-02', 'coach'), status: 'done', feedback: { durationMin: 60, distanceKm: 10, rpe: 6, loggedAt: '' } },
