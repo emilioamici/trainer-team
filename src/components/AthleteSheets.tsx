@@ -41,13 +41,13 @@ export function ColorIconPicker({
   const CurrentIcon = getGroupIcon(icon, false)
 
   return (
-    <div className={bare ? 'space-y-2.5' : 'space-y-2.5 rounded-2xl border border-line bg-surface p-3'}>
+    <div className={bare ? 'space-y-2' : 'space-y-2 rounded-lg border border-line bg-surface p-2.5'}>
       <div className={`items-center justify-between ${bare ? 'hidden' : 'flex'}`}>
         <span className="text-xs font-bold uppercase tracking-wide text-muted">
           {t('Icona e Colore dell’atleta')}
         </span>
         <div className="flex items-center gap-1.5">
-          <span className={`flex h-7 w-7 items-center justify-center rounded-xl border ${currentColor.bg} ${currentColor.border}`}>
+          <span className={`flex h-7 w-7 items-center justify-center rounded-lg border ${currentColor.bg} ${currentColor.border}`}>
             <CurrentIcon size={16} className={currentColor.text} />
           </span>
           <span className="text-xs font-semibold text-ink">{currentColor.name}</span>
@@ -56,7 +56,7 @@ export function ColorIconPicker({
 
       <div>
         <span className="mb-1.5 block text-[11px] font-semibold text-muted">{t('Colore tema:')}</span>
-        <div className="flex flex-wrap items-center gap-2.5 py-1">
+        <div className="flex flex-wrap items-center gap-2 py-1">
           {GROUP_COLORS.map((c) => {
             const active = color === c.id
             return (
@@ -91,7 +91,7 @@ export function ColorIconPicker({
                 type="button"
                 onClick={() => onIconChange(i.id)}
                 title={i.label}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-90 ${
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-90 ${
                   active
                     ? 'border-brand bg-brand text-onbrand scale-105'
                     : 'border-line bg-bg text-muted hover:border-brand/40 hover:text-ink hover:scale-105'
@@ -153,12 +153,12 @@ export function NewAthleteSheet({
       onClose={onClose}
       title={t('Nuovo Individual Athlete')}
       footer={
-        <button className="btn btn-primary w-full !py-3" disabled={!valid || busy} onClick={go}>
+        <button className="btn btn-primary w-full !py-2" disabled={!valid || busy} onClick={go}>
           {t('Crea atleta')}
         </button>
       }
     >
-      <div className="space-y-3 pb-2">
+      <div className="space-y-2 pb-2">
         <Field label={t('Nome atleta')}>
           <input
             className="input"
@@ -280,7 +280,7 @@ export function ManageAthleteSheet({
     <>
       <Sheet open={!!src && !!db} onClose={onClose} title={db?.athlete.name ?? ''}>
         {src && db && (
-          <div className="space-y-4 pb-2">
+          <div className="space-y-3 pb-2">
             <div className="flex items-center gap-2">
               <Badge className="bg-warn/15 text-warn font-bold">
                 <User size={12} />
@@ -324,7 +324,7 @@ export function ManageAthleteSheet({
             {/* Atleta singolo già condiviso: niente codice, solo «Annulla condivisione» */}
             {checking && <p className="px-1 text-xs text-muted">{t('Controllo della condivisione…')}</p>}
             {sharedNow && (
-              <section className="space-y-3 rounded-2xl border border-line bg-surface p-3.5">
+              <section className="space-y-2 rounded-lg border border-line bg-surface p-3.5">
                 <div className="flex items-center gap-2">
                   <Share2 size={18} className="text-brand" />
                   <span className="text-sm font-bold">{t('Piano condiviso')}</span>
@@ -450,7 +450,7 @@ export function ManageAthleteSheet({
             )}
 
             {(
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
                 <div>
                   <p className="font-semibold">{t('L’atleta può modificare gli allenamenti')}</p>
                   <p className="text-xs text-muted">

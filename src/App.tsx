@@ -46,8 +46,8 @@ export default function App() {
       {!e.ready ? (
         <div className="flex h-full items-center justify-center text-sm text-muted">…</div>
       ) : (
-        <div key={lang} className="mx-auto min-h-full max-w-md px-4 pb-32 md:ml-72 md:max-w-2xl md:pb-12 md:pl-0 lg:mx-auto lg:pl-0">
-          <div className="flex items-center justify-between gap-3 pb-1 pt-4">
+        <div key={lang} className="mx-auto min-h-full max-w-md px-3 pb-20 md:ml-72 md:max-w-2xl md:pb-12 md:pl-0 lg:mx-auto lg:pl-0">
+          <div className="flex items-center justify-between gap-2 pb-0 pt-2">
             <Logo />
             <TopHeader
               onOpenNotifications={() => setNotifOpen(true)}

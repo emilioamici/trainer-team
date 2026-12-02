@@ -24,7 +24,7 @@ const detailPills = (b: WorkoutBlock): string[] => {
 
 function BlockItem({ b, tag }: { b: WorkoutBlock; tag?: string }) {
   return (
-    <div className="rounded-2xl bg-bg p-3">
+    <div className="rounded-lg bg-bg p-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold">
           {tag && <span className="mr-1.5 rounded-md bg-brand/15 px-1.5 py-0.5 text-[11px] font-bold text-brand">{tag}</span>}
@@ -52,7 +52,7 @@ function BlockItem({ b, tag }: { b: WorkoutBlock; tag?: string }) {
 
 export function BlockList({ blocks }: { blocks: WorkoutBlock[] }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {PHASE_ORDER.map((ph) => {
         const list = blocks.filter((b) => b.phase === ph)
         if (!list.length) return null
@@ -64,7 +64,7 @@ export function BlockList({ blocks }: { blocks: WorkoutBlock[] }) {
                 g.length === 1 ? (
                   <li key={g[0].id}><BlockItem b={g[0]} /></li>
                 ) : (
-                  <li key={g[0].id} data-testid="superset" className="space-y-1.5 rounded-2xl border border-brand/40 p-1.5">
+                  <li key={g[0].id} data-testid="superset" className="space-y-1.5 rounded-lg border border-brand/40 p-1.5">
                     <p className="flex items-center gap-1 px-1.5 pt-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
                       <Link2 size={12} />{t('Superset')} {String.fromCharCode(65 + (gi % 26))}
                     </p>
@@ -90,7 +90,7 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
     fb?.rpe ? `RPE ${fb.rpe}/10` : '',
   ].filter(Boolean)
   return (
-    <div className="rounded-2xl bg-inc/10 p-3 text-sm">
+    <div className="rounded-lg bg-inc/10 p-2.5 text-sm">
       <p className="flex items-center gap-2 font-semibold">
         <Badge className={STATUS_BADGE[status]}>{t(STATUS_LABEL[status])}</Badge>
         {feel && (
@@ -121,8 +121,8 @@ export function WorkoutRow({
   const Icon = d.icon
 
   return (
-    <button onClick={onClick} className="card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[0.98]">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${d.badge}`}>
+    <button onClick={onClick} className="card flex w-full items-center gap-2 p-2.5 text-left transition-transform active:scale-[0.98]">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${d.badge}`}>
         <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
@@ -194,7 +194,7 @@ export function WorkoutDetail({
         }
       >
         {s && d && Icon && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={d.badge}>
                 <Icon size={12} />
@@ -205,7 +205,7 @@ export function WorkoutDetail({
 
 
             {s.coachNotes && (
-              <p className="rounded-2xl bg-brand/10 p-3 text-sm">
+              <p className="rounded-lg bg-brand/10 p-2.5 text-sm">
                 <span className="font-semibold text-brand">{t('Note del coach')}: </span>
                 {s.coachNotes}
               </p>
@@ -325,7 +325,7 @@ export function ExercisePickerSheet({
           <li key={item.id}>
             <button
               type="button"
-              className="card flex w-full flex-col items-start gap-1 p-3 text-left transition-transform active:scale-[0.99] hover:border-brand/50"
+              className="card flex w-full flex-col items-start gap-1 p-2.5 text-left transition-transform active:scale-[0.99] hover:border-brand/50"
               onClick={() => {
                 onSelect(item)
                 onClose()
@@ -350,7 +350,7 @@ export function ExercisePickerSheet({
             </button>
           </li>
         ))}
-        {!list.length && <p className="p-4 text-center text-sm text-muted">{t('Nessun esercizio trovato.')}</p>}
+        {!list.length && <p className="p-2.5 text-center text-sm text-muted">{t('Nessun esercizio trovato.')}</p>}
       </ul>
     </Sheet>
   )
@@ -482,7 +482,7 @@ function EditorForm({
   const valid = s.title.trim().length > 0
 
   return (
-    <div className="space-y-4 pb-2 w-full max-w-full overflow-x-hidden">
+    <div className="space-y-3 pb-2 w-full max-w-full overflow-x-hidden">
       <div className="relative">
         <Field label={t('Titolo')}>
           <input
@@ -564,7 +564,7 @@ function EditorForm({
               <div
                 key={b.id}
                 id={`block-${b.id}`}
-                className={`space-y-2.5 rounded-2xl border bg-surface p-3 transition-colors focus-within:border-brand/60 ${b.supersetId ? 'border-brand/40 border-l-4' : 'border-line'}`}
+                className={`space-y-2 rounded-lg border bg-surface p-2.5 transition-colors focus-within:border-brand/60 ${b.supersetId ? 'border-brand/40 border-l-4' : 'border-line'}`}
               >
                 {bi > 0 && (
                   <button
@@ -660,7 +660,7 @@ function EditorForm({
           <div className="flex gap-2">
             <button
               type="button"
-              className="btn btn-primary flex-1 !py-2.5 !text-xs"
+              className="btn btn-primary flex-1 !py-1.5 !text-xs"
               onClick={() => setPickerPhase(ph)}
             >
               <Dumbbell size={15} />
@@ -668,7 +668,7 @@ function EditorForm({
             </button>
             <button
               type="button"
-              className="btn btn-soft flex-1 !py-2.5 !text-xs"
+              className="btn btn-soft flex-1 !py-1.5 !text-xs"
               onClick={() => addBlock(ph)}
             >
               <CirclePlus size={15} />
@@ -778,7 +778,7 @@ function FeedbackForm({
   }
 
   return (
-    <div className="space-y-4 pb-2">
+    <div className="space-y-3 pb-2">
       <Segmented
         id="fb-status"
         value={status}

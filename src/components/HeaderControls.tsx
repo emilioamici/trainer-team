@@ -193,13 +193,13 @@ export function NotificationCenter({
           </p>
         </div>
       ) : (
-        <div className="space-y-3 pb-2">
+        <div className="space-y-2 pb-2">
           <ul className="-mx-2 divide-y divide-line/50">
             {notifications.map((n) => (
               <li key={n.id}>
                 <button
                   type="button"
-                  className="flex w-full items-start gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-line/30"
+                  className="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-line/30"
                   onClick={() => markRead(n.id)}
                 >
                   <NotifIcon kind={n.kind} />
