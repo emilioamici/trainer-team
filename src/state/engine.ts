@@ -35,7 +35,7 @@ export interface Toast { id: number; msg: string; kind: 'ok' | 'err' | 'info' }
 export type AuthState = 'out' | 'in' | 'expired'
 /** Notifica in coda: parte dopo che i dati sono stati inviati a Drive. */
 interface Notice { tag: string; source: string; title: string; body: string; at: number }
-export type PlanEvent = { type: 'plan'; title?: string } | { type: 'log'; session: WorkoutSession; status: SessionStatus }
+export type PlanEvent = { type: 'plan'; title?: string } | { type: 'log'; session: WorkoutSession; status: SessionStatus } | { type: 'comment'; title: string; text: string }
 
 const LS = {
   get: (k: string) => { try { return localStorage.getItem('trainer:' + k) } catch { return null } },
@@ -724,6 +724,11 @@ export class Engine {
       const label = ev.status === 'done' ? t('Completato: {title}', { title: sess.title }) : ev.status === 'partial' ? t('Parziale: {title}', { title: sess.title }) : t('Saltato: {title}', { title: sess.title })
       const rpe = sess.feedback?.rpe
       n = { tag: `log:${sess.id}`, title: db.athlete.name, body: rpe && ev.status !== 'skipped' ? `${label} · RPE ${rpe}` : label }
+    } else if (ev.type === 'comment') {
+      const short = ev.text.length > 120 ? `${ev.text.slice(0, 117)}…` : ev.text
+      n = s.kind === 'linked'
+        ? { tag: `cm:${s.id}:${ev.title}`, title: db.athlete.name, body: `${ev.title}: «${short}»` }
+        : { tag: `cm:${s.id}:${ev.title}`, title: t('Nuovo commento del coach'), body: `${ev.title}: «${short}»` }
     } else if (s.kind === 'coach-athlete') {
       n = { tag: `plan:${s.id}:${ev.title ?? 'bulk'}`, title: t('Piano aggiornato'), body: ev.title ? t('Il coach ha modificato «{title}»', { title: ev.title }) : t('Il coach ha aggiornato il piano di allenamento') }
     } else {

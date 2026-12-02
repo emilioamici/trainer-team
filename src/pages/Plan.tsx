@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpDown, CalendarDays, ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react'
+import { ArrowUpDown, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Plus } from 'lucide-react'
 import { m } from 'framer-motion'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
@@ -9,7 +9,10 @@ import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { EmptyState, Fixed, PageHeader, Segmented } from '../components/ui'
 import { DISCIPLINES } from '../lib/disciplines'
 import { addDays, addMonths, fmtDay, fmtMonth, fmtWeekRange, monthGrid, monthStart, todayISO, weekDays, weekStart } from '../lib/dates'
-import { duplicateSession, upsertSession } from '../lib/db'
+import { blankSession, duplicateSession, shiftSession, upsertSession } from '../lib/db'
+import { uid } from '../lib/ids'
+import { kmTotals, plannedTotalKm } from '../lib/loadStats'
+import { parseWorkoutText } from '../lib/workoutText'
 
 export default function Plan({ initialDate }: { initialDate: string | null }) {
   const { e, src, db, canEdit, canLog } = useActive()
@@ -18,12 +21,39 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
   const [view, setView] = useState<'week' | 'month'>('week')
   const [cursor, setCursor] = useState(initialDate ?? today)
   const [ie, setIe] = useState(false)
+  const [quick, setQuick] = useState<Record<string, string>>({})
   if (!src || !db) return <PageHeader title={t('Piano')} />
 
   const start = weekStart(cursor)
   const days = weekDays(start)
   const weekSessions = db.sessions.filter((s) => s.date >= start && s.date <= addDays(start, 6))
   const doneCount = weekSessions.filter((s) => s.status === 'done' || s.status === 'partial').length
+
+  const addQuick = (d: string) => {
+    const w = parseWorkoutText(quick[d] ?? '')
+    if (!w.title) return
+    setQuick((q) => ({ ...q, [d]: '' }))
+    if (w.rest) { e.notify(t('Riposo: nessun allenamento da creare'), 'info'); return }
+    const base = blankSession(d, src.kind === 'linked' ? 'athlete' : e.role)
+    const sess = { ...base, title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })) }
+    e.mutate(src.id, (db0) => upsertSession(db0, sess, e.by()))
+    e.announce(src.id, { type: 'plan', title: sess.title })
+  }
+  const shift = (id: string, days: number) => { e.mutate(src.id, (db0) => shiftSession(db0, id, days, e.by())); e.announce(src.id, { type: 'plan' }) }
+
+  const monthSessions = db.sessions.filter((s) => s.date.slice(0, 7) === cursor.slice(0, 7))
+  const KmLine = ({ list }: { list: typeof db.sessions }) => {
+    const k = kmTotals(list)
+    const planned = plannedTotalKm(list)
+    if (!k.tot && !planned) return null
+    return (
+      <div className="card flex flex-wrap items-center gap-x-3 gap-y-0.5 p-2.5 text-xs" data-testid="km-line">
+        <span className="label !mb-0">{t('Km')}</span>
+        <span><b>Q</b> {k.Q}</span><span><b>F</b> {k.F}</span><span><b>M</b> {k.M}</span><span><b>D+</b> {k.D} m</span>
+        <span className="font-bold">{t('Totale')} {k.tot}{planned ? ` / ${planned} ${t('previsti')}` : ''}</span>
+      </div>
+    )
+  }
 
   const move = (dir: -1 | 1) => setCursor(view === 'week' ? addDays(cursor, 7 * dir) : addMonths(cursor, dir))
   const copyPrev = () => {
@@ -60,6 +90,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
               {canEdit && <button data-tour="plan-copy" className="btn btn-soft" onClick={copyPrev}><Copy size={16} />{t('Copia sett. precedente')}</button>}
             </div>
           </>
+          <KmLine list={weekSessions} />
           {days.map((d) => {
             const ss = db.sessions.filter((s) => s.date === d)
             return (
@@ -68,14 +99,36 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
                   <h3 className={`text-sm font-bold capitalize ${d === today ? 'text-brand' : ''}`}>{fmtDay(d)}{d === today && ` · ${t('oggi')}`}</h3>
                   {canEdit && <button className="icon-btn !min-h-8 !min-w-8 !p-1.5" onClick={() => sheets.openNew(d)} aria-label={t('Aggiungi allenamento')}><Plus size={16} /></button>}
                 </div>
-                {ss.length ? <div className="space-y-2">{ss.map((s) => <WorkoutRow key={s.id} s={s} onClick={() => sheets.openDetail(s)} />)}</div>
+                {ss.length ? <div className="space-y-2">{ss.map((s) => (
+                  <div key={s.id} className="flex items-stretch gap-1">
+                    <div className="min-w-0 flex-1"><WorkoutRow s={s} onClick={() => sheets.openDetail(s)} /></div>
+                    {canEdit && (
+                      <div className="flex flex-col justify-center">
+                        <button className="icon-btn !min-h-7 !min-w-7 !p-1" aria-label={t('Sposta al giorno prima')} onClick={() => shift(s.id, -1)}><ChevronUp size={16} /></button>
+                        <button className="icon-btn !min-h-7 !min-w-7 !p-1" aria-label={t('Sposta al giorno dopo')} onClick={() => shift(s.id, 1)}><ChevronDown size={16} /></button>
+                      </div>
+                    )}
+                  </div>
+                ))}</div>
                   : <p className="px-1 text-xs text-muted">{t('Riposo')}</p>}
+                {canEdit && (
+                  <input
+                    className="input mt-1.5 !py-1 text-xs"
+                    value={quick[d] ?? ''}
+                    aria-label={`${t('Scrivi allenamento')} ${fmtDay(d)}`}
+                    placeholder={t("Scrivi: 4 km fondo + 6x1000 @3'45'' + 2 km scarico")}
+                    onChange={(ev) => setQuick((q) => ({ ...q, [d]: ev.target.value }))}
+                    onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); addQuick(d) } }}
+                  />
+                )}
               </section>
             )
           })}
           {!weekSessions.length && <EmptyState icon={CalendarDays} title={t('Settimana libera')} text={canEdit ? t('Aggiungi un allenamento o importa un piano JSON.') : t('Il tuo coach non ha ancora programmato questa settimana.')} />}
         </div>
       ) : (
+        <div className="space-y-2">
+        <KmLine list={monthSessions} />
         <div className="card p-2.5">
           <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-muted">
             {weekDays(weekStart(today)).map((d) => <span key={d}>{fmtDay(d, { weekday: 'short' })}</span>)}
@@ -93,6 +146,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
               )
             })}
           </m.div>
+        </div>
         </div>
       )}
 

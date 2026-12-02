@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry } from './db'
+import { addComment, blankSession, parseFeedback, shiftSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry } from './db'
 import { sampleDb } from './sample'
+import { planToCsv, blocksToText } from './csv'
 
 const mk = () => newDb(newAthlete('Test'), 'x')
 const sess = (db: ReturnType<typeof mk>, date = '2026-03-02') => {
@@ -131,5 +132,39 @@ describe('segnaposto di un piano che esiste già su Drive', () => {
     await wait()
     const edited = updateAthlete(placeholder, { name: 'Luca' }, 'x')
     expect(mergeDb(edited, mk()).athlete.name).toBe('Luca')
+  })
+})
+
+describe('commenti, sposta e CSV', () => {
+  const base = () => { let d = newDb(newAthlete('A'), 'x'); const a = { ...blankSession('2026-03-02', 'coach'), title: 'Uno', blocks: [{ id: 'b', phase: 'main' as const, title: 'Fondo', distance: '10 km', pace: "4'30''" }] }; const b = { ...blankSession('2026-03-03', 'coach'), title: 'Due' }; d = upsertSession(d, a, 'x'); d = upsertSession(d, b, 'x'); return { d, a, b } }
+  it('i commenti si salvano, si rileggono e si fondono per unione', () => {
+    const { d, a } = base()
+    const c1 = addComment(d, a.id, { by: 'coach', text: 'Bravo' }, 'coach')
+    const c2 = addComment(d, a.id, { by: 'athlete', text: 'Grazie' }, 'atleta')
+    const m = mergeDb(c1, c2)
+    expect(m.sessions.find((x) => x.id === a.id)!.comments!.map((c) => c.text).sort()).toEqual(['Bravo', 'Grazie'])
+    const again = parseDb(JSON.parse(JSON.stringify(m)))
+    expect(again!.sessions.find((x) => x.id === a.id)!.comments).toHaveLength(2)
+    expect(mergeDb(m, m).sessions.find((x) => x.id === a.id)!.comments).toHaveLength(2) // nessun duplicato
+  })
+  it('feedback: fastidi, parziali e dati di attività sopravvivono a salvataggio e rilettura; i valori strani vengono ripuliti', () => {
+    const f = parseFeedback({ pain: [{ zone: 'Flessore', level: 4 }, { zone: '', level: 3 }, { zone: 'Schiena', level: 99 }], laps: [{ d: 1000, t: 300, hr: 150 }, { d: -1, t: 3 }], avgHr: 150, elevGain: 40, loggedAt: 'x' })!
+    expect(f.pain).toEqual([{ zone: 'Flessore', level: 4 }, { zone: 'Schiena', level: 10 }])
+    expect(f.laps).toEqual([{ d: 1000, t: 300, hr: 150 }])
+    expect(f).toMatchObject({ avgHr: 150, elevGain: 40 })
+  })
+  it('shiftSession sposta di un giorno e scambia se il giorno è occupato', () => {
+    const { d, a, b } = base()
+    const m = shiftSession(d, a.id, 1, 'x')
+    expect(m.sessions.find((x) => x.id === a.id)!.date).toBe('2026-03-03')
+    expect(m.sessions.find((x) => x.id === b.id)!.date).toBe('2026-03-02')
+    expect(shiftSession(d, a.id, -1, 'x').sessions.find((x) => x.id === a.id)!.date).toBe('2026-03-01')
+  })
+  it('CSV per Excel: intestazione, riga con testo del coach, virgolette', () => {
+    const { d } = base()
+    const csv = planToCsv(d)
+    expect(csv.startsWith('\ufeffSettimana;Data;Giorno;Allenamento;Stato')).toBe(true)
+    expect(csv).toContain("1;2026-03-02;Lun;10 km Fondo @4'30'';planned")
+    expect(blocksToText([{ id: 'x', phase: 'main', title: 'Ripetute', sets: '6', distance: '1000 m', pace: "3'45''", rest: "2'" }])).toBe("6x1000m @3'45'' rec 2'")
   })
 })

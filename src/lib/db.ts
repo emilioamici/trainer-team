@@ -1,10 +1,10 @@
 import type {
-  AthleteProfile, CoachRegistry, DbMeta, RegistryEntry, ScheduleSlot, SessionStatus, TargetKind, TrainingPlanDatabase,
+  AthleteProfile, CoachRegistry, DbMeta, LapSummary, PainEntry, RegistryEntry, ScheduleSlot, SessionComment, SessionStatus, TargetKind, TrainingPlanDatabase,
   UserRole, WorkoutBlock, WorkoutFeedback, WorkoutSession,
 } from '../types'
 import { T } from '../i18n'
 import { uid } from './ids'
-import { nowISO } from './dates'
+import { addDays, nowISO } from './dates'
 
 export const SCHEMA_VERSION = 1
 export const REGISTRY_VERSION = 1
@@ -85,10 +85,39 @@ export const parseBlock = (raw: unknown): WorkoutBlock | null => {
   }
 }
 
+const parseLaps = (raw: unknown): LapSummary[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const out = raw.slice(0, 300).map((l) => {
+    if (!isObj(l)) return null
+    const d = num(l.d); const t = num(l.t); const hr = num(l.hr)
+    return d !== undefined && t !== undefined && d > 0 && t > 0 ? { d, t, ...(hr ? { hr } : {}) } : null
+  }).filter((x): x is LapSummary => !!x)
+  return out.length ? out : undefined
+}
+const parsePain = (raw: unknown): PainEntry[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const out = raw.slice(0, 12).map((p) => {
+    if (!isObj(p) || typeof p.zone !== 'string' || !p.zone.trim()) return null
+    const level = num(p.level)
+    return { zone: p.zone.trim().slice(0, 40), level: Math.min(10, Math.max(0, Math.round(level ?? 0))) }
+  }).filter((x): x is PainEntry => !!x)
+  return out.length ? out : undefined
+}
+const parseComments = (raw: unknown): SessionComment[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const out = raw.slice(0, 200).map((c) => {
+    if (!isObj(c) || typeof c.text !== 'string' || !c.text.trim()) return null
+    return { id: str(c.id) || uid('c-'), by: c.by === 'coach' ? 'coach' as const : 'athlete' as const, ...(opt(c.name) ? { name: opt(c.name) } : {}), text: c.text.slice(0, 2000), at: str(c.at) || nowISO() }
+  }).filter((x): x is SessionComment => !!x)
+  return out.length ? out : undefined
+}
+
 export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   if (!isObj(raw)) return null
   const rpe = num(raw.rpe)
   return {
+    elevGain: num(raw.elevGain), avgHr: num(raw.avgHr), maxHr: num(raw.maxHr), cadence: num(raw.cadence),
+    laps: parseLaps(raw.laps), pain: parsePain(raw.pain),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
     feel: FEELS.includes(raw.feel as string) ? (raw.feel as WorkoutFeedback['feel']) : undefined,
@@ -101,6 +130,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
   if (!isObj(raw) || !/^\d{4}-\d{2}-\d{2}$/.test(str(raw.date))) return null
   const base = str(raw.updatedAt) || nowISO()
   const blocks = Array.isArray(raw.blocks) ? raw.blocks.map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
+  const comments = parseComments(raw.comments)
   const attendance = Array.isArray(raw.attendance) ? raw.attendance.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : undefined
   return {
     id: str(raw.id) || uid('s-'),
@@ -116,6 +146,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
     logUpdatedAt: str(raw.logUpdatedAt) || base,
     updatedAt: base,
     ...(attendance && attendance.length > 0 ? { attendance } : {}),
+    ...(comments ? { comments } : {}),
   }
 }
 
@@ -207,8 +238,13 @@ const newerOrEqual = (a: string, b: string) => a >= b
 export const mergeSession = (a: WorkoutSession, b: WorkoutSession): WorkoutSession => {
   const plan = newerOrEqual(a.planUpdatedAt, b.planUpdatedAt) ? a : b
   const log = newerOrEqual(a.logUpdatedAt, b.logUpdatedAt) ? a : b
+  const ids = new Set<string>()
+  const comments = [...(a.comments ?? []), ...(b.comments ?? [])]
+    .filter((c) => (ids.has(c.id) ? false : (ids.add(c.id), true)))
+    .sort((x, y) => x.at.localeCompare(y.at))
   return {
     ...plan,
+    ...(comments.length ? { comments } : {}),
     status: log.status, feedback: log.feedback, logUpdatedAt: log.logUpdatedAt,
     attendance: newerOrEqual(a.planUpdatedAt, b.planUpdatedAt) ? (a.attendance ?? b.attendance) : (b.attendance ?? a.attendance),
     updatedAt: a.updatedAt > b.updatedAt ? a.updatedAt : b.updatedAt,
@@ -297,6 +333,24 @@ export const updateAthlete = (db: TrainingPlanDatabase, patch: Partial<AthletePr
   ...db, meta: touch(db, by), athlete: { ...db.athlete, ...patch, updatedAt: nowISO() },
 })
 
+/** Sposta una seduta di un giorno; se nel giorno di arrivo c'è un'altra seduta, le due si scambiano. */
+export const shiftSession = (db: TrainingPlanDatabase, id: string, days: number, by: string): TrainingPlanDatabase => {
+  const s = db.sessions.find((x) => x.id === id)
+  if (!s) return db
+  const target = addDays(s.date, days)
+  const others = db.sessions.filter((x) => x.date === target && x.id !== id)
+  let out = upsertSession(db, { ...s, date: target }, by)
+  if (others.length === 1) out = upsertSession(out, { ...others[0], date: s.date }, by)
+  return out
+}
+/** Aggiunge un commento al filo della seduta (non tocca le marche temporali del piano e del log). */
+export const addComment = (db: TrainingPlanDatabase, id: string, c: Omit<SessionComment, 'id' | 'at'>, by: string): TrainingPlanDatabase => {
+  const now = nowISO()
+  return {
+    ...db, meta: touch(db, by),
+    sessions: db.sessions.map((s) => (s.id === id ? { ...s, comments: [...(s.comments ?? []), { ...c, id: uid('c-'), at: now }], updatedAt: now } : s)),
+  }
+}
 export const addSessions = (db: TrainingPlanDatabase, list: WorkoutSession[], by: string): TrainingPlanDatabase => {
   let out = db
   for (const s of list) out = upsertSession(out, s, by)

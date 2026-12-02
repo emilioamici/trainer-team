@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
-import { blankSession, duplicateSession, removeSession, setLog, upsertSession } from '../lib/db'
+import { blankSession, duplicateSession, addComment, removeSession, setLog, upsertSession } from '../lib/db'
 import { addDays } from '../lib/dates'
 import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
@@ -46,6 +46,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           canLog={canLog}
           onEdit={(s) => { setDetailId(null); setEditing(s) }}
           onFeedback={(s) => { setDetailId(null); setFbMin(undefined); setFbId(s.id) }}
+          onComment={(sess, text) => { if (src) { e.mutate(src.id, (d) => addComment(d, sess.id, { by: src.kind === 'linked' ? 'athlete' : e.role, name: e.profileName || undefined, text }, e.by())); e.announce(src.id, { type: 'comment', title: sess.title, text }) } }}
           onStartTimer={canLog || canEdit ? (s) => { setDetailId(null); setTimerId(s.id) } : undefined}
           onDuplicate={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, duplicateSession(s, addDays(s.date, 7)), e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Duplicato alla settimana successiva')) } setDetailId(null) }}
           onDelete={(s) => { if (src) { e.mutate(src.id, (d) => removeSession(d, s.id, e.by())); e.announce(src.id, { type: 'plan' }) } setDetailId(null) }}

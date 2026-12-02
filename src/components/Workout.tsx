@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Check, CirclePlus, Copy, Dumbbell, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X } from 'lucide-react'
-import { t } from '../i18n'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, CirclePlus, Copy, Dumbbell, Send, Upload, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X } from 'lucide-react'
+import { T, t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
 import { parseNum } from '../lib/files'
 import { uid } from '../lib/ids'
 import { groupBlocks } from '../lib/timer'
+import { parseWorkoutText } from '../lib/workoutText'
+import { activityToFeedback, fmtPace, parseActivityFile } from '../lib/activityFile'
+import { compareToPlan } from '../lib/loadStats'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
-import type { SessionStatus, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
+import type { PainEntry, SessionStatus, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
 import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
 
 // ---------- visualizzazione ----------
@@ -106,6 +109,80 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
           {fb.comment}
         </p>
       )}
+      {!!fb?.pain?.length && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs">
+          <span className="font-semibold text-exp">{t('Fastidi')}:</span>
+          {fb.pain.map((p) => <span key={p.zone} className="rounded-md bg-exp/10 px-1.5 py-0.5 font-semibold text-exp">{p.zone} {p.level}/10</span>)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+const fmtDelta = (d: number) => `${d > 0 ? '+' : ''}${d}"`
+
+/** Risultato dall'attività: previsto/fatto, ritmo per ripetuta, battiti, dislivello e parziali. */
+export function ResultBox({ s }: { s: WorkoutSession }) {
+  const f = s.feedback
+  if (!f || s.status === 'planned') return null
+  const cmp = compareToPlan(s)
+  const extra = [f.avgHr ? `${f.avgHr} bpm` : '', f.maxHr ? `max ${f.maxHr}` : '', f.cadence ? `${f.cadence} spm` : '', f.elevGain ? `D+ ${f.elevGain} m` : ''].filter(Boolean)
+  if (!cmp && !extra.length && !f.laps?.length) return null
+  return (
+    <div className="space-y-1.5 rounded-lg border border-line bg-surface p-2.5 text-sm" data-testid="result-box">
+      <p className="label !mb-0">{t('Risultato')}</p>
+      {cmp && cmp.plannedKm > 0 && (
+        <p className="font-semibold">
+          {t('Previsto')} {cmp.plannedKm} km{cmp.actualKm ? <> · {t('Fatto')} {cmp.actualKm} km <span className={`text-xs ${cmp.actualKm >= cmp.plannedKm ? 'text-inc' : 'text-warn'}`}>({cmp.actualKm >= cmp.plannedKm ? '+' : ''}{Math.round((cmp.actualKm - cmp.plannedKm) * 10) / 10})</span></> : null}
+        </p>
+      )}
+      {extra.length > 0 && <p className="text-muted">{extra.join(' · ')}</p>}
+      {cmp && cmp.rows.length > 0 && (
+        <table className="w-full text-xs" aria-label={t('Ripetute: ritmo previsto e reale')}>
+          <thead><tr className="text-left text-muted"><th className="font-semibold">{t('Ripetuta')}</th><th className="font-semibold">{t('Previsto')}</th><th className="font-semibold">{t('Reale')}</th><th className="text-right font-semibold">{t('Scarto')}</th></tr></thead>
+          <tbody>
+            {cmp.rows.map((r, i) => (
+              <tr key={i} className="border-t border-line/60">
+                <td className="py-0.5">{r.label}</td><td>{fmtPace(r.target ?? 0)}</td><td>{fmtPace(r.actual)}</td>
+                <td className={`text-right font-semibold ${(r.delta ?? 0) <= 0 ? 'text-inc' : 'text-warn'}`}>{fmtDelta(r.delta ?? 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!!f.laps?.length && (
+        <details className="text-xs">
+          <summary className="cursor-pointer font-semibold text-brand">{t('Parziali ({n})', { n: f.laps.length })}</summary>
+          <ul className="mt-1 space-y-0.5">
+            {f.laps.map((l, i) => <li key={i} className="flex justify-between"><span>{i + 1}. {l.d >= 1000 ? `${Math.round(l.d / 10) / 100} km` : `${l.d} m`}</span><span>{fmtPace(l.t / (l.d / 1000))} /km{l.hr ? ` · ${l.hr} bpm` : ''}</span></li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+/** Filo di commenti coach ⇄ atleta sulla seduta. */
+export function CommentThread({ s, canPost, onPost }: { s: WorkoutSession; canPost: boolean; onPost: (text: string) => void }) {
+  const [text, setText] = useState('')
+  const list = s.comments ?? []
+  if (!list.length && !canPost) return null
+  const send = () => { const v = text.trim(); if (!v) return; onPost(v); setText('') }
+  return (
+    <div className="space-y-1.5" data-testid="comments">
+      <p className="label !mb-0">{t('Commenti')}</p>
+      {list.map((c) => (
+        <div key={c.id} className={`rounded-lg p-2 text-sm ${c.by === 'coach' ? 'bg-brand/10' : 'bg-bg'}`}>
+          <p className="text-[11px] font-semibold text-muted">{c.by === 'coach' ? t('Coach') : t('Atleta')}{c.name ? ` · ${c.name}` : ''} · {new Date(c.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+          <p className="whitespace-pre-wrap">{c.text}</p>
+        </div>
+      ))}
+      {canPost && (
+        <div className="flex gap-2">
+          <input className="input min-w-0 flex-1" value={text} aria-label={t('Scrivi un commento')} placeholder={t('Scrivi un commento…')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send() } }} />
+          <button type="button" className="btn btn-primary shrink-0" disabled={!text.trim()} onClick={send} aria-label={t('Invia commento')}><Send size={16} /></button>
+        </div>
+      )}
     </div>
   )
 }
@@ -152,6 +229,7 @@ interface DetailProps {
   onDuplicate: (s: WorkoutSession) => void
   onDelete: (s: WorkoutSession) => void
   onStartTimer?: (s: WorkoutSession) => void
+  onComment?: (s: WorkoutSession, text: string) => void
 }
 
 export function WorkoutDetail({
@@ -164,6 +242,7 @@ export function WorkoutDetail({
   onDuplicate,
   onDelete,
   onStartTimer,
+  onComment,
 }: DetailProps) {
   const [ask, setAsk] = useState(false)
   const d = s ? DISCIPLINES[s.discipline] : null
@@ -218,6 +297,8 @@ export function WorkoutDetail({
             )}
 
             <FeedbackSummary fb={s.feedback} status={s.status} />
+            <ResultBox s={s} />
+            <CommentThread s={s} canPost={canEdit || canLog} onPost={(text) => onComment?.(s, text)} />
 
             {canEdit && (
               <div className="flex gap-2">
@@ -407,6 +488,7 @@ function EditorForm({
 }) {
   const [s, setS] = useState<WorkoutSession>(initial)
   const [showSug, setShowSug] = useState(false)
+  const [quick, setQuick] = useState('')
   const [pickerPhase, setPickerPhase] = useState<WorkoutBlock['phase'] | null>(null)
 
   const sug = useMemo(() => {
@@ -481,8 +563,34 @@ function EditorForm({
 
   const valid = s.title.trim().length > 0
 
+  /** «Scrivi come in Excel»: trasforma il testo in blocchi e li aggiunge. */
+  const applyQuick = () => {
+    const w = parseWorkoutText(quick)
+    if (!w.blocks.length) return
+    setS({
+      ...s,
+      title: s.title.trim() ? s.title : w.title,
+      discipline: s.blocks.length ? s.discipline : w.discipline,
+      blocks: [...s.blocks, ...w.blocks.map((b) => ({ ...b, id: uid('b-') }))],
+    })
+    setQuick('')
+  }
+
   return (
     <div className="space-y-3 pb-2 w-full max-w-full overflow-x-hidden">
+      <Field label={t('Scrivi come in Excel')}>
+        <div className="flex gap-2">
+          <input
+            className="input min-w-0 flex-1"
+            value={quick}
+            aria-label={t('Scrivi come in Excel')}
+            placeholder={t("4 km fondo + 6x1000 @3'45'' rec 2' + 2 km scarico")}
+            onChange={(e) => setQuick(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyQuick() } }}
+          />
+          <button type="button" className="btn btn-soft shrink-0" disabled={!quick.trim()} onClick={applyQuick}>{t('Interpreta')}</button>
+        </div>
+      </Field>
       <div className="relative">
         <Field label={t('Titolo')}>
           <input
@@ -723,6 +831,8 @@ function EditorForm({
   )
 }
 
+const PAIN_ZONES = [T('Polpaccio'), T('Flessore'), T('Adduttore'), T('Quadricipite'), T('Ginocchio'), T('Caviglia'), T('Piede'), T('Anca'), T('Schiena'), T('Spalla'), T('Altro')]
+
 // ---------- feedback post-allenamento ----------
 export function FeedbackSheet({
   s,
@@ -762,13 +872,34 @@ function FeedbackForm({
   const [dist, setDist] = useState(fb?.distanceKm?.toString() ?? '')
   const [pace, setPace] = useState(fb?.avgPace ?? '')
   const isRun = s.discipline.startsWith('run_') // distanza e passo servono per la corsa
+  const [act, setAct] = useState<Partial<WorkoutFeedback> | null>(null)
+  const [actMsg, setActMsg] = useState('')
+  const [pain, setPain] = useState<PainEntry[]>(fb?.pain ?? [])
+  const fileRef = useRef<HTMLInputElement>(null)
+  const loadActivity = async (f: File) => {
+    try {
+      const a = activityToFeedback(parseActivityFile(await f.arrayBuffer()))
+      setAct(a)
+      if (a.durationMin) setDur(String(a.durationMin))
+      if (a.distanceKm) setDist(String(a.distanceKm))
+      if (a.avgPace) setPace(a.avgPace)
+      setActMsg([a.distanceKm && `${a.distanceKm} km`, a.avgPace && `${a.avgPace} /km`, a.avgHr && `${a.avgHr} bpm`, a.laps && `${a.laps.length} ${t('parziali')}`].filter(Boolean).join(' · '))
+    } catch (x) { setAct(null); setActMsg(x instanceof Error ? x.message : String(x)) }
+  }
+  const togglePain = (zone: string) => setPain((p) => (p.some((x) => x.zone === zone) ? p.filter((x) => x.zone !== zone) : [...p, { zone, level: 3 }]))
   const skipped = status === 'skipped'
 
   const save = () => {
     onSave(status, {
       durationMin: skipped ? undefined : parseNum(dur),
-      distanceKm: skipped ? undefined : isRun ? parseNum(dist) : fb?.distanceKm,
-      avgPace: skipped ? undefined : isRun ? pace.trim() || undefined : fb?.avgPace,
+      distanceKm: skipped ? undefined : isRun || act ? parseNum(dist) : fb?.distanceKm,
+      avgPace: skipped ? undefined : isRun || act ? pace.trim() || undefined : fb?.avgPace,
+      elevGain: skipped ? undefined : act ? act.elevGain : fb?.elevGain,
+      avgHr: skipped ? undefined : act ? act.avgHr : fb?.avgHr,
+      maxHr: skipped ? undefined : act ? act.maxHr : fb?.maxHr,
+      cadence: skipped ? undefined : act ? act.cadence : fb?.cadence,
+      laps: skipped ? undefined : act ? act.laps : fb?.laps,
+      pain: pain.length ? pain : undefined,
       rpe: skipped ? undefined : rpe,
       feel,
       comment: comment.trim() || undefined,
@@ -813,6 +944,13 @@ function FeedbackForm({
               </div>
             </div>
           </div>
+          {(isRun || s.discipline === 'ergo') && (
+            <div className="space-y-1">
+              <input ref={fileRef} type="file" hidden accept=".fit,.gpx,.tcx" onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void loadActivity(f) }} />
+              <button type="button" className="btn btn-soft w-full" onClick={() => fileRef.current?.click()}><Upload size={16} />{t('Carica l’attività (FIT, GPX, TCX)')}</button>
+              {actMsg && <p className="text-xs text-muted" data-testid="act-msg">{actMsg}</p>}
+            </div>
+          )}
           {isRun && (
             <div className="grid grid-cols-2 gap-2">
               <Field label={t('Distanza (km)')}>
@@ -857,6 +995,21 @@ function FeedbackForm({
             </button>
           ))}
         </div>
+      </div>
+      <div>
+        <span className="label">{t('Fastidi fisici')}</span>
+        <div className="flex flex-wrap gap-1.5">
+          {PAIN_ZONES.map((z) => (
+            <button key={z} type="button" aria-pressed={pain.some((x) => x.zone === z)} onClick={() => togglePain(z)} className={`chip !py-0.5 ${pain.some((x) => x.zone === z) ? 'chip-on' : ''}`}>{t(z)}</button>
+          ))}
+        </div>
+        {pain.map((p) => (
+          <label key={p.zone} className="mt-1.5 flex items-center gap-2 text-sm">
+            <span className="w-28 shrink-0 font-semibold">{t(p.zone)}</span>
+            <input type="range" min={0} max={10} value={p.level} aria-label={`${t('Intensità')} ${t(p.zone)}`} className="min-w-0 flex-1" onChange={(ev) => setPain((arr) => arr.map((x) => (x.zone === p.zone ? { ...x, level: +ev.target.value } : x)))} />
+            <span className="w-10 text-right font-bold">{p.level}/10</span>
+          </label>
+        ))}
       </div>
       <Field label={t('Commento per il coach')}>
         <textarea
