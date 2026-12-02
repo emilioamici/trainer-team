@@ -50,7 +50,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await dlg.getByRole('button', { name: 'Separa dal superset' }).click()
   ok(await dlg.getByRole('button', { name: 'Unisci al precedente in superset' }).count() === 1, 'editor: separabili')
   await dlg.getByRole('button', { name: 'Unisci al precedente in superset' }).click()
-  await dlg.getByPlaceholder(/Es\.|titolo/i).first().fill('Forza test').catch(() => {})
+  await dlg.getByPlaceholder(/Forza funzionale/).fill('Forza test').catch(() => {})
   await names.nth(0).fill('Trazioni')
   const blocks = dlg.getByLabel('Note tecniche esercizio')
   ok(await blocks.count() >= 2, 'editor: due schede esercizio')

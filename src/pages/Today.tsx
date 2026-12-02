@@ -4,6 +4,7 @@ import { SourcePicker, useActive } from '../components/common'
 import { BlockList, FeedbackSummary, ResultBox } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
+import { NextRaceCard } from '../components/Races'
 import { DISCIPLINES, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
 import type { WorkoutSession } from '../types'
@@ -49,6 +50,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
     <div>
       <PageHeader title={t('Oggi')} sub={isCoachView ? `${db.athlete.name} · ${fmtLong(today)}` : fmtLong(today)} />
       <SourcePicker />
+      <div className="mb-2"><NextRaceCard sessions={db.sessions} today={today} onOpen={(x) => sheets.openDetail(x)} /></div>
       <div className="mb-3 flex justify-end">
         <button className="btn btn-soft !py-2 !text-xs" onClick={() => sheets.openQuickTimer()}><Timer size={15} />{t('Timer rapido')}</button>
       </div>

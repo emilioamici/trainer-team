@@ -116,8 +116,8 @@ export function ImportExportSheet({
     const parsed = parseRows(rows, new Date().getFullYear())
     const sessions = parsed
       .map((r) => ({ r, w: parseWorkoutText(r.text) }))
-      .filter((x) => !x.w.rest && x.w.blocks.length)
-      .map(({ r, w }) => ({ ...blankSession(r.date, currentSrc.kind === 'linked' ? 'athlete' : e.role), title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })) }))
+      .filter((x) => !x.w.rest && (x.w.blocks.length || x.w.race))
+      .map(({ r, w }) => ({ ...blankSession(r.date, currentSrc.kind === 'linked' ? 'athlete' : e.role), title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })), ...(w.race ? { race: w.race } : {}) }))
     if (!sessions.length) { setErr(t('Nessuna riga valida: ogni riga deve iniziare con la data (es. 19/01) seguita dall’allenamento.')); return }
     e.mutate(currentSrc.id, (d) => addSessions(d, sessions, e.by()))
     e.announce(currentSrc.id, { type: 'plan' })

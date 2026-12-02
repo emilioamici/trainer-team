@@ -47,6 +47,17 @@ describe('parseWorkoutText — la notazione del coach', () => {
   })
 })
 
+describe('gare', () => {
+  it('«Nome (10km)» è una gara; le altre righe no', () => {
+    expect(parseWorkoutText('Strafoligno (10km)')).toMatchObject({ title: 'Strafoligno', race: { distanceKm: 10 }, blocks: [] })
+    expect(parseWorkoutText('Mezza Maratona di Foligno (21,1km)').race).toEqual({ distanceKm: 21.1 })
+    expect(parseWorkoutText('Capanne (5km)').race).toEqual({ distanceKm: 5 })
+    expect(parseWorkoutText('Hyrox (seduta più pesante)').race).toBeUndefined()
+    expect(parseWorkoutText('12 km fondo (ogni 3 km facili 1 km progressivo)').race).toBeUndefined()
+    expect(parseWorkoutText('4 km fondo + 6x1000 @3\'45\'\'').race).toBeUndefined()
+  })
+})
+
 describe('parseRows', () => {
   it('formati di data diversi', () => {
     const rows = parseRows("19/01\t10 km fondo\n20/01/2026;Riposo\n2026-01-21 Hyrox\n22 gen  8 km scarico\nriga senza data\n", 2026)

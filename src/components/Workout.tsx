@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, CirclePlus, Copy, Dumbbell, Send, Upload, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X } from 'lucide-react'
+import { Check, CirclePlus, Copy, Dumbbell, Flag, Send, Upload, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X } from 'lucide-react'
 import { T, t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
@@ -9,9 +9,10 @@ import { groupBlocks } from '../lib/timer'
 import { parseWorkoutText } from '../lib/workoutText'
 import { activityToFeedback, fmtPace, parseActivityFile } from '../lib/activityFile'
 import { compareToPlan } from '../lib/loadStats'
+import { fmtDuration, goalDelta, goalPace, parseDuration, raceResults, STANDARD_DISTANCES } from '../lib/races'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
 import type { PainEntry, SessionStatus, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
-import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
+import { Badge, Confirm, Field, Segmented, Sheet, Toggle } from './ui'
 
 // ---------- visualizzazione ----------
 const detailPills = (b: WorkoutBlock): string[] => {
@@ -127,10 +128,19 @@ export function ResultBox({ s }: { s: WorkoutSession }) {
   if (!f || s.status === 'planned') return null
   const cmp = compareToPlan(s)
   const extra = [f.avgHr ? `${f.avgHr} bpm` : '', f.maxHr ? `max ${f.maxHr}` : '', f.cadence ? `${f.cadence} spm` : '', f.elevGain ? `D+ ${f.elevGain} m` : ''].filter(Boolean)
-  if (!cmp && !extra.length && !f.laps?.length) return null
+  const rr = s.race ? raceResults([s])[0] : undefined
+  if (!cmp && !extra.length && !f.laps?.length && !rr) return null
+  const gd = rr ? goalDelta(rr) : null
   return (
     <div className="space-y-1.5 rounded-lg border border-line bg-surface p-2.5 text-sm" data-testid="result-box">
       <p className="label !mb-0">{t('Risultato')}</p>
+      {rr && (
+        <p className="font-semibold" data-testid="race-result">
+          <Flag size={13} className="mr-1 inline text-brand" />{rr.label} · {fmtDuration(rr.timeSec)} · {fmtPace(rr.paceSec)} /km
+          {gd !== null && <span className={`ml-1 text-xs ${gd <= 0 ? 'text-inc' : 'text-warn'}`}>({t('obiettivo')} {fmtDuration(s.race!.goalSec!)}: {gd <= 0 ? '−' : '+'}{fmtDuration(Math.abs(gd))})</span>}
+        </p>
+      )}
+      {!rr && s.race?.goalSec && <p className="text-muted">{t('Obiettivo')} {fmtDuration(s.race.goalSec)} · {goalPace(s)}</p>}
       {cmp && cmp.plannedKm > 0 && (
         <p className="font-semibold">
           {t('Previsto')} {cmp.plannedKm} km{cmp.actualKm ? <> · {t('Fatto')} {cmp.actualKm} km <span className={`text-xs ${cmp.actualKm >= cmp.plannedKm ? 'text-inc' : 'text-warn'}`}>({cmp.actualKm >= cmp.plannedKm ? '+' : ''}{Math.round((cmp.actualKm - cmp.plannedKm) * 10) / 10})</span></> : null}
@@ -206,6 +216,7 @@ export function WorkoutRow({
         <span className="block truncate font-semibold">{s.title || t('Senza titolo')}</span>
         <span className="flex items-center gap-2 truncate text-xs text-muted">
           <span>{t(d.label)}</span>
+          {s.race && <span className="inline-flex items-center gap-0.5 font-semibold text-brand"><Flag size={12} />{t('Gara')} {s.race.distanceKm} km</span>}
         </span>
       </span>
       {s.status !== 'planned' && (
@@ -566,9 +577,10 @@ function EditorForm({
   /** «Scrivi come in Excel»: trasforma il testo in blocchi e li aggiunge. */
   const applyQuick = () => {
     const w = parseWorkoutText(quick)
-    if (!w.blocks.length) return
+    if (!w.blocks.length && !w.race) return
     setS({
       ...s,
+      ...(w.race ? { race: w.race } : {}),
       title: s.title.trim() ? s.title : w.title,
       discipline: s.blocks.length ? s.discipline : w.discipline,
       blocks: [...s.blocks, ...w.blocks.map((b) => ({ ...b, id: uid('b-') }))],
@@ -662,6 +674,29 @@ function EditorForm({
         </div>
       </div>
 
+      <div className="space-y-2 rounded-lg border border-line p-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 text-sm font-semibold"><Flag size={16} className="text-brand" />{t('È una gara')}</span>
+          <Toggle checked={!!s.race} label={t('È una gara')} onChange={(on) => setS({ ...s, race: on ? { distanceKm: 10 } : undefined })} />
+        </div>
+        {s.race && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              {STANDARD_DISTANCES.map((d) => (
+                <button key={d.km} type="button" aria-pressed={s.race!.distanceKm === d.km} className={`chip !py-0.5 ${s.race!.distanceKm === d.km ? 'chip-on' : ''}`} onClick={() => setS({ ...s, race: { ...s.race!, distanceKm: d.km } })}>{t(d.label)}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t('Distanza (km)')}>
+                <input className="input" inputMode="decimal" aria-label={t('Distanza della gara (km)')} value={s.race.distanceKm} onChange={(e) => { const v = parseNum(e.target.value); setS({ ...s, race: { ...s.race!, distanceKm: v && v > 0 ? v : 0 } }) }} />
+              </Field>
+              <Field label={t('Tempo obiettivo')}>
+                <input className="input" placeholder="39:30" aria-label={t('Tempo obiettivo')} defaultValue={s.race.goalSec ? fmtDuration(s.race.goalSec) : ''} onChange={(e) => { const v = parseDuration(e.target.value); setS({ ...s, race: { ...s.race!, goalSec: v ?? undefined } }) }} />
+              </Field>
+            </div>
+          </div>
+        )}
+      </div>
 
       {PHASE_ORDER.map((ph) => (
         <div key={ph} className="space-y-2">
@@ -811,6 +846,7 @@ function EditorForm({
             onSave({
               ...s,
               title: s.title.trim(),
+              race: s.race && s.race.distanceKm > 0 ? s.race : undefined,
               blocks: cleanSupersets(s.blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load)),
             })
             onClose()
@@ -871,10 +907,11 @@ function FeedbackForm({
   const [comment, setComment] = useState(fb?.comment ?? '')
   const [dist, setDist] = useState(fb?.distanceKm?.toString() ?? '')
   const [pace, setPace] = useState(fb?.avgPace ?? '')
-  const isRun = s.discipline.startsWith('run_') // distanza e passo servono per la corsa
+  const isRun = s.discipline.startsWith('run_') || !!s.race // distanza e passo servono per la corsa e le gare
   const [act, setAct] = useState<Partial<WorkoutFeedback> | null>(null)
   const [actMsg, setActMsg] = useState('')
   const [pain, setPain] = useState<PainEntry[]>(fb?.pain ?? [])
+  const [official, setOfficial] = useState(fb?.timeSec ? fmtDuration(fb.timeSec) : '')
   const fileRef = useRef<HTMLInputElement>(null)
   const loadActivity = async (f: File) => {
     try {
@@ -883,6 +920,7 @@ function FeedbackForm({
       if (a.durationMin) setDur(String(a.durationMin))
       if (a.distanceKm) setDist(String(a.distanceKm))
       if (a.avgPace) setPace(a.avgPace)
+      if (s.race && a.timeSec && !official) setOfficial(fmtDuration(a.timeSec))
       setActMsg([a.distanceKm && `${a.distanceKm} km`, a.avgPace && `${a.avgPace} /km`, a.avgHr && `${a.avgHr} bpm`, a.laps && `${a.laps.length} ${t('parziali')}`].filter(Boolean).join(' · '))
     } catch (x) { setAct(null); setActMsg(x instanceof Error ? x.message : String(x)) }
   }
@@ -891,7 +929,8 @@ function FeedbackForm({
 
   const save = () => {
     onSave(status, {
-      durationMin: skipped ? undefined : parseNum(dur),
+      timeSec: skipped || !s.race ? undefined : parseDuration(official) ?? undefined,
+      durationMin: skipped ? undefined : parseNum(dur) ?? (s.race && parseDuration(official) ? Math.round(parseDuration(official)! / 60) : undefined),
       distanceKm: skipped ? undefined : isRun || act ? parseNum(dist) : fb?.distanceKm,
       avgPace: skipped ? undefined : isRun || act ? pace.trim() || undefined : fb?.avgPace,
       elevGain: skipped ? undefined : act ? act.elevGain : fb?.elevGain,
@@ -944,6 +983,11 @@ function FeedbackForm({
               </div>
             </div>
           </div>
+          {s.race && (
+            <Field label={t('Tempo ufficiale (mm:ss o h:mm:ss)')}>
+              <input className="input" placeholder="39:38" aria-label={t('Tempo ufficiale')} value={official} onChange={(e) => setOfficial(e.target.value)} />
+            </Field>
+          )}
           {(isRun || s.discipline === 'ergo') && (
             <div className="space-y-1">
               <input ref={fileRef} type="file" hidden accept=".fit,.gpx,.tcx" onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void loadActivity(f) }} />

@@ -56,8 +56,12 @@ export interface WorkoutFeedback {
   cadence?: number // passi/min
   laps?: LapSummary[]
   pain?: PainEntry[]
+  timeSec?: number // tempo ufficiale di una gara, in secondi
   loggedAt: string
 }
+
+/** Una seduta che è una gara. */
+export interface RaceInfo { distanceKm: number; goalSec?: number }
 
 export interface SessionComment { id: string; by: 'coach' | 'athlete'; name?: string; text: string; at: string }
 
@@ -80,6 +84,8 @@ export interface WorkoutSession {
   attendance?: string[]
   // filo di commenti coach ⇄ atleta sulla seduta
   comments?: SessionComment[]
+  // gara: distanza e tempo obiettivo (il tempo reale sta nel feedback)
+  race?: RaceInfo
 }
 
 export interface ScheduleSlot {

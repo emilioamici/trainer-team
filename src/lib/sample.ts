@@ -293,6 +293,26 @@ export const sampleDb = (variant: 1 | 2 | 3 = 1): TrainingPlanDatabase => {
       sessions.push(toSession(t, date, status))
     }
   }
+  if (variant === 1) sessions.push(...demoRaces(addDays(mon, 0)))
   db.sessions = sessions
   return db
+}
+
+/** Gare di esempio di Emilio: due già corse (con primato sui 10 km), una in programma tra tre settimane. */
+const demoRaces = (mon: string): WorkoutSession[] => {
+  const mk = (id: string, date: string, title: string, km: number, goalSec: number | undefined, timeSec: number | undefined, comment?: string): WorkoutSession => {
+    const stamp = `${date}T08:00:00.000Z`
+    return {
+      id: `demo-race-${id}`, date, title, discipline: 'other', blocks: [], coachNotes: '', createdBy: 'coach', planUpdatedAt: stamp,
+      race: { distanceKm: km, ...(goalSec ? { goalSec } : {}) },
+      status: timeSec ? 'done' : 'planned',
+      feedback: timeSec ? { loggedAt: stamp, timeSec, durationMin: Math.round(timeSec / 60), distanceKm: km, avgPace: `${Math.floor(timeSec / km / 60)}:${String(Math.round(timeSec / km) % 60).padStart(2, '0')}`, rpe: 9, feel: 'good', comment } : null,
+      logUpdatedAt: stamp, updatedAt: stamp,
+    }
+  }
+  return [
+    mk('a', addDays(mon, -49), 'Corsa dei Borghi', 10, 2460, 2423, 'Partenza controllata, bel finale.'),
+    mk('b', addDays(mon, -20), '10 km di Città', 10, 2400, 2378, 'Primato personale, gambe leggere.'),
+    mk('c', addDays(mon, 19), 'Mezza Maratona', 21.0975, 5280, undefined),
+  ]
 }
