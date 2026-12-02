@@ -727,4 +727,13 @@ export const en: Record<string, string> = {
   "primato": "PB",
   "tra {n} giorni": "in {n} days",
   "È una gara": "It's a race",
+  "Anno": "Year",
+  "Anno precedente": "Previous year",
+  "Anno successivo": "Next year",
+  "Mese precedente": "Previous month",
+  "Mese successivo": "Next month",
+  "Periodo": "Period",
+  "Scegli il periodo": "Choose the period",
+  "Tutto il": "All of",
+  "questa settimana": "this week",
 }
