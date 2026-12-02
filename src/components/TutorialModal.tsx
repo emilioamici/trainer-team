@@ -540,12 +540,12 @@ export function TutorialModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink/50 backdrop-blur-md"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink/50"
       role="dialog"
       aria-modal="true"
       aria-label={t('Tutorial introduttivo')}
     >
-      <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+      <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
         {/* Intestazione con selettore ruolo */}
         <div className="flex items-center justify-between border-b border-line/60 bg-surface/90 px-5 py-3.5">
           <div className="flex items-center gap-1.5 rounded-full border border-line bg-bg p-0.5 text-xs font-semibold">
@@ -553,7 +553,7 @@ export function TutorialModal({
               type="button"
               className={`rounded-full px-3 py-1 transition ${
                 role === 'coach'
-                  ? 'bg-brand text-onbrand shadow-sm font-bold'
+                  ? 'bg-brand text-onbrand font-bold'
                   : 'text-muted hover:text-ink'
               }`}
               onClick={() => handleRoleChange('coach')}
@@ -564,7 +564,7 @@ export function TutorialModal({
               type="button"
               className={`rounded-full px-3 py-1 transition ${
                 role === 'athlete'
-                  ? 'bg-brand text-onbrand shadow-sm font-bold'
+                  ? 'bg-brand text-onbrand font-bold'
                   : 'text-muted hover:text-ink'
               }`}
               onClick={() => handleRoleChange('athlete')}
@@ -596,7 +596,7 @@ export function TutorialModal({
             >
               <div className="flex items-center gap-3">
                 <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${currentStep.color} text-white shadow-md`}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand text-onbrand`}
                 >
                   <IconComponent size={24} strokeWidth={2.2} />
                 </span>

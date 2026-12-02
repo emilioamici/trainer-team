@@ -31,13 +31,13 @@ export function Gate({ mode, onLoggedIn }: { mode: 'login' | 'relogin'; onLogged
       <Background />
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto mb-6 flex flex-col items-center gap-2.5 text-center" role="img" aria-label="Trainer Team">
-          <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-ink text-surface shadow-lg shadow-ink/10">
+          <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-ink text-surface">
             <Dumbbell size={42} strokeWidth={2.2} />
           </span>
           <span className="text-2xl font-black tracking-tight text-ink">Trainer Team</span>
         </div>
 
-        <div className="glass-strong space-y-4 rounded-[2rem] p-5">
+        <div className="glass-strong space-y-4 rounded-2xl p-5">
           {mode === 'relogin' ? (
             <>
               <h1 className="text-2xl font-extrabold tracking-tight">{t('Sessione scaduta')}</h1>

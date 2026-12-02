@@ -69,52 +69,30 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 input[type='date'], input[type='time'], input[type='datetime-local'] { line-height: 1.4; min-height: 2.75rem; }
 
 @layer components {
-  .card { @apply rounded-3xl border border-line/80 bg-surface shadow-[0_1px_2px_rgb(var(--ink)/0.04),0_4px_14px_-6px_rgb(var(--ink)/0.08)]; }
+  /* Stile minimal (come money-duo): superfici piatte con un filo sottile, niente ombre, sfocature o riflessi */
+  .card { @apply rounded-2xl border border-line bg-surface; }
 
-  .glass {
-    background: rgb(var(--glass));
-    -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
-    border: 1px solid rgb(var(--glass-edge-soft));
-    box-shadow: inset 0 1.5px 0 rgb(var(--glass-edge)), inset 0 -1px 0 rgb(var(--glass-edge-soft)),
-      0 10px 30px -10px rgb(var(--glass-shade)), 0 2px 6px -2px rgb(var(--glass-shade));
-  }
-  .glass-strong {
-    background: rgb(var(--glass-strong));
-    -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
-    border: 1px solid rgb(var(--glass-edge-soft));
-    box-shadow: inset 0 1.5px 0 rgb(var(--glass-edge)), 0 -10px 40px -12px rgb(var(--glass-shade));
-  }
-  .glass-active { background: rgb(var(--brand) / 0.14); box-shadow: inset 0 1px 0 rgb(var(--glass-edge)), inset 0 0 0 1px rgb(var(--brand) / 0.12); }
+  /* barre, finestre, pillole e avvisi: stessa superficie piena delle schede (nome «glass» mantenuto per le classi esistenti) */
+  .glass, .glass-strong { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); }
+  .glass-active { background: rgb(var(--brand) / 0.12); }
 
   .btn {
-    @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-sm font-semibold transition-transform active:scale-95 disabled:opacity-50;
+    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
-  .btn::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
-    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.25) 50%, transparent 70%); transition: transform 0.9s;
-  }
-  .btn:hover::after, .btn:active::after { transform: translateX(120%); }
-  .btn-primary { @apply bg-brand text-onbrand; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 20px -8px rgb(var(--brand) / 0.7); }
+  .btn-primary { @apply bg-brand text-onbrand; }
   .btn-soft { @apply glass text-brand; }
   .btn-danger { @apply glass text-exp; }
-  .btn-ghost { @apply text-muted; }
-  .icon-btn { @apply glass inline-flex items-center justify-center rounded-full p-2.5 text-ink transition-transform active:scale-90; min-width: 40px; min-height: 40px; }
+  .btn-ghost { @apply text-muted hover:bg-line/50; }
+  .icon-btn { @apply relative inline-flex items-center justify-center rounded-xl p-2.5 text-ink transition duration-150 hover:bg-line/50 active:scale-90; min-width: 40px; min-height: 40px; }
 
   .input {
-    @apply w-full min-w-0 max-w-full rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25;
+    @apply w-full min-w-0 max-w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-[15px] text-ink transition placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25;
   }
   .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
-  .chip { @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-2 text-sm font-semibold text-ink transition-transform active:scale-95; }
+  .chip { @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition active:scale-95; }
   .chip-on { @apply border-brand bg-brand text-onbrand; }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-strong { background: rgb(var(--surface)); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-strong { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .btn::after { display: none; }
   .animate-float1, .animate-float2, .animate-float3 { animation: none; }
 }

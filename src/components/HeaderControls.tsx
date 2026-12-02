@@ -117,7 +117,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       data-tour="settings"
       aria-label={t('Impostazioni')}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-brand/30 bg-gradient-to-br from-brand/15 via-surface to-warn/15 text-xs font-bold text-brand shadow-sm transition hover:border-brand hover:scale-105 active:scale-95"
+      className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-xs font-bold text-brand transition hover:border-brand hover:scale-105 active:scale-95"
     >
       {initial || <Settings size={15} />}
     </button>
@@ -132,7 +132,7 @@ export function TopHeader({
   onOpenSettings: () => void
 }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-full border border-line/60 bg-surface/90 p-1 shadow-sm backdrop-blur-md">
+    <div className="flex items-center gap-1">
       <SyncPill />
       <NotificationBell onClick={onOpenNotifications} />
       <SettingsButton onClick={onOpenSettings} />

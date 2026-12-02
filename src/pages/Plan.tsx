@@ -98,7 +98,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
 
       {canEdit && (
         <Fixed><m.button data-tour="plan-add" whileTap={{ scale: 0.9 }} onClick={() => sheets.openNew(cursor.slice(0, 7) === today.slice(0, 7) && view === 'month' ? today : view === 'week' ? (weekDays(start).includes(today) ? today : start) : cursor)}
-          className="fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-onbrand md:right-10" style={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom))', boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 20px -8px rgb(var(--brand) / 0.7)' }} aria-label={t('Nuovo allenamento')}>
+          className="fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-onbrand md:right-10" style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }} aria-label={t('Nuovo allenamento')}>
           <Plus size={26} />
         </m.button></Fixed>
       )}
