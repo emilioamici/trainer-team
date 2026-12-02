@@ -40,7 +40,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
         action={<button className="icon-btn" onClick={() => setIe(true)} aria-label={t('Importa / Esporta')}><ArrowUpDown size={18} /></button>} />
       <SourcePicker />
 
-      <div className="mb-3 space-y-3">
+      <div className="mb-3 space-y-2">
         <div data-tour="plan-view"><Segmented id="plan-view" value={view} onChange={setView} options={[{ value: 'week', label: t('Settimana') }, { value: 'month', label: t('Mese') }]} /></div>
         <div className="flex items-center gap-2">
           <button className="icon-btn" onClick={() => move(-1)} aria-label={t('Precedente')}><ChevronLeft size={18} /></button>
@@ -50,12 +50,12 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
       </div>
 
       {view === 'week' ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <>
-            <div className="card flex items-center justify-between p-4">
+            <div className="card flex items-center justify-between p-2.5">
               <div>
                 <p className="label !mb-0">{t('Settimana')}</p>
-                <p className="text-2xl font-extrabold">{doneCount}<span className="text-base font-semibold text-muted"> / {weekSessions.length} {t('completati')}</span></p>
+                <p className="text-lg font-extrabold">{doneCount}<span className="text-base font-semibold text-muted"> / {weekSessions.length} {t('completati')}</span></p>
               </div>
               {canEdit && <button data-tour="plan-copy" className="btn btn-soft" onClick={copyPrev}><Copy size={16} />{t('Copia sett. precedente')}</button>}
             </div>
@@ -76,7 +76,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
           {!weekSessions.length && <EmptyState icon={CalendarDays} title={t('Settimana libera')} text={canEdit ? t('Aggiungi un allenamento o importa un piano JSON.') : t('Il tuo coach non ha ancora programmato questa settimana.')} />}
         </div>
       ) : (
-        <div className="card p-3">
+        <div className="card p-2.5">
           <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-muted">
             {weekDays(weekStart(today)).map((d) => <span key={d}>{fmtDay(d, { weekday: 'short' })}</span>)}
           </div>
@@ -86,7 +86,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
               const inMonth = d.slice(0, 7) === cursor.slice(0, 7)
               return (
                 <button key={d} onClick={() => { setCursor(d); setView('week') }} aria-label={fmtDay(d)}
-                  className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl text-sm font-semibold transition-transform active:scale-90 ${d === today ? 'bg-brand/10 text-brand' : inMonth ? '' : 'text-muted/60'}`}>
+                  className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-lg text-sm font-semibold transition-transform active:scale-90 ${d === today ? 'bg-brand/10 text-brand' : inMonth ? '' : 'text-muted/60'}`}>
                   {Number(d.slice(8))}
                   <span className="flex h-2 gap-0.5">{ss.slice(0, 3).map((s) => <span key={s.id} className={`h-1.5 w-1.5 rounded-full ${DISCIPLINES[s.discipline].dot}`} />)}</span>
                 </button>
@@ -98,7 +98,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
 
       {canEdit && (
         <Fixed><m.button data-tour="plan-add" whileTap={{ scale: 0.9 }} onClick={() => sheets.openNew(cursor.slice(0, 7) === today.slice(0, 7) && view === 'month' ? today : view === 'week' ? (weekDays(start).includes(today) ? today : start) : cursor)}
-          className="fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-onbrand md:right-10" style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }} aria-label={t('Nuovo allenamento')}>
+          className="fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-lg bg-brand text-onbrand md:right-10" style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }} aria-label={t('Nuovo allenamento')}>
           <Plus size={26} />
         </m.button></Fixed>
       )}

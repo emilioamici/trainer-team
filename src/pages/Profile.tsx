@@ -72,16 +72,16 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
   ]
 
   return (
-    <div className="space-y-3 pb-4">
-      <div className="rounded-2xl border border-line bg-surface/80 p-3 text-sm">
+    <div className="space-y-2 pb-3">
+      <div className="rounded-lg border border-line bg-surface/80 p-2.5 text-sm">
         <p className="font-bold text-ink">{e.profileName || (e.role === 'coach' ? t('Coach') : t('Atleta'))}</p>
         <p className="text-xs text-muted">{e.account?.email ?? t('Non collegato a Google')}</p>
       </div>
 
       {onOpenTutorial && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface/90 p-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand">
               <BookOpen size={17} />
             </span>
             <div>
@@ -100,9 +100,9 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
       )}
 
       {onOpenTour && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface/90 p-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand">
               <Compass size={17} />
             </span>
             <div>
@@ -128,8 +128,8 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
       <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
         <div className="grid grid-cols-3 gap-2">
           {themeOpt.map((o) => (
-            <button key={o.id} onClick={() => pickTheme(o.id)} aria-pressed={theme === o.id} className={`rounded-2xl border p-2 text-center text-xs font-semibold ${theme === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
-              <span className="mb-1.5 block h-12 rounded-xl border border-line/60" style={{ background: o.bg }} />
+            <button key={o.id} onClick={() => pickTheme(o.id)} aria-pressed={theme === o.id} className={`rounded-lg border p-2 text-center text-xs font-semibold ${theme === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
+              <span className="mb-1.5 block h-12 rounded-lg border border-line/60" style={{ background: o.bg }} />
               {o.label}
             </button>
           ))}
@@ -153,7 +153,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             {e.sources().map((s, i, all) => {
               const Icon = kindIcon(s)
               return (
-                <li key={s.id} className="flex items-center gap-2 rounded-2xl bg-bg p-2.5">
+                <li key={s.id} className="flex items-center gap-2 rounded-lg bg-bg p-2.5">
                   <Icon size={16} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.kind === 'demo' ? `${s.name} · ${t('demo')}` : s.name}</span>
                   {i === 0 && <Badge className="bg-brand/10 text-brand">{t('Principale')}</Badge>}
@@ -188,7 +188,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
           <button className="btn btn-soft flex-1" onClick={() => void e.syncAll()}><RefreshCw size={16} />{t('Sincronizza ora')}</button>
         </div>
         {src && st && (
-          <div className="space-y-1.5 rounded-2xl bg-bg p-3 text-sm">
+          <div className="space-y-1.5 rounded-lg bg-bg p-2.5 text-sm">
             <p className="font-semibold">{src.name}</p>
             <SyncBadge status={st.status} />
             {st.lastSync && <p className="text-xs text-muted">{t('Ultima sincronizzazione: {date}', { date: `${fmtDay(st.lastSync.slice(0, 10))} ${new Date(st.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` })}</p>}
@@ -207,7 +207,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
           <Notice kind="warn">{isIos() && !isStandalone() ? t('Su iPhone servono iOS 16.4+ e l’app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).') : t('Questo browser non supporta le notifiche push.')}</Notice>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
               <div><p className="font-semibold">{t('Attiva notifiche')}</p><p className="text-xs text-muted">{t('Il coach ti avvisa dei cambi di piano; l’atleta avvisa il coach dei completamenti.')}</p></div>
               <Toggle checked={e.pushOn()} label={t('Attiva notifiche')} onChange={async (v) => { setPushBusy(true); const err = await e.setPush(v); setPushMsg(err ?? ''); setPushBusy(false) }} />
             </div>
@@ -221,7 +221,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
 
       <Accordion id="link" icon={<Link2 size={22} />} title={t('Collegati a un Coach')} summary={e.invites.length ? t('{n} inviti ricevuti', { n: e.invites.length }) : linked.length ? linked.map((l) => l.name).join(', ') : t('Nessun piano collegato')} defaultOpen={!!pendingJoin() || e.invites.length > 0}>
         {e.invites.map((h) => (
-          <div key={h.id} className="flex items-center justify-between gap-2 rounded-2xl border border-brand/30 bg-brand/10 p-3">
+          <div key={h.id} className="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/10 p-2.5">
             <span className="min-w-0"><span className="block text-xs font-semibold text-muted">{t('Invito dal coach')}</span><span className="block truncate text-sm font-bold">{e.inviteName(h)}</span></span>
             <button className="btn btn-primary !py-1.5" disabled={linking} onClick={async () => { setLinking(true); setLinkErr(''); try { await e.linkCoach(h.id); e.notify(t('Collegato! Ora vedi il piano del tuo coach.')) } catch (x) { setLinkErr(x instanceof Error ? x.message : String(x)) } setLinking(false) }}>{t('Collega')}</button>
           </div>
@@ -233,7 +233,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
         {linkErr && <Notice kind="exp">{linkErr}</Notice>}
         <button className="btn btn-primary w-full" disabled={!code.trim() || linking} onClick={doLink}>{linking ? t('Collego…') : t('Collega')}</button>
         {linked.map((l) => (
-          <div key={l.id} className="flex items-center justify-between gap-2 rounded-2xl bg-bg p-3">
+          <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
             <span className="min-w-0 truncate text-sm font-semibold">{l.name}</span>
             <button className="btn btn-danger !py-1.5" onClick={() => e.unlinkCoach(l.id)}>{t('Scollega')}</button>
           </div>
@@ -252,7 +252,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             <p className="text-xs text-muted">{t('Il backup contiene i dati dell’atleta: non metterlo in un repository pubblico.')}</p>
           </>
         )}
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
           <span className="text-sm font-semibold">{t('Mostra i dati demo')}</span>
           <Toggle checked={e.demoEnabled} onChange={(v) => e.setDemo(v)} label={t('Mostra i dati demo')} />
         </div>

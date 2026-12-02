@@ -77,7 +77,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           </div>
         }
       />
-      <div className="space-y-3">
+      <div className="space-y-2">
         {filteredList.length === 0 && (
           <EmptyState
             icon={Users}
@@ -97,17 +97,17 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           const card = (
             <article
               data-tour="team-card"
-              className="card cursor-pointer space-y-3 p-4 transition-transform active:scale-[0.99]"
+              className="card cursor-pointer space-y-2 p-2.5 transition-transform active:scale-[0.99]"
               role="link"
               tabIndex={0}
               aria-label={`${t('Vedi piano')}: ${db.athlete.name}`}
               onClick={() => { e.setActive(s.id); onOpenPlan() }}
               onKeyDown={(ev) => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) { e.setActive(s.id); onOpenPlan() } }}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${groupColor.bg} ${groupColor.border}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${groupColor.bg} ${groupColor.border}`}
                   >
                     <GroupIconComp size={22} className={groupColor.text} />
                   </span>
@@ -118,7 +118,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                         {t('Individual Athlete')}
                       </Badge>
                     </div>
-                    <h2 className="mt-1 truncate text-lg font-bold">
+                    <h2 className="mt-1 truncate text-base font-bold">
                       {db.athlete.name}
                       {s.kind === 'demo' && <span className="ml-2 text-xs font-semibold text-muted">{t('demo')}</span>}
                     </h2>
@@ -173,7 +173,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
         })}
 
         {feedbacks.length > 0 && (
-          <section className="mt-6 space-y-2">
+          <section className="mt-4 space-y-2">
             <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted">
               {t('Ultimi feedback')}
             </h3>
@@ -182,7 +182,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                 const f = x.feedback!
                 const feel = FEELS.find((item) => item.id === f.feel)
                 return (
-                  <div key={x.id} className="card flex items-start gap-3 p-3 text-sm">
+                  <div key={x.id} className="card flex items-start gap-2 p-2.5 text-sm">
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
                       <MessageSquare size={14} />
                     </span>
@@ -298,8 +298,8 @@ function Progress() {
   }))
   const history = [...logged].reverse().slice(0, 15)
   const Stat = ({ v, l }: { v: string; l: string }) => (
-    <div className="rounded-2xl bg-bg p-3">
-      <p className="text-2xl font-extrabold">{v}</p>
+    <div className="rounded-lg bg-bg p-2.5">
+      <p className="text-lg font-extrabold">{v}</p>
       <p className="text-xs text-muted">{l}</p>
     </div>
   )
@@ -308,8 +308,8 @@ function Progress() {
     <div>
       <PageHeader title={t('Progressi')} sub={db.athlete.name} />
       <SourcePicker />
-      <div className="space-y-3">
-        <div data-tour="progress-stats" className="card space-y-3 p-4">
+      <div className="space-y-2">
+        <div data-tour="progress-stats" className="card space-y-2 p-2.5">
           <Segmented
             id="period"
             value={period}
@@ -337,17 +337,17 @@ function Progress() {
             )}
           </div>
         </div>
-        <section className="card p-4">
+        <section className="card p-2.5">
           <h3 className="mb-2 font-bold">{t('Ore a settimana (ultime 6)')}</h3>
           <BarChart data={weeks} label={t('Ore a settimana')} unit=" h" />
         </section>
         {hasKm && (
-          <section className="card p-4">
+          <section className="card p-2.5">
             <h3 className="mb-2 font-bold">{t('Km a settimana (ultime 6)')}</h3>
             <BarChart data={kmWeeks} label={t('Km a settimana')} unit=" km" />
           </section>
         )}
-        <section className="card p-4">
+        <section className="card p-2.5">
           <h3 className="mb-2 font-bold">{t('Trend RPE')}</h3>
           {rpe.length ? (
             <BarChart data={rpe} label={t('Trend RPE')} unit="" max={10} />

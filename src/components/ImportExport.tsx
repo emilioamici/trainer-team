@@ -212,7 +212,7 @@ export function ImportExportSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={t('Importa / Esporta')}>
-      <div className="space-y-4 pb-2">
+      <div className="space-y-3 pb-2">
         {e.role === 'coach' && allSources.length > 1 && (
           <Field label={t('Atleta')}>
             <select
@@ -290,7 +290,7 @@ export function ImportExportSheet({
         ) : !canEdit ? (
           <Notice kind="warn">{t('Il tuo coach non ti ha abilitato a modificare il piano.')}</Notice>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {e.role === 'coach' && coachAthleteSources.length > 0 && !isMulti && (
               <Field label={t('Destinazione')}>
                 <Segmented
@@ -308,7 +308,7 @@ export function ImportExportSheet({
             {/* Prompt per qualsiasi AI: da un file con un piano già fatto al JSON importabile */}
             <Fold id="import-ai" icon={<Sparkles size={18} />} title={t('Hai già un piano in un file? Fallo convertire da un’AI')} summary={t('Copia un prompt da incollare nella tua AI')}>
               {aiOn && (
-                <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
+                <div className="space-y-2 rounded-lg bg-brand/10 p-2.5">
                   <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.md,.html,image/*,application/pdf"
                     onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
                   <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
