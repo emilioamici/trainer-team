@@ -33,6 +33,14 @@ describe('panoramica atleta', () => {
   })
 })
 
+describe('prossima gara nella panoramica', () => {
+  it('compare con i giorni mancanti', () => {
+    const o = athleteOverview(db([s('2026-03-20', { title: 'Mezza', race: { distanceKm: 21.0975 } }), s('2026-03-10', { title: 'Dieci', race: { distanceKm: 10 } })]), TODAY)
+    expect(o.race).toEqual({ title: 'Dieci', date: '2026-03-10', days: 6, distanceKm: 10 })
+    expect(athleteOverview(db([]), TODAY).race).toBeUndefined()
+  })
+})
+
 describe('andamento dei fastidi', () => {
   it('sale, scende, uguale, nuovo', () => {
     const p = (date: string, zone: string, level: number) => s(date, { status: 'done', feedback: { pain: [{ zone, level }], loggedAt: '' } })

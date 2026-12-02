@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   ChartNoAxesColumn,
   ChevronRight,
+  Flag,
   MessageSquare,
   Plus,
   Settings,
@@ -20,6 +21,7 @@ import { FEELS, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, todayISO, weekStart } from '../lib/dates'
 import { lastCompleted, periodStats } from '../lib/db'
 import { athleteOverview } from '../lib/overview'
+import { RacesPanel } from '../components/Races'
 import { useEngine } from '../state/store'
 import type { TrainingPlanDatabase, WorkoutSession } from '../types'
 
@@ -103,6 +105,9 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                       {o.today === 'none' ? <Badge className="bg-line/60 text-muted">{t('Riposo')}</Badge> : <Badge className={STATUS_BADGE[o.today]}>{t(STATUS_LABEL[o.today])}</Badge>}
                     </span>
                   </span>
+                  {o.race && o.race.days <= 60 && (
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-brand"><Flag size={11} />{o.race.title} · {o.race.distanceKm} km · {o.race.days === 0 ? t('oggi') : o.race.days === 1 ? t('domani') : t('tra {n} giorni', { n: o.race.days })}</span>
+                  )}
                   {(o.flags.length > 0 || o.missing > 0) && (
                     <span className="flex flex-wrap gap-1 text-[11px] font-semibold">
                       {o.pain.map((p) => <span key={p.zone} className="rounded-md bg-exp/10 px-1.5 py-0.5 text-exp">{p.zone} {p.level}/10 {p.trend === 'up' ? '↑' : p.trend === 'down' ? '↓' : ''}</span>)}
@@ -376,6 +381,7 @@ function Progress() {
             )}
           </div>
         </div>
+        <RacesPanel sessions={db.sessions} today={today} onOpen={(x) => sheets.openDetail(x)} />
         <section className="card p-2.5">
           <h3 className="mb-2 font-bold">{t('Ore a settimana (ultime 6)')}</h3>
           <BarChart data={weeks} label={t('Ore a settimana')} unit=" h" />

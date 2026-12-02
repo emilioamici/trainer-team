@@ -1,6 +1,7 @@
 import type { TrainingPlanDatabase, WorkoutSession } from '../types'
 import { addDays, weekStart } from './dates'
 import { kmTotals, plannedTotalKm } from './loadStats'
+import { daysUntil, nextRace } from './races'
 
 export interface PainTrend { zone: string; level: number; prev?: number; date: string; trend: 'up' | 'down' | 'same' | 'new' }
 export interface Flag { kind: 'pain' | 'rpe' | 'missing' | 'note'; text: string }
@@ -16,6 +17,8 @@ export interface AthleteOverview {
   weekDoneKm: number
   flags: Flag[]
   pain: PainTrend[]
+  /** prossima gara in programma */
+  race?: { title: string; date: string; days: number; distanceKm: number }
   /** più alto = più attenzione (serve a ordinare la panoramica) */
   attention: number
 }
@@ -59,11 +62,13 @@ export const athleteOverview = (db: TrainingPlanDatabase, today: string): Athlet
   if (missing >= 2) flags.push({ kind: 'missing', text: `${missing}` })
   const noted = recent.find((s) => s.feedback?.comment && NOTE_RE.test(s.feedback.comment) && !(s.feedback.pain?.length))
   if (noted) flags.push({ kind: 'note', text: noted.title })
+  const nr = nextRace(all, today)
   const attention = pain.reduce((a, p) => a + 2 + p.level, 0) + (hard ? 3 : 0) + missing * 2 + (noted ? 2 : 0)
   return {
     today: t ? t.status : 'none', todayTitle: t?.title, missing, lastLogDate: logged[0]?.date,
     weekSessions: week.length, weekDone: week.filter((s) => s.status === 'done' || s.status === 'partial').length,
     weekPlannedKm: plannedTotalKm(week), weekDoneKm: kmTotals(week).tot,
     flags, pain, attention,
+    ...(nr ? { race: { title: nr.title, date: nr.date, days: daysUntil(nr.date, today), distanceKm: nr.race!.distanceKm } } : {}),
   }
 }

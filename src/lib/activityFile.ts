@@ -24,6 +24,7 @@ export const activityToFeedback = (a: ActivityData): Partial<WorkoutFeedback> =>
   const km = a.distanceM / 1000
   return {
     durationMin: a.durationSec ? Math.round(a.durationSec / 60) : undefined,
+    timeSec: a.durationSec || undefined,
     distanceKm: km ? Math.round(km * 100) / 100 : undefined,
     avgPace: km > 0 && a.durationSec ? fmtPace(a.durationSec / km) : undefined,
     elevGain: a.elevGain ? Math.round(a.elevGain) : undefined,

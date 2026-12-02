@@ -13,6 +13,8 @@ export interface ParsedWorkout {
   blocks: ParsedBlock[]
   /** «Riposo»: non va creata nessuna seduta */
   rest: boolean
+  /** «Strafoligno (10km)»: è una gara */
+  race?: { distanceKm: number }
 }
 
 const norm = (s: string) =>
@@ -124,6 +126,10 @@ export const parseWorkoutText = (input: string): ParsedWorkout => {
   if (!text) return { title: '', discipline: 'strength', blocks: [], rest: false }
   const low = text.toLowerCase()
   if (/^(riposo|rest)\b/.test(low) && !/\+/.test(text)) return { title: 'Riposo', discipline: 'recovery', blocks: [], rest: true }
+
+  // «Nome gara (10km)»: una gara
+  const race = /^([^+@\d(][^+@(]*?)\s*\((\d+(?:[.,]\d+)?)\s*km\)\s*$/i.exec(text)
+  if (race) return { title: race[1].trim().slice(0, 64), discipline: 'other', blocks: [], rest: false, race: { distanceKm: num(race[2]) } }
 
   const blocks = splitPlus(text).map(parseSegment)
   // fasi: il fondo iniziale è riscaldamento, quello finale defaticamento

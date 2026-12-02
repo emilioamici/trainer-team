@@ -11,6 +11,7 @@ import { DISCIPLINES } from '../lib/disciplines'
 import { addDays, addMonths, fmtDay, fmtMonth, fmtWeekRange, monthGrid, monthStart, todayISO, weekDays, weekStart } from '../lib/dates'
 import { blankSession, duplicateSession, shiftSession, upsertSession } from '../lib/db'
 import { uid } from '../lib/ids'
+import { RacesPanel } from '../components/Races'
 import { kmTotals, plannedTotalKm } from '../lib/loadStats'
 import { parseWorkoutText } from '../lib/workoutText'
 
@@ -35,7 +36,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
     setQuick((q) => ({ ...q, [d]: '' }))
     if (w.rest) { e.notify(t('Riposo: nessun allenamento da creare'), 'info'); return }
     const base = blankSession(d, src.kind === 'linked' ? 'athlete' : e.role)
-    const sess = { ...base, title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })) }
+    const sess = { ...base, title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })), ...(w.race ? { race: w.race } : {}) }
     e.mutate(src.id, (db0) => upsertSession(db0, sess, e.by()))
     e.announce(src.id, { type: 'plan', title: sess.title })
   }
@@ -69,6 +70,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
       <PageHeader title={t('Piano')} sub={view === 'week' ? fmtWeekRange(start) : fmtMonth(cursor)}
         action={<button className="icon-btn" onClick={() => setIe(true)} aria-label={t('Importa / Esporta')}><ArrowUpDown size={18} /></button>} />
       <SourcePicker />
+      <div className="mb-2"><RacesPanel sessions={db.sessions} today={today} onOpen={(x) => sheets.openDetail(x)} /></div>
 
       <div className="mb-3 space-y-2">
         <div data-tour="plan-view"><Segmented id="plan-view" value={view} onChange={setView} options={[{ value: 'week', label: t('Settimana') }, { value: 'month', label: t('Mese') }]} /></div>

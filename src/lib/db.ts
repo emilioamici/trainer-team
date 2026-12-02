@@ -1,5 +1,5 @@
 import type {
-  AthleteProfile, CoachRegistry, DbMeta, LapSummary, PainEntry, RegistryEntry, ScheduleSlot, SessionComment, SessionStatus, TargetKind, TrainingPlanDatabase,
+  AthleteProfile, CoachRegistry, DbMeta, LapSummary, PainEntry, RaceInfo, RegistryEntry, ScheduleSlot, SessionComment, SessionStatus, TargetKind, TrainingPlanDatabase,
   UserRole, WorkoutBlock, WorkoutFeedback, WorkoutSession,
 } from '../types'
 import { T } from '../i18n'
@@ -112,10 +112,19 @@ const parseComments = (raw: unknown): SessionComment[] | undefined => {
   return out.length ? out : undefined
 }
 
+const parseRace = (raw: unknown): RaceInfo | undefined => {
+  if (!isObj(raw)) return undefined
+  const d = num(raw.distanceKm)
+  if (d === undefined || d <= 0 || d > 1000) return undefined
+  const g = num(raw.goalSec)
+  return { distanceKm: d, ...(g && g > 0 ? { goalSec: Math.round(g) } : {}) }
+}
+
 export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   if (!isObj(raw)) return null
   const rpe = num(raw.rpe)
   return {
+    timeSec: (() => { const t = num(raw.timeSec); return t && t > 0 ? Math.round(t) : undefined })(),
     elevGain: num(raw.elevGain), avgHr: num(raw.avgHr), maxHr: num(raw.maxHr), cadence: num(raw.cadence),
     laps: parseLaps(raw.laps), pain: parsePain(raw.pain),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
@@ -147,6 +156,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
     updatedAt: base,
     ...(attendance && attendance.length > 0 ? { attendance } : {}),
     ...(comments ? { comments } : {}),
+    ...(parseRace(raw.race) ? { race: parseRace(raw.race) } : {}),
   }
 }
 

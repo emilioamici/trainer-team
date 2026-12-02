@@ -19,6 +19,7 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
   - *Risultati dall'orologio*: nel feedback di una corsa si carica il file FIT, GPX o TCX (Garmin, Strava…): km, passo, battiti, cadenza, dislivello e parziali si compilano da soli e vengono confrontati con il piano (ritmo previsto/reale per ripetuta). Il file si legge sul dispositivo, non viene caricato altrove.
   - *Km Q / F / M / D+* di settimana e mese nel Piano, come le colonne del foglio.
   - *Fastidi fisici* (zona e intensità) con andamento, e *commenti* coach ⇄ atleta su ogni seduta con notifica.
+- **Gare e obiettivi** – una seduta può essere una gara (distanza e tempo obiettivo; «Nome (10km)» nella riga rapida la crea da sola). Oggi mostra la *prossima gara* con il conto alla rovescia; in Piano e Progressi c'è «Gare e primati» (prossime gare, primati per distanza, risultati con lo scarto dall'obiettivo); la panoramica del coach segna la prossima gara di ogni atleta. Il tempo ufficiale si scrive nel feedback (o si legge dal file FIT/GPX/TCX).
 - **Piano** – vista settimanale e mensile, aggiunta/modifica/duplica/elimina sessioni, copia della settimana precedente, **import/export JSON** (con modello di esempio).
 - **Atleti / Progressi** – *Coach*: elenco atleti, completamento settimanale, feedback recenti, inviti. *Atleta*: sessioni, ore, km, RPE medio, grafici e storico.
 - **Profilo** – ruolo (Atleta/Coach, cambiabile in ogni momento), tema e lingua (italiano/inglese), Client ID, stato di sincronizzazione, collegamento a un coach, backup.

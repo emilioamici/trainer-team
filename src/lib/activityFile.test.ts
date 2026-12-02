@@ -28,7 +28,7 @@ describe('FIT', () => {
   })
   it('conversione in campi del feedback', () => {
     const f = activityToFeedback(parseFit(sample()))
-    expect(f).toMatchObject({ durationMin: 10, distanceKm: 2, avgPace: '4:45', elevGain: 35, avgHr: 155, maxHr: 180, cadence: 170 })
+    expect(f).toMatchObject({ durationMin: 10, timeSec: 570, distanceKm: 2, avgPace: '4:45', elevGain: 35, avgHr: 155, maxHr: 180, cadence: 170 })
     expect(f.laps).toHaveLength(2)
   })
   it('riconosce il formato e rifiuta il resto', () => {
