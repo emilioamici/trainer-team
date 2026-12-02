@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, CirclePlus, Copy, Dumbbell, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, Users, X } from 'lucide-react'
+import { Check, CirclePlus, Copy, Dumbbell, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X } from 'lucide-react'
 import { t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
@@ -108,97 +108,15 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
   )
 }
 
-// ---------- Registro presenze per gruppi scuola tennis ----------
-export function AttendanceBox({
-  members,
-  attendance,
-  onChange,
-  canEdit,
-}: {
-  members: string[]
-  attendance: string[]
-  onChange?: (att: string[]) => void
-  canEdit?: boolean
-}) {
-  if (!members || members.length === 0) return null
-  const presentSet = new Set(attendance)
-  const count = members.filter((m) => presentSet.has(m)).length
-
-  const toggle = (m: string) => {
-    if (!onChange || !canEdit) return
-    const next = presentSet.has(m) ? attendance.filter((x) => x !== m) : [...attendance, m]
-    onChange(next)
-  }
-
-  const markAll = () => {
-    if (!onChange || !canEdit) return
-    onChange([...members])
-  }
-
-  const resetAll = () => {
-    if (!onChange || !canEdit) return
-    onChange([])
-  }
-
-  return (
-    <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-sm font-bold">
-          <Users size={16} className="text-brand" />
-          <span>{t('Registro presenze')}</span>
-          <Badge className="ml-1 bg-brand/10 font-semibold text-brand">
-            {count}/{members.length} {t('presenti')}
-          </Badge>
-        </div>
-        {canEdit && onChange && (
-          <div className="flex items-center gap-1">
-            <button type="button" className="btn btn-soft !px-2 !py-0.5 !text-xs" onClick={markAll}>
-              {t('Tutti')}
-            </button>
-            <button type="button" className="btn btn-soft !px-2 !py-0.5 !text-xs" onClick={resetAll}>
-              {t('Azzera')}
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-1.5 pt-1">
-        {members.map((m) => {
-          const isPresent = presentSet.has(m)
-          return (
-            <button
-              key={m}
-              type="button"
-              disabled={!canEdit || !onChange}
-              onClick={() => toggle(m)}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${
-                isPresent
-                  ? 'border border-brand/40 bg-brand/15 font-semibold text-brand'
-                  : 'border border-line bg-bg text-muted'
-              }`}
-            >
-              {isPresent ? <Check size={12} className="text-brand" /> : <X size={12} className="text-muted/60" />}
-              <span>{m}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 export function WorkoutRow({
   s,
   onClick,
-  groupMembers,
 }: {
   s: WorkoutSession
   onClick: () => void
-  groupMembers?: string[]
 }) {
   const d = DISCIPLINES[s.discipline]
   const Icon = d.icon
-  const hasMembers = groupMembers && groupMembers.length > 0
-  const presentCount = s.attendance ? s.attendance.length : 0
 
   return (
     <button onClick={onClick} className="card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[0.98]">
@@ -209,12 +127,6 @@ export function WorkoutRow({
         <span className="block truncate font-semibold">{s.title || t('Senza titolo')}</span>
         <span className="flex items-center gap-2 truncate text-xs text-muted">
           <span>{t(d.label)}</span>
-          {hasMembers && (
-            <span className="inline-flex items-center gap-1 font-semibold text-ink">
-              <Users size={12} className="text-muted" />
-              {presentCount}/{groupMembers.length}
-            </span>
-          )}
         </span>
       </span>
       {s.status !== 'planned' && (
@@ -237,8 +149,6 @@ interface DetailProps {
   onFeedback: (s: WorkoutSession) => void
   onDuplicate: (s: WorkoutSession) => void
   onDelete: (s: WorkoutSession) => void
-  groupMembers?: string[]
-  onAttendanceChange?: (attendance: string[]) => void
   onStartTimer?: (s: WorkoutSession) => void
 }
 
@@ -251,8 +161,6 @@ export function WorkoutDetail({
   onFeedback,
   onDuplicate,
   onDelete,
-  groupMembers,
-  onAttendanceChange,
   onStartTimer,
 }: DetailProps) {
   const [ask, setAsk] = useState(false)
@@ -293,14 +201,6 @@ export function WorkoutDetail({
               <span className="text-xs text-muted">{fmtLong(s.date)}</span>
             </div>
 
-            {groupMembers && groupMembers.length > 0 && (
-              <AttendanceBox
-                members={groupMembers}
-                attendance={s.attendance ?? []}
-                onChange={onAttendanceChange}
-                canEdit={canEdit}
-              />
-            )}
 
             {s.coachNotes && (
               <p className="rounded-2xl bg-brand/10 p-3 text-sm">
@@ -461,10 +361,9 @@ interface EditorProps {
   onClose: () => void
   onSave: (s: WorkoutSession) => void
   suggestions: string[]
-  groupMembers?: string[]
 }
 
-export function WorkoutEditor({ open, initial, onClose, onSave, suggestions, groupMembers }: EditorProps) {
+export function WorkoutEditor({ open, initial, onClose, onSave, suggestions }: EditorProps) {
   return (
     <Sheet
       open={open}
@@ -478,7 +377,6 @@ export function WorkoutEditor({ open, initial, onClose, onSave, suggestions, gro
           onSave={onSave}
           onClose={onClose}
           suggestions={suggestions}
-          groupMembers={groupMembers}
         />
       )}
     </Sheet>
@@ -499,13 +397,11 @@ function EditorForm({
   onSave,
   onClose,
   suggestions,
-  groupMembers,
 }: {
   initial: WorkoutSession
   onSave: (s: WorkoutSession) => void
   onClose: () => void
   suggestions: string[]
-  groupMembers?: string[]
 }) {
   const [s, setS] = useState<WorkoutSession>(initial)
   const [showSug, setShowSug] = useState(false)
@@ -656,14 +552,6 @@ function EditorForm({
         </div>
       </div>
 
-      {groupMembers && groupMembers.length > 0 && (
-        <AttendanceBox
-          members={groupMembers}
-          attendance={s.attendance ?? []}
-          onChange={(att) => setS({ ...s, attendance: att })}
-          canEdit={true}
-        />
-      )}
 
       {PHASE_ORDER.map((ph) => (
         <div key={ph} className="space-y-2">

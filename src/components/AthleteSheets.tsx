@@ -1,49 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  AlertTriangle,
   ArrowUpDown,
-  CalendarClock,
   Check,
   Copy,
   Mail,
   Palette,
-  Plus,
   Share2,
   Trash2,
   User,
-  Users,
-  X,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { copyText } from '../lib/files'
-import { slug, uid } from '../lib/ids'
+import { slug } from '../lib/ids'
 import { updateAthlete } from '../lib/db'
 import { useEngine } from '../state/store'
-import type { ScheduleSlot, TargetKind } from '../types'
-import { Badge, Confirm, Field, Fold, Notice, Segmented, Sheet, Toggle } from './ui'
+import { Badge, Confirm, Field, Fold, Notice, Sheet, Toggle } from './ui'
 import {
   GROUP_COLORS,
   GROUP_ICONS,
-  WEEK_DAYS,
-  WEEK_DAYS_SHORT,
-  findScheduleConflicts,
-  formatSchedule,
   getGroupColor,
   getGroupIcon,
-  parseScheduleToSlots,
-  sortScheduleSlots,
 } from '../lib/branding'
-
-const DEFAULT_POOL = [
-  'Matteo B.',
-  'Sofia V.',
-  'Leonardo T.',
-  'Edoardo F.',
-  'Giulia R.',
-  'Federico M.',
-  'Alice B.',
-  'Marco P.',
-]
 
 // ---------- Selettore colore e icona ----------
 export function ColorIconPicker({
@@ -51,25 +28,23 @@ export function ColorIconPicker({
   icon,
   onColorChange,
   onIconChange,
-  isGroup = true,
   bare = false,
 }: {
   color: string
   icon: string
   onColorChange: (c: string) => void
   onIconChange: (i: string) => void
-  isGroup?: boolean
   /** dentro una sezione collassabile: niente riquadro né titolo propri */
   bare?: boolean
 }) {
-  const currentColor = getGroupColor(color, isGroup)
-  const CurrentIcon = getGroupIcon(icon, isGroup)
+  const currentColor = getGroupColor(color, false)
+  const CurrentIcon = getGroupIcon(icon, false)
 
   return (
     <div className={bare ? 'space-y-2.5' : 'space-y-2.5 rounded-2xl border border-line bg-surface p-3'}>
       <div className={`items-center justify-between ${bare ? 'hidden' : 'flex'}`}>
         <span className="text-xs font-bold uppercase tracking-wide text-muted">
-          {isGroup ? t('Icona e Colore del gruppo') : t('Icona e Colore dell’atleta')}
+          {t('Icona e Colore dell’atleta')}
         </span>
         <div className="flex items-center gap-1.5">
           <span className={`flex h-7 w-7 items-center justify-center rounded-xl border ${currentColor.bg} ${currentColor.border}`}>
@@ -132,377 +107,41 @@ export function ColorIconPicker({
   )
 }
 
-// ---------- Selettore giorni e orari con alert conflitti ----------
-export function ScheduleSlotEditor({
-  slots,
-  onChange,
-  otherGroups,
-  currentId,
-}: {
-  slots: ScheduleSlot[]
-  onChange: (slots: ScheduleSlot[]) => void
-  otherGroups: Array<{ id: string; name: string; scheduleSlots?: ScheduleSlot[]; schedule?: string }>
-  currentId?: string
-}) {
-  const conflicts = useMemo(
-    () => findScheduleConflicts(slots, otherGroups, currentId),
-    [slots, otherGroups, currentId]
-  )
-
-  const toggleDay = (day: string) => {
-    const exists = slots.some((s) => s.day === day)
-    if (exists) {
-      onChange(slots.filter((s) => s.day !== day))
-    } else {
-      onChange(
-        sortScheduleSlots([
-          ...slots,
-          {
-            id: uid('slot-'),
-            day,
-            startTime: '15:30',
-            endTime: '17:00',
-          },
-        ])
-      )
-    }
-  }
-
-  const updateSlot = (id: string, patch: Partial<ScheduleSlot>) => {
-    onChange(slots.map((s) => (s.id === id ? { ...s, ...patch } : s)))
-  }
-
-  const removeSlot = (id: string) => {
-    onChange(slots.filter((s) => s.id !== id))
-  }
-
-  const sortedSlots = useMemo(() => sortScheduleSlots(slots), [slots])
-
-  return (
-    <div className="space-y-3 rounded-2xl border border-line bg-surface p-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wide text-muted">
-          {t('Giorni e orari in palestra')}
-        </span>
-      </div>
-
-      {/* Selezione rapida giorni della settimana */}
-      <div className="flex flex-wrap gap-1.5">
-        {WEEK_DAYS.map((day) => {
-          const active = slots.some((s) => s.day === day)
-          const short = WEEK_DAYS_SHORT[day] || day
-          return (
-            <button
-              key={day}
-              type="button"
-              onClick={() => toggleDay(day)}
-              className={`chip whitespace-nowrap !py-1.5 !px-3 !text-xs ${
-                active ? 'chip-on' : ''
-              }`}
-            >
-              {short}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Righe con selettore orario (time picker) per ciascun giorno */}
-      {sortedSlots.length > 0 ? (
-        <div className="space-y-2 pt-1">
-          {sortedSlots.map((slot) => (
-            <div key={slot.id} className="space-y-2.5 rounded-2xl border border-line bg-bg p-3">
-              <div className="flex items-center justify-between gap-2">
-                {/* il giorno come "bolla", come i campi di testo */}
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1.5 text-sm font-bold text-brand">
-                  <CalendarClock size={14} />
-                  {slot.day}
-                </span>
-                <button
-                  type="button"
-                  className="icon-btn !text-exp shrink-0 !min-h-9 !min-w-9 !p-1.5"
-                  onClick={() => removeSlot(slot.id)}
-                  aria-label={t('Rimuovi fascia oraria')}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <div className="flex items-end gap-2">
-                <label className="min-w-0 flex-1">
-                  <span className="mb-1 block px-3.5 text-[10px] font-bold uppercase tracking-wide text-muted">{t('Dalle')}</span>
-                  <input
-                    type="time"
-                    className="input !rounded-full !px-3 !py-2.5 text-center text-[15px] font-semibold tabular-nums"
-                    value={slot.startTime}
-                    onChange={(e) => updateSlot(slot.id, { startTime: e.target.value })}
-                    aria-label={t('Ora inizio')}
-                  />
-                </label>
-                <span className="pb-3 font-bold text-muted" aria-hidden>→</span>
-                <label className="min-w-0 flex-1">
-                  <span className="mb-1 block px-3.5 text-[10px] font-bold uppercase tracking-wide text-muted">{t('Alle')}</span>
-                  <input
-                    type="time"
-                    className="input !rounded-full !px-3 !py-2.5 text-center text-[15px] font-semibold tabular-nums"
-                    value={slot.endTime}
-                    onChange={(e) => updateSlot(slot.id, { endTime: e.target.value })}
-                    aria-label={t('Ora fine')}
-                  />
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs text-muted">
-          {t('Seleziona uno o più giorni per definire gli orari della sessione in palestra.')}
-        </p>
-      )}
-
-      {/* Banner giallo di allerta conflitti se il giorno/orario è già occupato per un'altra sezione */}
-      {conflicts.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          {conflicts.map((c, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 p-2.5 text-xs font-semibold text-amber-800 dark:text-amber-300"
-            >
-              <AlertTriangle size={16} className="shrink-0 text-amber-500" />
-              <span>
-                {t('Attenzione: {day} ({time}) è già occupato per il gruppo "{group}"', {
-                  day: c.slot.day,
-                  time: `${c.slot.startTime} - ${c.slot.endTime}`,
-                  group: c.conflictingGroupName,
-                })}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ---------- Gestore componenti del gruppo con filtro e aggiunta in alto ----------
-export function GroupMembersSelector({
-  selectedMembers,
-  onChange,
-  allAthletesPool,
-  bare = false,
-}: {
-  selectedMembers: string[]
-  onChange: (members: string[]) => void
-  allAthletesPool: string[]
-  /** dentro una sezione collassabile: niente riquadro né titolo propri */
-  bare?: boolean
-}) {
-  const [filter, setFilter] = useState('')
-  const [customAthletes, setCustomAthletes] = useState<string[]>([])
-
-  const fullPool = useMemo(() => {
-    return Array.from(
-      new Set([...allAthletesPool, ...customAthletes, ...selectedMembers])
-    ).filter(Boolean)
-  }, [allAthletesPool, customAthletes, selectedMembers])
-
-  const q = filter.trim().toLowerCase()
-  const filtered = fullPool.filter((name) => !q || name.toLowerCase().includes(q))
-
-  const toggle = (name: string) => {
-    onChange(
-      selectedMembers.includes(name)
-        ? selectedMembers.filter((x) => x !== name)
-        : [...selectedMembers, name]
-    )
-  }
-
-  const handleAdd = () => {
-    const v = filter.trim()
-    if (!v) return
-    if (!customAthletes.includes(v)) {
-      setCustomAthletes((prev) => [...prev, v])
-    }
-    if (!selectedMembers.includes(v)) {
-      onChange([...selectedMembers, v])
-    }
-    setFilter('')
-  }
-
-  return (
-    <div className={bare ? 'space-y-2.5' : 'space-y-2.5 rounded-2xl border border-line bg-surface p-3'}>
-      <div className={`items-center justify-between ${bare ? 'hidden' : 'flex'}`}>
-        <span className="text-sm font-semibold">
-          {t('Componenti del gruppo ({n} selezionati)', { n: selectedMembers.length })}
-        </span>
-      </div>
-
-      {/* Box di ricerca / aggiunta atleta posizionato in alto sopra alla lista */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <input
-            className="input !py-2 !pr-8 text-xs"
-            placeholder={t('Cerca allievo o scrivi un nuovo nome...')}
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleAdd()
-              }
-            }}
-          />
-          {filter && (
-            <button
-              type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-ink"
-              onClick={() => setFilter('')}
-              aria-label={t('Cancella')}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary !px-3.5 !py-2 !text-xs shrink-0"
-          disabled={!filter.trim()}
-          onClick={handleAdd}
-        >
-          <Plus size={14} />
-          {t('Aggiungi')}
-        </button>
-      </div>
-
-      {/* Elenco atleti con spunta/selezione rapida */}
-      <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pt-1">
-        {filtered.map((athleteName) => {
-          const active = selectedMembers.includes(athleteName)
-          return (
-            <button
-              key={athleteName}
-              type="button"
-              onClick={() => toggle(athleteName)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                active
-                  ? 'bg-brand text-onbrand'
-                  : 'border border-line bg-bg text-ink hover:border-brand/40'
-              }`}
-            >
-              {active ? <Check size={13} strokeWidth={2.4} /> : <Plus size={13} />}
-              {athleteName}
-            </button>
-          )
-        })}
-        {!filtered.length && (
-          <div className="w-full py-2 text-center text-xs text-muted">
-            {t('Nessun allievo trovato.')}{' '}
-            <span
-              className="font-semibold text-brand cursor-pointer underline"
-              onClick={handleAdd}
-            >
-              {t('Aggiungi "{name}" alla lista', { name: filter.trim() })}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ---------- Creazione nuovo atleta / gruppo ----------
+// ---------- Creazione nuovo atleta ----------
 export function NewAthleteSheet({
   open,
   onClose,
   onCreated,
-  defaultKind = 'group',
 }: {
   open: boolean
   onClose: () => void
   onCreated: (sourceId: string) => void
-  /** gruppo o atleta singolo, secondo la scheda (Gruppi / Atleti) da cui si aggiunge */
-  defaultKind?: TargetKind
 }) {
   const e = useEngine()
-  const [kind, setKind] = useState<TargetKind>(defaultKind)
-  useEffect(() => { if (open) setKind(defaultKind) }, [open, defaultKind])
   const [name, setName] = useState('')
   const [focus, setFocus] = useState('')
-  const [slots, setSlots] = useState<ScheduleSlot[]>([])
-  const [color, setColor] = useState('blue')
-  const [icon, setIcon] = useState('users')
-  const [selectedMembers, setSelectedMembers] = useState<string[]>([])
+  const [color, setColor] = useState('yellow')
+  const [icon, setIcon] = useState('trophy')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const isGroup = kind === 'group'
-  const valid =
-    name.trim().length > 0 &&
-    (isGroup || !email.trim() || /^\S+@\S+\.\S+$/.test(email.trim()))
-
-  // Pool di atleti conosciuti dalla scuola tennis
-  const allAthletesPool = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...DEFAULT_POOL,
-          ...e.registry.athletes.map((a) => a.name),
-          ...e.sources().flatMap((s) => e.dbOf(s.id)?.athlete.members ?? []),
-        ])
-      ).filter(Boolean),
-    [e]
-  )
-
-  // Altri gruppi per il rilevamento conflitti orari
-  const otherGroups = useMemo(() => {
-    return e
-      .sources()
-      .map((s) => {
-        const d = e.dbOf(s.id)
-        if (!d) return null
-        return {
-          id: s.id,
-          name: d.athlete.name,
-          scheduleSlots: d.athlete.scheduleSlots,
-          schedule: d.athlete.schedule,
-          targetKind: d.athlete.targetKind,
-        }
-      })
-      .filter((g): g is NonNullable<typeof g> => !!g && g.targetKind === 'group')
-  }, [e])
-
-  const handleKindChange = (k: TargetKind) => {
-    setKind(k)
-    if (k === 'group') {
-      setColor('blue')
-      setIcon('users')
-    } else {
-      setColor('yellow')
-      setIcon('trophy')
-    }
-  }
+  const valid = name.trim().length > 0 && (!email.trim() || /^\S+@\S+\.\S+$/.test(email.trim()))
 
   const go = async () => {
     setBusy(true)
-    const members = isGroup ? selectedMembers : []
-    const scheduleStr = formatSchedule(slots)
-
     const s = await e.addAthlete({
       name,
-      focus: focus.trim() || (isGroup ? t('Scuola Tennis') : t('Individual Athlete')),
-      email: isGroup ? '' : email,
-      targetKind: kind,
-      members,
-      schedule: scheduleStr,
+      focus: focus.trim() || t('Individual Athlete'),
+      email,
+      targetKind: 'individual',
       color,
       icon,
-      scheduleSlots: slots,
     })
     setBusy(false)
     setName('')
     setFocus('')
-    setSlots([])
-    setColor('blue')
-    setIcon('users')
-    setSelectedMembers([])
+    setColor('yellow')
+    setIcon('trophy')
     setEmail('')
     onClose()
     onCreated(s.id)
@@ -512,121 +151,50 @@ export function NewAthleteSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={isGroup ? t('Nuovo gruppo scuola tennis') : t('Nuovo Individual Athlete')}
+      title={t('Nuovo Individual Athlete')}
       footer={
         <button className="btn btn-primary w-full !py-3" disabled={!valid || busy} onClick={go}>
-          {isGroup ? t('Crea gruppo') : t('Crea atleta')}
+          {t('Crea atleta')}
         </button>
       }
     >
       <div className="space-y-3 pb-2">
-        <Segmented
-          id="target-kind"
-          value={kind}
-          onChange={handleKindChange}
-          options={[
-            { value: 'group', label: t('Gruppo Scuola Tennis') },
-            { value: 'individual', label: t('Individual Athlete') },
-          ]}
-        />
+        <Field label={t('Nome atleta')}>
+          <input
+            className="input"
+            placeholder={t('es. Lorenzo Sarti (ATP)')}
+            value={name}
+            onChange={(ev) => setName(ev.target.value)}
+            autoFocus
+          />
+        </Field>
 
-        {isGroup ? (
-          <>
-            <Field label={t('Nome del gruppo')}>
-              <input
-                className="input"
-                placeholder={t('es. Agonistica U16 - Gruppo A')}
-                value={name}
-                onChange={(ev) => setName(ev.target.value)}
-                autoFocus
-              />
-            </Field>
+        <Field label={t('Categoria / Obiettivo')}>
+          <input
+            className="input"
+            placeholder={t('es. Individual Athlete ATP · Potenza & Prevenzione')}
+            value={focus}
+            onChange={(ev) => setFocus(ev.target.value)}
+          />
+        </Field>
 
-            {/* Goal spostato direttamente sotto al Nome del gruppo */}
-            <Field label={t('Obiettivo / Programma atletico')}>
-              <input
-                className="input"
-                placeholder={t('es. Forza funzionale, footwork e prevenzione')}
-                value={focus}
-                onChange={(ev) => setFocus(ev.target.value)}
-              />
-            </Field>
+        <ColorIconPicker color={color} icon={icon} onColorChange={setColor} onIconChange={setIcon} />
 
-            {/* Selezione giorni e orari con time picker e alert conflitti */}
-            <ScheduleSlotEditor
-              slots={slots}
-              onChange={setSlots}
-              otherGroups={otherGroups}
-            />
-
-            {/* Icona e colore del gruppo */}
-            <ColorIconPicker
-              color={color}
-              icon={icon}
-              onColorChange={setColor}
-              onIconChange={setIcon}
-              isGroup={true}
-            />
-
-            {/* Componenti del gruppo con filtro e inserimento in alto */}
-            <GroupMembersSelector
-              selectedMembers={selectedMembers}
-              onChange={setSelectedMembers}
-              allAthletesPool={allAthletesPool}
-            />
-
-            <p className="text-xs text-muted">
-              {t(
-                'Per questo gruppo potrai registrare le presenze sessione per sessione direttamente sul campo o in palestra.'
-              )}
-            </p>
-          </>
-        ) : (
-          <>
-            <Field label={t('Nome atleta')}>
-              <input
-                className="input"
-                placeholder={t('es. Lorenzo Sarti (ATP)')}
-                value={name}
-                onChange={(ev) => setName(ev.target.value)}
-                autoFocus
-              />
-            </Field>
-
-            <Field label={t('Categoria / Obiettivo')}>
-              <input
-                className="input"
-                placeholder={t('es. Individual Athlete ATP · Potenza & Prevenzione')}
-                value={focus}
-                onChange={(ev) => setFocus(ev.target.value)}
-              />
-            </Field>
-
-            <ColorIconPicker
-              color={color}
-              icon={icon}
-              onColorChange={setColor}
-              onIconChange={setIcon}
-              isGroup={false}
-            />
-
-            <Field label={t('Email Google dell’atleta (facoltativa per invito)')}>
-              <input
-                className="input"
-                type="email"
-                placeholder="atleta@gmail.com"
-                value={email}
-                onChange={(ev) => setEmail(ev.target.value)}
-                autoCapitalize="none"
-              />
-            </Field>
-            <p className="text-xs text-muted">
-              {t(
-                'L’atleta potrà collegarsi con il proprio account Google, consultare gli esercizi e i carichi assegnati (es. manubri 12kg) e registrare i feedback.'
-              )}
-            </p>
-          </>
-        )}
+        <Field label={t('Email Google dell’atleta (facoltativa per invito)')}>
+          <input
+            className="input"
+            type="email"
+            placeholder="atleta@gmail.com"
+            value={email}
+            onChange={(ev) => setEmail(ev.target.value)}
+            autoCapitalize="none"
+          />
+        </Field>
+        <p className="text-xs text-muted">
+          {t(
+            'L’atleta potrà collegarsi con il proprio account Google, consultare gli esercizi e i carichi assegnati (es. manubri 12kg) e registrare i feedback.'
+          )}
+        </p>
       </div>
     </Sheet>
   )
@@ -658,67 +226,17 @@ export function ManageAthleteSheet({
   const entry = real ? e.registry.athletes.find((x) => x.athleteId === athleteId) : null
   useEffect(() => { if (entry?.fileId) void e.registerHouses(false, entry.fileId) }, [entry?.fileId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const isGroup =
-    db?.athlete.targetKind === 'group' || (db?.athlete.members && db.athlete.members.length > 0)
-  const members = db?.athlete.members ?? []
-
-  // Atleta singolo: se il piano è già condiviso si nasconde il codice e si offre «Annulla condivisione» (i gruppi restano come prima)
+  // Se il piano è già condiviso si nasconde il codice e si offre «Annulla condivisione»
   const [shares, setShares] = useState<{ id: string; email: string; role: string }[] | null>(null)
   const [askUnshare, setAskUnshare] = useState(false)
-  const checkShares = !!real && !isGroup && !!entry?.fileId && e.isAuthed()
+  const checkShares = !!real && !!entry?.fileId && e.isAuthed()
   const loadShares = () => { if (!checkShares) { setShares(null); return } e.sharedWith(athleteId).then(setShares).catch(() => setShares([])) }
   useEffect(() => { setShares(null); loadShares() }, [sourceId, entry?.fileId, checkShares]) // eslint-disable-line react-hooks/exhaustive-deps
   const sharedNow = checkShares && (shares?.length ?? 0) > 0
   const checking = checkShares && shares === null
 
-  const currentSlots: ScheduleSlot[] = useMemo(() => {
-    if (!db) return []
-    if (db.athlete.scheduleSlots && db.athlete.scheduleSlots.length > 0) {
-      return db.athlete.scheduleSlots
-    }
-    return parseScheduleToSlots(db.athlete.schedule)
-  }, [db])
-
-  // Pool di atleti della scuola tennis
-  const allAthletesPool = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...DEFAULT_POOL,
-          ...e.registry.athletes.map((a) => a.name),
-          ...e.sources().flatMap((s) => e.dbOf(s.id)?.athlete.members ?? []),
-        ])
-      ).filter(Boolean),
-    [e]
-  )
-
-  // Altri gruppi per rilevare conflitti orari
-  const otherGroups = useMemo(() => {
-    return e
-      .sources()
-      .map((s) => {
-        const d = e.dbOf(s.id)
-        if (!d) return null
-        return {
-          id: s.id,
-          name: d.athlete.name,
-          scheduleSlots: d.athlete.scheduleSlots,
-          schedule: d.athlete.schedule,
-          targetKind: d.athlete.targetKind,
-        }
-      })
-      .filter((g): g is NonNullable<typeof g> => !!g && g.targetKind === 'group')
-  }, [e])
-
   const patch = (p: Parameters<typeof updateAthlete>[1]) =>
     src && e.mutate(src.id, (d) => updateAthlete(d, p, e.by()))
-
-  const handleSlotsChange = (nextSlots: ScheduleSlot[]) => {
-    patch({
-      scheduleSlots: nextSlots,
-      schedule: formatSchedule(nextSlots),
-    })
-  }
 
   const inviteCode =
     info?.code || (real ? athleteId : `DEMO-${slug(db?.athlete.name ?? 'atleta')}`)
@@ -764,14 +282,13 @@ export function ManageAthleteSheet({
         {src && db && (
           <div className="space-y-4 pb-2">
             <div className="flex items-center gap-2">
-              <Badge className={isGroup ? 'bg-brand/10 text-brand font-bold' : 'bg-warn/15 text-warn font-bold'}>
-                {isGroup ? <Users size={12} /> : <User size={12} />}
-                {isGroup ? t('Gruppo Scuola Tennis') : t('Individual Athlete')}
+              <Badge className="bg-warn/15 text-warn font-bold">
+                <User size={12} />
+                {t('Individual Athlete')}
               </Badge>
-              {db.athlete.schedule && <span className="text-xs text-muted">{db.athlete.schedule}</span>}
             </div>
 
-            <Field label={isGroup ? t('Nome gruppo') : t('Nome atleta')}>
+            <Field label={t('Nome atleta')}>
               <input
                 className="input"
                 value={db.athlete.name}
@@ -788,44 +305,21 @@ export function ManageAthleteSheet({
               />
             </Field>
 
-            {/* Giorni e orari in palestra per i gruppi con datepicker e time picker */}
-            {isGroup && (
-              <ScheduleSlotEditor
-                slots={currentSlots}
-                onChange={handleSlotsChange}
-                otherGroups={otherGroups}
-                currentId={src.id}
-              />
-            )}
-
             {/* Icona e colore personalizzato (sezione collassabile) */}
-            <Fold id="ath-style" icon={<Palette size={18} />} title={isGroup ? t('Icona e Colore del gruppo') : t('Icona e Colore dell’atleta')}
+            <Fold id="ath-style" icon={<Palette size={18} />} title={t('Icona e Colore dell’atleta')}
               summary={(() => {
-                const c = getGroupColor(db.athlete.color ?? (isGroup ? 'blue' : 'yellow'), isGroup)
-                const I = getGroupIcon(db.athlete.icon ?? (isGroup ? 'users' : 'trophy'), isGroup)
+                const c = getGroupColor(db.athlete.color ?? 'yellow', false)
+                const I = getGroupIcon(db.athlete.icon ?? 'trophy', false)
                 return <><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border ${c.bg} ${c.border}`}><I size={12} className={c.text} /></span><span className="truncate">{c.name}</span></>
               })()}>
               <ColorIconPicker
                 bare
-                color={db.athlete.color ?? (isGroup ? 'blue' : 'yellow')}
-                icon={db.athlete.icon ?? (isGroup ? 'users' : 'trophy')}
+                color={db.athlete.color ?? 'yellow'}
+                icon={db.athlete.icon ?? 'trophy'}
                 onColorChange={(c) => patch({ color: c })}
                 onIconChange={(i) => patch({ icon: i })}
-                isGroup={isGroup}
               />
             </Fold>
-
-            {/* Componenti del gruppo con filtro e aggiunta in alto (sezione collassabile) */}
-            {isGroup && (
-              <Fold id="ath-members" icon={<Users size={18} />} title={t('Componenti del gruppo')} summary={t('{n} selezionati', { n: members.length })}>
-                <GroupMembersSelector
-                  bare
-                  selectedMembers={members}
-                  onChange={(m) => patch({ members: m })}
-                  allAthletesPool={allAthletesPool}
-                />
-              </Fold>
-            )}
 
             {/* Atleta singolo già condiviso: niente codice, solo «Annulla condivisione» */}
             {checking && <p className="px-1 text-xs text-muted">{t('Controllo della condivisione…')}</p>}
@@ -843,7 +337,7 @@ export function ManageAthleteSheet({
             )}
             {/* Condivisione codice invito (come in clean-duo, meal-duo e money-duo) */}
             {!sharedNow && !checking && (
-            <Fold id="ath-invite" defaultOpen icon={<Share2 size={18} />} title={isGroup ? t('Codice invito gruppo') : t('Codice invito per l’atleta')}
+            <Fold id="ath-invite" defaultOpen icon={<Share2 size={18} />} title={t('Codice invito per l’atleta')}
               summary={entry?.invitedAt ? <span className="inline-flex items-center gap-1 font-semibold text-inc"><Check size={12} />{t('Invitato')}</span> : t('Codice, link ed email')}>
               {entry?.invitedAt && (
                 <Badge className="bg-inc/15 text-[10px] font-bold text-inc">
@@ -881,7 +375,7 @@ export function ManageAthleteSheet({
                     'Il codice da dare all’atleta: dopo l’accesso lo incolla in «Collegati a un Coach».'
                   )}
                 </p>
-                {real && entry?.shareClosed && !isGroup && (
+                {real && entry?.shareClosed && (
                   <div className="mt-1 space-y-2">
                     <Notice kind="warn">{t('La condivisione è stata annullata: il codice non è attivo. Invita di nuovo l’atleta con l’email qui sotto, oppure riattiva il codice.')}</Notice>
                     <button type="button" className="btn btn-soft w-full" disabled={busy} onClick={async () => { await e.reopenShare(athleteId); e.notify(t('Codice riattivato')) }}>{t('Riattiva il codice')}</button>
@@ -955,7 +449,7 @@ export function ManageAthleteSheet({
             </Fold>
             )}
 
-            {!isGroup && (
+            {(
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
                 <div>
                   <p className="font-semibold">{t('L’atleta può modificare gli allenamenti')}</p>
@@ -990,7 +484,7 @@ export function ManageAthleteSheet({
                 {err && <Notice kind="exp">{err}</Notice>}
                 <button className="btn btn-danger w-full" onClick={() => setAsk(true)}>
                   <Trash2 size={16} />
-                  {isGroup ? t('Rimuovi gruppo') : t('Rimuovi atleta')}
+                  {t('Rimuovi atleta')}
                 </button>
               </div>
             )}
@@ -1014,7 +508,7 @@ export function ManageAthleteSheet({
       />
       <Confirm
         open={ask}
-        title={isGroup ? t('Rimuovere il gruppo?') : t('Rimuovere l’atleta?')}
+        title={t('Rimuovere l’atleta?')}
         text={t(
           'L’elemento sparirà dalla tua lista. Il file su Drive non viene cancellato: puoi toglierne l’accesso da Drive.'
         )}

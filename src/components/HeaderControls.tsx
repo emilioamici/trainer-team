@@ -188,7 +188,7 @@ export function NotificationCenter({
           <p className="font-semibold text-ink">{t('Nessuna notifica')}</p>
           <p className="mx-auto mt-1 max-w-xs text-xs">
             {t(
-              'Qui riceverai gli aggiornamenti su feedback degli atleti, presenze dei gruppi e sincronizzazione.'
+              'Qui riceverai gli aggiornamenti su feedback degli atleti e sincronizzazione.'
             )}
           </p>
         </div>

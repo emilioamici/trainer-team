@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
-import { blankSession, duplicateSession, removeSession, setAttendance, setLog, upsertSession } from '../lib/db'
+import { blankSession, duplicateSession, removeSession, setLog, upsertSession } from '../lib/db'
 import { addDays } from '../lib/dates'
 import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
-import { visibleMembers } from './common'
 import { FeedbackSheet, WorkoutDetail, WorkoutEditor } from './Workout'
 import { QuickTimer, WorkoutTimer } from './WorkoutTimer'
 import { buildSteps } from '../lib/timer'
@@ -29,7 +28,6 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const timerS = live(timerId)
   const timerSteps = useMemo(() => (timerS ? buildSteps(timerS.blocks) : []), [timerS?.id, timerS?.blocks]) // eslint-disable-line react-hooks/exhaustive-deps
   const suggestions = [...new Set((db?.sessions ?? []).map((s) => s.title).filter(Boolean))]
-  const groupMembers = visibleMembers(src, db)
 
   const openNew = useCallback((date: string) => setEditing(blankSession(date, by)), [by])
 
@@ -46,12 +44,6 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           onClose={() => setDetailId(null)}
           canEdit={canEdit}
           canLog={canLog}
-          groupMembers={groupMembers}
-          onAttendanceChange={(attendance) => {
-            if (src && detail) {
-              e.mutate(src.id, (d) => setAttendance(d, detail.id, attendance, e.by()))
-            }
-          }}
           onEdit={(s) => { setDetailId(null); setEditing(s) }}
           onFeedback={(s) => { setDetailId(null); setFbMin(undefined); setFbId(s.id) }}
           onStartTimer={canLog || canEdit ? (s) => { setDetailId(null); setTimerId(s.id) } : undefined}
@@ -63,7 +55,6 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           initial={editing}
           onClose={() => setEditing(null)}
           suggestions={suggestions}
-          groupMembers={groupMembers}
           onSave={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Allenamento salvato')) } }}
         />
         <FeedbackSheet s={fb} defaultDurationMin={fbMin} onClose={() => setFbId(null)}
