@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Bell, BookOpen, Cloud, Compass, Database, Link2, ListOrdered, Palette, RefreshCw, UserRound, Users } from 'lucide-react'
-import { t, lang, getLangPref, setLangPref, type LangPref, useLangPref } from '../i18n'
-import { Mascot } from '../components/Mascot'
+import { t, getLangPref, setLangPref, type LangPref, useLangPref } from '../i18n'
 import { kindIcon, SyncBadge, useActive } from '../components/common'
 import { Accordion, Badge, Field, Notice, PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
-import { setNostalgia, useNostalgia } from '../lib/nostalgia'
-import { applyTheme, getTheme, type ThemePref } from '../lib/theme'
-import { DEFAULT_COLORS, getPalette, PALETTES, paletteColors, type PaletteId } from '../lib/palette'
+import { applyTheme, getTheme, THEME_COLOR, type ThemePref } from '../lib/theme'
 import { clearPendingJoin, pendingJoin } from '../lib/invite'
 import { downloadJSON, readFileText } from '../lib/files'
 import { slug } from '../lib/ids'
@@ -21,8 +18,6 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
   const { e, src, db } = useActive()
   useLangPref()
   const [theme, setTheme] = useState<ThemePref>(getTheme)
-  const [palette, setPalette] = useState<PaletteId>(getPalette)
-  const nostalgiaOn = useNostalgia()
   const [name, setName] = useState(e.profileName)
   const [code, setCode] = useState(() => pendingJoin() ?? '')
   const [linking, setLinking] = useState(false)
@@ -45,11 +40,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
 
   const pickTheme = (p: ThemePref) => {
     setTheme(p)
-    applyTheme(p, palette)
-  }
-  const pickPalette = (id: PaletteId) => {
-    setPalette(id)
-    applyTheme(theme, id)
+    applyTheme(p)
   }
   const doLink = async () => {
     setLinking(true)
@@ -74,15 +65,10 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
     }
   }
 
-  const pc = paletteColors(palette)
   const themeOpt: { id: ThemePref; label: string; bg: string }[] = [
-    { id: 'auto', label: t('Automatico'), bg: `linear-gradient(135deg, ${pc.light} 50%, ${pc.dark} 50%)` },
-    { id: 'light', label: t('Modalità chiara'), bg: pc.light },
-    { id: 'dark', label: t('Modalità scura'), bg: pc.dark },
-  ]
-  const paletteOpt = [
-    { id: 'default' as PaletteId, label: t('Classico'), swatch: ['#1D64EC', DEFAULT_COLORS.dark, DEFAULT_COLORS.light] },
-    ...PALETTES.map((p) => ({ id: p.id as PaletteId, label: lang() === 'en' ? p.en : p.it, swatch: p.swatch })),
+    { id: 'auto', label: t('Automatico'), bg: `linear-gradient(135deg, ${THEME_COLOR.light} 50%, ${THEME_COLOR.dark} 50%)` },
+    { id: 'light', label: t('Modalità chiara'), bg: THEME_COLOR.light },
+    { id: 'dark', label: t('Modalità scura'), bg: THEME_COLOR.dark },
   ]
 
   return (
@@ -131,29 +117,16 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
       )}
 
       <Accordion id="role" icon={<Users size={22} />} title={t('Ruolo')} summary={e.role === 'coach' ? t('Coach') : t('Atleta')} defaultOpen>
-        <Segmented id="role" value={e.role} onChange={(r: UserRole) => e.setRole(r)} options={[{ value: 'athlete', label: t('Atleta') }, ...(e.canBeCoach() ? [{ value: 'coach' as UserRole, label: t('Coach') }] : [])]} />
-        <div className="flex items-center gap-3">
-        <Mascot kind="bust" fade className="h-24 shrink-0" />
+        <Segmented id="role" value={e.role} onChange={(r: UserRole) => e.setRole(r)} options={[{ value: 'athlete', label: t('Atleta') }, { value: 'coach', label: t('Coach') }]} />
         <p className="text-xs text-muted">
           {e.role === 'coach'
             ? t('Come coach gestisci gli atleti: ognuno ha un file dedicato sul tuo Drive. Puoi allenare anche te stesso dal tab "Piano" scegliendo "Il mio piano".')
             : t('Come atleta vedi il tuo piano, completi gli allenamenti e lasci feedback. Puoi avere un piano personale e uno o più piani collegati a un coach.')}
         </p>
-        </div>
       </Accordion>
 
-      <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${paletteOpt.find((o) => o.id === palette)?.label} · ${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
-        {e.role === 'coach' && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
-            <div>
-              <p className="font-semibold">{t('Modalità Nostalgia')}</p>
-              <p className="text-xs text-muted">{t('Tema sempre scuro, un’altra mascotte e un altro logo in alto a sinistra. Solo per il coach.')}</p>
-            </div>
-            <Toggle checked={nostalgiaOn} label={t('Modalità Nostalgia')} onChange={(v) => setNostalgia(v)} />
-          </div>
-        )}
-        {nostalgiaOn && <p className="text-xs text-muted">{t('Con la Modalità Nostalgia il tema è sempre scuro.')}</p>}
-        <div className={`grid grid-cols-3 gap-2 ${nostalgiaOn ? 'pointer-events-none opacity-50' : ''}`} aria-disabled={nostalgiaOn}>
+      <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
+        <div className="grid grid-cols-3 gap-2">
           {themeOpt.map((o) => (
             <button key={o.id} onClick={() => pickTheme(o.id)} aria-pressed={theme === o.id} className={`rounded-2xl border p-2 text-center text-xs font-semibold ${theme === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
               <span className="mb-1.5 block h-12 rounded-xl border border-line/60" style={{ background: o.bg }} />
@@ -161,18 +134,6 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             </button>
           ))}
         </div>
-        <Field label={t('Colori')}>
-          <div className="grid grid-cols-2 gap-2">
-            {paletteOpt.map((o) => (
-              <button key={o.id} onClick={() => pickPalette(o.id)} aria-pressed={palette === o.id} className={`rounded-2xl border p-2 text-left text-xs font-semibold ${palette === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
-                <span className="mb-1.5 flex h-7 overflow-hidden rounded-lg border border-line/60">
-                  {o.swatch.map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
-                </span>
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </Field>
         <Field label={t('Lingua')}>
           <Segmented id="lang" value={getLangPref()} onChange={(v: LangPref) => setLangPref(v)} options={[{ value: 'auto', label: t('Auto') }, { value: 'it', label: 'Italiano' }, { value: 'en', label: 'English' }]} />
         </Field>
