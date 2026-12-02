@@ -119,7 +119,7 @@ const today = new Date(); const iso = `${today.getFullYear()}-${String(today.get
   ok(true, 'l’atleta vede il piano del coach in "Oggi"')
   // l'atleta non può modificare (athleteCanEdit = false) ma può registrare il feedback
   ok(await ap.getByRole('button', { name: 'Dettagli' }).count() === 0, 'atleta senza permesso di modifica: nessun pulsante Dettagli/Modifica')
-  await ap.getByRole('button', { name: 'Completa & inserisci feedback' }).click()
+  await ap.getByRole('button', { name: 'Completa', exact: true }).click()
   await ap.getByRole('button', { name: '7', exact: true }).click()
   await ap.getByLabel('Durata (min)').fill('55');
   await ap.getByLabel('Commento per il coach').fill('Gambe pesanti nel finale')

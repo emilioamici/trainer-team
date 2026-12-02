@@ -470,7 +470,7 @@ export function TutorialModal({
         <div className="space-y-3 text-sm text-ink/90">
           <p>
             {t(
-              'A fine workout premi "Completa & inserisci feedback" per aggiornare il tuo coach su come è andata:'
+              'A fine workout premi "Completa" per aggiornare il tuo coach su come è andata:'
             )}
           </p>
           <ul className="space-y-2 text-xs">

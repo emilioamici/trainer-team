@@ -20,7 +20,6 @@ export const DISCIPLINES: Record<Discipline, DisciplineInfo> = {
   ergo: { label: T('Cardio & Ergometri'), icon: Bike, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
   recovery: { label: T('Recupero & Scarico'), icon: Leaf, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
   other: { label: T('Campo & Tennis'), icon: Trophy, badge: 'bg-muted/15 text-muted', dot: 'bg-muted', text: 'text-muted' },
-  // Retrocompatibilità
   run_quality: { label: T('Corsa & Velocità'), icon: Zap, badge: 'bg-exp/15 text-exp', dot: 'bg-exp', text: 'text-exp' },
   run_long: { label: T('Corsa continua'), icon: Route, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
   hyrox: { label: T('Metcon & Functional'), icon: Flame, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
@@ -33,6 +32,8 @@ export const DISCIPLINE_ORDER: Discipline[] = [
   'tennis_conditioning',
   'mobility_prehab',
   'ergo',
+  'run_long',
+  'run_quality',
   'recovery',
   'other',
 ]

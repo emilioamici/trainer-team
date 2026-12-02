@@ -153,7 +153,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await ap.reload(); await ap.waitForSelector('text=Oggi'); await ap.waitForSelector('text=Test 10 km')
 
   // feedback dell'atleta: scritto dal ponte
-  await ap.getByRole('button', { name: 'Completa & inserisci feedback' }).click()
+  await ap.getByRole('button', { name: 'Completa', exact: true }).click()
   await ap.getByRole('button', { name: '7', exact: true }).click(); await ap.getByLabel('Commento per il coach').fill('Via ponte')
   await ap.getByRole('button', { name: 'Salva', exact: true }).click(); await sleep(4500)
   const saved = JSON.parse(f.content).sessions.find((s) => s.title === 'Test 10 km')

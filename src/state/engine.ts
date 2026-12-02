@@ -125,7 +125,7 @@ export class Engine {
   // ---------- elenco dei piani ----------
   private personal = (): Source => ({ id: 'personal', kind: 'personal', fileId: this.personalFileId, name: t('Il mio piano') })
   private demos = (): Source[] => this.demoEnabled
-    ? ([1] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
+    ? ([1, 2, 3] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
     : []
   private athletes = (): Source[] => this.registry.athletes.map((e) => ({ id: 'athlete:' + e.athleteId, kind: 'coach-athlete' as const, fileId: e.fileId, name: e.name }))
   private linkedSources = (): Source[] => this.linked.map((l) => ({ id: l.id, kind: 'linked' as const, fileId: l.fileId, name: this.rt.get(l.id)?.db?.athlete.name || l.name }))
@@ -169,7 +169,7 @@ export class Engine {
   setRole(r: UserRole) { this.role = r; LS.set('role', r); this.emit(); void this.syncAll() }
   setDemo(on: boolean) {
     this.demoEnabled = on; LS.set('demo', on ? '1' : '0')
-    if (!on) { void idbDel('db:demo:1'); void idbDel('db:demo:2'); this.rt.delete('demo:1'); this.rt.delete('demo:2') }
+    if (!on) { for (const n of [1, 2, 3]) { void idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) } }
     else void Promise.all(this.demos().map((s) => this.ensureLoaded(s)).concat()).then(() => this.emit())
     this.emit()
   }
@@ -192,7 +192,7 @@ export class Engine {
     if (cached) {
       try { r.db = parseDb(cached.db); r.rev = cached.rev; r.dirty = !!cached.dirty; r.reconciled = false; r.status = s.fileId ? (r.dirty ? 'pending' : 'synced') : 'local'; return } catch { /* copia danneggiata: si ricrea */ }
     }
-    if (s.kind === 'demo') r.db = sampleDb()
+    if (s.kind === 'demo') r.db = sampleDb(s.id === 'demo:3' ? 3 : s.id === 'demo:2' ? 2 : 1)
     else if (s.kind === 'personal') r.db = placeholderDb(newAthlete(this.profileName || t('Io')), this.by())
     else if (s.kind === 'coach-athlete') {
       const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === s.id)
@@ -323,7 +323,7 @@ export class Engine {
     if (LS.get('onboard') !== '1') return
     LS.set('onboard', null); LS.set('onboarded', '1'); LS.set('gate', null)
     this.demoEnabled = false; LS.set('demo', '0')
-    void idbDel('db:demo:1'); void idbDel('db:demo:2'); this.rt.delete('demo:1'); this.rt.delete('demo:2')
+    for (const n of [1, 2, 3]) { void idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) }
     this.storedActive = this.role === 'athlete' ? 'personal' : null; LS.set('active', this.storedActive)
     this.emit()
   }
@@ -777,8 +777,7 @@ export class Engine {
     this.mutate(id, () => next)
   }
   async resetDemo() {
-    await idbDel('db:demo:1'); await idbDel('db:demo:2')
-    this.rt.delete('demo:1'); this.rt.delete('demo:2')
+    for (const n of [1, 2, 3]) { await idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) }
     await Promise.all(this.demos().map((s) => this.ensureLoaded(s)))
     this.emit()
   }
