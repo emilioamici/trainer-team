@@ -159,7 +159,7 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
             <p className="text-sm text-muted">{t('Tempo totale: {time}', { time: fmtClock(elapsed / 1000) })}</p>
             {onFinish && (
               <button className="btn btn-primary w-full max-w-xs !py-3" onClick={() => onFinish(mins)}>
-                <Check size={18} />{t('Completa & inserisci feedback')}
+                <Check size={18} />{t('Completa')}
               </button>
             )}
             <button className="btn btn-soft w-full max-w-xs" onClick={onClose}>{t('Chiudi')}</button>

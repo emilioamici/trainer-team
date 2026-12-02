@@ -85,6 +85,8 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
   const feel = FEELS.find((f) => f.id === fb?.feel)
   const bits = [
     fb?.durationMin ? `${fb.durationMin}'` : '',
+    fb?.distanceKm ? `${fb.distanceKm} km` : '',
+    fb?.avgPace ? `${fb.avgPace} /km` : '',
     fb?.rpe ? `RPE ${fb.rpe}/10` : '',
   ].filter(Boolean)
   return (
@@ -177,14 +179,14 @@ export function WorkoutDetail({
           s && (canLog || (onStartTimer && s.blocks.length > 0)) && (
             <div className="flex gap-2">
               {onStartTimer && s.blocks.length > 0 && (
-                <button className="btn btn-soft flex-1 !py-3" onClick={() => onStartTimer(s)}>
+                <button className="btn btn-soft flex-1 !py-2" onClick={() => onStartTimer(s)}>
                   <Timer size={18} />{t('Avvia timer')}
                 </button>
               )}
               {canLog && (
-                <button className="btn btn-primary flex-[2] !py-3" onClick={() => onFeedback(s)}>
+                <button className="btn btn-primary flex-[2] !py-2" onClick={() => onFeedback(s)}>
                   <Check size={18} />
-                  {s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}
+                  {s.status === 'planned' ? t('Completa') : t('Modifica feedback')}
                 </button>
               )}
             </div>
@@ -757,13 +759,16 @@ function FeedbackForm({
   const [rpe, setRpe] = useState<number | undefined>(fb?.rpe)
   const [feel, setFeel] = useState(fb?.feel)
   const [comment, setComment] = useState(fb?.comment ?? '')
+  const [dist, setDist] = useState(fb?.distanceKm?.toString() ?? '')
+  const [pace, setPace] = useState(fb?.avgPace ?? '')
+  const isRun = s.discipline.startsWith('run_') // distanza e passo servono per la corsa
   const skipped = status === 'skipped'
 
   const save = () => {
     onSave(status, {
       durationMin: skipped ? undefined : parseNum(dur),
-      distanceKm: fb?.distanceKm,
-      avgPace: fb?.avgPace,
+      distanceKm: skipped ? undefined : isRun ? parseNum(dist) : fb?.distanceKm,
+      avgPace: skipped ? undefined : isRun ? pace.trim() || undefined : fb?.avgPace,
       rpe: skipped ? undefined : rpe,
       feel,
       comment: comment.trim() || undefined,
@@ -808,6 +813,16 @@ function FeedbackForm({
               </div>
             </div>
           </div>
+          {isRun && (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t('Distanza (km)')}>
+                <input className="input" inputMode="decimal" value={dist} onChange={(e) => setDist(e.target.value)} />
+              </Field>
+              <Field label={t('Passo medio')}>
+                <input className="input" placeholder="5:10" value={pace} onChange={(e) => setPace(e.target.value)} />
+              </Field>
+            </div>
+          )}
           <div>
             <span className="label">{t('Sforzo percepito (RPE)')}</span>
             <div className="grid grid-cols-5 gap-2">

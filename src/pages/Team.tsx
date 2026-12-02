@@ -195,6 +195,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                       {f.comment && <p className="mt-1 text-xs italic">«{f.comment}»</p>}
                       <div className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
                         {f.rpe && <span className="text-brand">RPE {f.rpe}/10</span>}
+                        {f.distanceKm ? <span>{f.distanceKm} km{f.avgPace ? ` · ${f.avgPace} /km` : ''}</span> : null}
                         {feel && <span>{feel.emoji} {t(feel.label)}</span>}
                       </div>
                     </div>
@@ -287,9 +288,12 @@ function Progress() {
     .map((s) => ({ v: s.feedback!.rpe!, label: String(Number(s.date.slice(8))) }))
   const mon = weekStart(today)
   const weeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({
-    v:
-      periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes /
-      60,
+    v: Math.round((periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes / 60) * 10) / 10,
+    label: fmtDay(w, { day: 'numeric', month: 'numeric' }),
+  }))
+  const hasKm = logged.some((s) => (s.feedback?.distanceKm ?? 0) > 0)
+  const kmWeeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({
+    v: Math.round(periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).km * 10) / 10,
     label: fmtDay(w, { day: 'numeric', month: 'numeric' }),
   }))
   const history = [...logged].reverse().slice(0, 15)
@@ -326,12 +330,23 @@ function Progress() {
               v={st.avgRpe ? (Math.round(st.avgRpe * 10) / 10).toString() : '–'}
               l={t('RPE medio')}
             />
+            {hasKm && (
+              <div className="col-span-2">
+                <Stat v={`${Math.round(st.km * 10) / 10} km`} l={t('Chilometri')} />
+              </div>
+            )}
           </div>
         </div>
         <section className="card p-4">
           <h3 className="mb-2 font-bold">{t('Ore a settimana (ultime 6)')}</h3>
           <BarChart data={weeks} label={t('Ore a settimana')} unit=" h" />
         </section>
+        {hasKm && (
+          <section className="card p-4">
+            <h3 className="mb-2 font-bold">{t('Km a settimana (ultime 6)')}</h3>
+            <BarChart data={kmWeeks} label={t('Km a settimana')} unit=" km" />
+          </section>
+        )}
         <section className="card p-4">
           <h3 className="mb-2 font-bold">{t('Trend RPE')}</h3>
           {rpe.length ? (
