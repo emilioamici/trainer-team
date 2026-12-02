@@ -6,12 +6,13 @@ import { SourcePicker, useActive } from '../components/common'
 import { ImportExportSheet } from '../components/ImportExport'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
-import { EmptyState, Fixed, PageHeader, Segmented } from '../components/ui'
+import { EmptyState, Fixed, PageHeader } from '../components/ui'
 import { DISCIPLINES } from '../lib/disciplines'
 import { addDays, addMonths, fmtDay, fmtMonth, fmtWeekRange, monthGrid, monthStart, todayISO, weekDays, weekStart } from '../lib/dates'
 import { blankSession, duplicateSession, shiftSession, upsertSession } from '../lib/db'
 import { uid } from '../lib/ids'
 import { RacesPanel } from '../components/Races'
+import { PeriodPicker, type PlanView } from '../components/PeriodPicker'
 import { kmTotals, plannedTotalKm } from '../lib/loadStats'
 import { parseWorkoutText } from '../lib/workoutText'
 
@@ -19,7 +20,8 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
   const { e, src, db, canEdit, canLog } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const today = todayISO()
-  const [view, setView] = useState<'week' | 'month'>('week')
+  const [view, setView] = useState<PlanView>('week')
+  const [picker, setPicker] = useState(false)
   const [cursor, setCursor] = useState(initialDate ?? today)
   const [ie, setIe] = useState(false)
   const [quick, setQuick] = useState<Record<string, string>>({})
@@ -43,6 +45,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
   const shift = (id: string, days: number) => { e.mutate(src.id, (db0) => shiftSession(db0, id, days, e.by())); e.announce(src.id, { type: 'plan' }) }
 
   const monthSessions = db.sessions.filter((s) => s.date.slice(0, 7) === cursor.slice(0, 7))
+  const yearSessions = db.sessions.filter((s) => s.date.slice(0, 4) === cursor.slice(0, 4))
   const KmLine = ({ list }: { list: typeof db.sessions }) => {
     const k = kmTotals(list)
     const planned = plannedTotalKm(list)
@@ -56,7 +59,8 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
     )
   }
 
-  const move = (dir: -1 | 1) => setCursor(view === 'week' ? addDays(cursor, 7 * dir) : addMonths(cursor, dir))
+  const move = (dir: -1 | 1) => setCursor(view === 'week' ? addDays(cursor, 7 * dir) : addMonths(cursor, view === 'year' ? 12 * dir : dir))
+  const label = view === 'week' ? fmtWeekRange(start) : view === 'month' ? fmtMonth(cursor) : cursor.slice(0, 4)
   const copyPrev = () => {
     const prev = db.sessions.filter((s) => s.date >= addDays(start, -7) && s.date <= addDays(start, -1))
     if (!prev.length) { e.notify(t('La settimana precedente è vuota'), 'info'); return }
@@ -67,18 +71,27 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
 
   return (
     <div>
-      <PageHeader title={t('Piano')} sub={view === 'week' ? fmtWeekRange(start) : fmtMonth(cursor)}
+      <PageHeader title={t('Piano')}
         action={<button className="icon-btn" onClick={() => setIe(true)} aria-label={t('Importa / Esporta')}><ArrowUpDown size={18} /></button>} />
       <SourcePicker />
       <div className="mb-2"><RacesPanel sessions={db.sessions} today={today} onOpen={(x) => sheets.openDetail(x)} /></div>
 
-      <div className="mb-3 space-y-2">
-        <div data-tour="plan-view"><Segmented id="plan-view" value={view} onChange={setView} options={[{ value: 'week', label: t('Settimana') }, { value: 'month', label: t('Mese') }]} /></div>
+      <div className="relative mb-3" data-tour="plan-view">
         <div className="flex items-center gap-2">
           <button className="icon-btn" onClick={() => move(-1)} aria-label={t('Precedente')}><ChevronLeft size={18} /></button>
-          <button className="btn btn-soft flex-1" onClick={() => setCursor(today)}>{t('Oggi')}</button>
+          <button
+            type="button"
+            data-testid="plan-range"
+            aria-expanded={picker}
+            aria-haspopup="dialog"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-surface py-1.5 text-sm font-bold capitalize"
+            onClick={() => setPicker((o) => !o)}
+          >
+            <span className="truncate">{label}</span><ChevronDown size={15} className="shrink-0 text-muted" />
+          </button>
           <button className="icon-btn" onClick={() => move(1)} aria-label={t('Successiva')}><ChevronRight size={18} /></button>
         </div>
+        {picker && <PeriodPicker view={view} cursor={cursor} today={today} onPick={(v, c) => { setView(v); setCursor(c); setPicker(false) }} onClose={() => setPicker(false)} />}
       </div>
 
       {view === 'week' ? (
@@ -127,6 +140,25 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
             )
           })}
           {!weekSessions.length && <EmptyState icon={CalendarDays} title={t('Settimana libera')} text={canEdit ? t('Aggiungi un allenamento o importa un piano JSON.') : t('Il tuo coach non ha ancora programmato questa settimana.')} />}
+        </div>
+      ) : view === 'year' ? (
+        <div className="space-y-2" data-testid="year-view">
+          <KmLine list={yearSessions} />
+          <div className="grid grid-cols-2 gap-2">
+            {Array.from({ length: 12 }, (_, i) => `${cursor.slice(0, 4)}-${String(i + 1).padStart(2, '0')}-01`).map((m) => {
+              const list = db.sessions.filter((x) => x.date.slice(0, 7) === m.slice(0, 7))
+              const done = list.filter((x) => x.status === 'done' || x.status === 'partial').length
+              const km = kmTotals(list).tot
+              return (
+                <button key={m} type="button" aria-label={fmtDay(m, { month: 'long', year: 'numeric' })} onClick={() => { setCursor(m); setView('month') }}
+                  className={`card p-2.5 text-left active:scale-[0.98] ${m.slice(0, 7) === today.slice(0, 7) ? 'border-brand' : ''}`}>
+                  <span className="block text-sm font-bold capitalize">{fmtDay(m, { month: 'long' })}</span>
+                  <span className="block text-xs text-muted">{done}/{list.length} {t('completati')}</span>
+                  <span className="block text-xs font-semibold">{km ? `${km} km` : ' '}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       ) : (
         <div className="space-y-2">
