@@ -33,7 +33,7 @@ export function Gate({ mode, onLoggedIn }: { mode: 'login' | 'relogin'; onLogged
       <Background />
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto mb-6 flex flex-col items-center gap-3 text-center" role="img" aria-label="Trainer Team">
-          {role === 'coach' ? <Mascot who="coach-felpa" kind="bust" fade className="h-44 drop-shadow-lg" /> : <SportMascots className="h-[5.5rem]" />}
+          {role === 'coach' ? <Mascot who="coach" kind="bust" fade className="h-44 drop-shadow-lg" /> : <SportMascots className="h-[5.5rem]" />}
           <span className="flex items-center gap-2.5">
             <span className="text-2xl font-black tracking-tight text-ink">Trainer Team</span>
           </span>

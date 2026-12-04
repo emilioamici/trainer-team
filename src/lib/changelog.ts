@@ -11,9 +11,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.0.49',
     date: '2026-12-04',
-    title: { it: 'Nuove mascotte all’accesso', en: 'New mascots on sign-in' },
+    title: { it: 'Nuove mascotte', en: 'New mascots' },
     items: [
-      { it: 'Nella schermata d’accesso l’atleta vede le mascotte dei quattro sport (Corsa, Palestra, Hyrox, Spartan), il coach quella con la felpa.', en: 'On the sign-in screen athletes see the four sport mascots (Running, Gym, Hyrox, Spartan), coaches the one in the hoodie.' },
+      { it: 'Nella schermata d’accesso l’atleta vede le mascotte dei quattro sport (Corsa, Palestra, Hyrox, Spartan).', en: 'On the sign-in screen athletes see the four sport mascots (Running, Gym, Hyrox, Spartan).' },
+      { it: 'Il coach ha una mascotte nuova, con la felpa, in tutta l’app: accesso, intestazione, tour e icona.', en: 'Coaches have a new mascot, in a hoodie, across the app: sign-in, header, tour and icon.' },
     ],
   },
   {

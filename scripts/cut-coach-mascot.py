@@ -1,9 +1,9 @@
-"""Ritaglia il coach con la felpa da design/coach-mascots.jpg → public/brand/mascot-coach-felpa[-bust].webp (sfondo trasparente).
+"""Ritaglia il coach con la felpa da design/coach-mascots.jpg → public/brand/mascot-coach[-bust].webp (sfondo trasparente).
 Uso: python3 scripts/cut-coach-mascot.py  (serve Pillow)"""
 from collections import deque
 from PIL import Image, ImageFilter
 
-SRC, OUT = 'design/coach-mascots.jpg', 'public/brand/mascot-coach-felpa'
+SRC, OUT = 'design/coach-mascots.jpg', 'public/brand/mascot-coach'
 im = Image.open(SRC).convert('RGB').crop((630, 10, 890, 565))  # la figura di destra
 W, H = im.size
 px = im.load()

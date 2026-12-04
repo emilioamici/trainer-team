@@ -1,9 +1,9 @@
 import { mascotFileOf } from '../lib/mascots'
 import { useEngine } from '../state/store'
 
-export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | 'coach-felpa' | (string & {})
+export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | (string & {})
 
-/** Le mascotte di Trainer Team. `auto` sceglie in base al ruolo: coach = cappellino e occhiali; atleta = quella che il coach ha scelto per lui nel piano attivo (predefinita: Ragazzo). */
+/** Le mascotte di Trainer Team. `auto` sceglie in base al ruolo: coach = con la felpa; atleta = quella che il coach ha scelto per lui nel piano attivo (predefinita: Ragazzo). */
 export function Mascot({
   who = 'auto',
   kind = 'full',

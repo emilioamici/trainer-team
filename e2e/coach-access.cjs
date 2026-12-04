@@ -26,7 +26,7 @@ const tabs = (p) => p.getByRole('navigation').getByRole('button').allInnerTexts(
   await gp.getByText('Sono un atleta').click(); await gp.waitForTimeout(300)
   ok(/mascot-atleta-bust/.test(await mascot()), 'accesso: con «atleta» la mascotte in alto è quella sorridente')
   await gp.getByText('Sono il Coach').click(); await gp.waitForTimeout(300)
-  ok(/mascot-coach-bust/.test(await mascot()), 'accesso: con «coach» la mascotte in alto è quella con cappello e occhiali')
+  ok(/mascot-coach-bust/.test(await mascot()), 'accesso: con «coach» la mascotte in alto è quella con la felpa')
   ok(await gp.locator('[aria-label="Accesso"] img[src*="mascot"]').count() === 1, 'accesso: una sola mascotte')
   await g.close()
   // primo accesso come atleta senza account Google: non può passare a Coach dalle impostazioni
