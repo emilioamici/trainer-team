@@ -2,30 +2,36 @@ import { useState } from 'react'
 import {
   ArrowUpDown,
   ChartNoAxesColumn,
+  ChevronDown,
   ChevronRight,
-  Flag,
   MessageSquare,
   Plus,
   Settings,
   Users,
 } from 'lucide-react'
 import { t } from '../i18n'
+import { focusText } from '../lib/labels'
 import { ManageAthleteSheet, NewAthleteSheet } from '../components/AthleteSheets'
 import { ImportExportSheet } from '../components/ImportExport'
+import { MeasurementsPanel } from '../components/MeasurementsPanel'
 import { SourcePicker, SyncBadge, useActive } from '../components/common'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { getGroupColor, getGroupIcon } from '../lib/branding'
-import { FEELS, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { FEELS } from '../lib/disciplines'
 import { addDays, fmtDay, todayISO, weekStart } from '../lib/dates'
-import { lastCompleted, periodStats } from '../lib/db'
-import { athleteOverview } from '../lib/overview'
-import { RacesPanel } from '../components/Races'
+import { lastCompleted, newMeasurement, periodStats, removeMeasurement, upsertMeasurement } from '../lib/db'
+import { mascotFileOf, SPORT_LABEL } from '../lib/mascots'
 import { useEngine } from '../state/store'
 import type { TrainingPlanDatabase, WorkoutSession } from '../types'
 
-/** Coach: scheda Atleti. Atleta: Progressi. */
+const CLOSED_KEY = 'trainer:team_closed'
+const FB_KEY = 'trainer:team_feedback_closed'
+const readFbClosed = (): boolean => { try { return localStorage.getItem(FB_KEY) === '1' } catch { return false } }
+const readClosed = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
+
+/** Coach: elenco atleti. Atleta: Progressi. */
 export default function Team({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
   const e = useEngine()
   return e.role === 'coach' ? <CoachView onOpenPlan={onOpenPlan} /> : <Progress />
@@ -37,21 +43,27 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
   const [newOpen, setNewOpen] = useState(false)
   const [manage, setManage] = useState<string | null>(null)
   const [ieSourceId, setIeSourceId] = useState<string | null>(null)
+  const [closed, setClosed] = useState<string[]>(readClosed)
+  const [fbClosed, setFbClosed] = useState(readFbClosed)
+  const toggleFb = () => setFbClosed((c) => {
+    try { localStorage.setItem(FB_KEY, c ? '0' : '1') } catch { /* ignora */ }
+    return !c
+  })
+  const toggleCard = (id: string) => setClosed((c) => {
+    const next = c.includes(id) ? c.filter((x) => x !== id) : [...c, id]
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(next)) } catch { /* ignora */ }
+    return next
+  })
   const today = todayISO()
   const mon = weekStart(today)
-  // Solo atleti individuali: eventuali vecchi gruppi presenti nei dati non vengono mostrati
-  const isGroup = (db: TrainingPlanDatabase) => db.athlete.targetKind === 'group' || (db.athlete.members && db.athlete.members.length > 0)
-  const filteredList = e.sources().filter((s) => {
-    if (s.kind !== 'coach-athlete' && s.kind !== 'demo') return false
+  const list = e.sources().filter((s) => s.kind === 'coach-athlete' || s.kind === 'demo')
+
+  // i vecchi «gruppi» (gestione rimossa) restano nei dati ma non compaiono più
+  const filteredList = list.filter((s) => {
     const db = e.dbOf(s.id)
-    return !!db && !isGroup(db)
+    return !!db && db.athlete.targetKind !== 'group' && !(db.athlete.members && db.athlete.members.length > 0)
   })
   const pros = filteredList
-  // panoramica: chi ha più bisogno di attenzione per primo
-  const overviews = filteredList
-    .map((src) => ({ s: src, db: e.dbOf(src.id)! }))
-    .map((x) => ({ ...x, o: athleteOverview(x.db, today) }))
-    .sort((a, b) => b.o.attention - a.o.attention)
 
   const feedbacks = filteredList
     .flatMap((s) => {
@@ -73,7 +85,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
             <button
               data-tour="team-import"
               className="icon-btn"
-              onClick={() => setIeSourceId(filteredList[0]?.id ?? 'personal')}
+              onClick={() => setIeSourceId(filteredList[0]?.id ?? list[0]?.id ?? 'personal')}
               aria-label={t('Importa / Esporta')}
             >
               <ArrowUpDown size={18} />
@@ -85,48 +97,12 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           </div>
         }
       />
-      {filteredList.length > 0 && (
-        <section className="card mb-2 overflow-hidden" data-testid="overview" aria-label={t('Panoramica atleti')}>
-          <p className="label !mb-0 px-2.5 pt-2">{t('Panoramica')}</p>
-          <ul className="divide-y divide-line">
-            {overviews.map(({ s: src, db, o }) => (
-              <li key={src.id}>
-                <button
-                  type="button"
-                  className="flex w-full flex-col gap-1 px-2.5 py-2 text-left hover:bg-line/40"
-                  onClick={() => { e.setActive(src.id); onOpenPlan() }}
-                  aria-label={`${t('Vedi piano')}: ${db.athlete.name}`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate font-semibold">{db.athlete.name.replace(/\s*\(.*$/, '')}</span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs">
-                      <span className="text-muted">{o.weekDone}/{o.weekSessions}</span>
-                      {(o.weekPlannedKm > 0 || o.weekDoneKm > 0) && <span className="text-muted">{o.weekDoneKm}/{o.weekPlannedKm} km</span>}
-                      {o.today === 'none' ? <Badge className="bg-line/60 text-muted">{t('Riposo')}</Badge> : <Badge className={STATUS_BADGE[o.today]}>{t(STATUS_LABEL[o.today])}</Badge>}
-                    </span>
-                  </span>
-                  {o.race && o.race.days <= 60 && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-brand"><Flag size={11} />{o.race.title} · {o.race.distanceKm} km · {o.race.days === 0 ? t('oggi') : o.race.days === 1 ? t('domani') : t('tra {n} giorni', { n: o.race.days })}</span>
-                  )}
-                  {(o.flags.length > 0 || o.missing > 0) && (
-                    <span className="flex flex-wrap gap-1 text-[11px] font-semibold">
-                      {o.pain.map((p) => <span key={p.zone} className="rounded-md bg-exp/10 px-1.5 py-0.5 text-exp">{p.zone} {p.level}/10 {p.trend === 'up' ? '↑' : p.trend === 'down' ? '↓' : ''}</span>)}
-                      {o.flags.filter((f) => f.kind === 'rpe' || f.kind === 'note').map((f) => <span key={f.kind} className="rounded-md bg-warn/15 px-1.5 py-0.5 text-warn">{f.kind === 'rpe' ? f.text : `${t('Commento da leggere')}: ${f.text}`}</span>)}
-                      {o.missing > 0 && <span className="rounded-md bg-line/70 px-1.5 py-0.5 text-muted">{t('Da registrare')}: {o.missing}</span>}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className="space-y-2">
+      <div className="space-y-3">
         {filteredList.length === 0 && (
           <EmptyState
             icon={Users}
-            title={t('Nessun atleta individuale')}
-            text={t('Aggiungi un atleta individuale.')}
+            title={t('Nessun atleta')}
+            text={t('Aggiungi un atleta.')}
           />
         )}
         {filteredList.map((s) => {
@@ -138,45 +114,58 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           const st = periodStats(ws)
           const last = lastCompleted(db)
           const pct = ws.length ? Math.round(((st.done + st.partial) / ws.length) * 100) : 0
+          const open = !closed.includes(s.id)
           const card = (
-            <article
-              data-tour="team-card"
-              className="card cursor-pointer space-y-2 p-2.5 transition-transform active:scale-[0.99]"
-              role="link"
-              tabIndex={0}
-              aria-label={`${t('Vedi piano')}: ${db.athlete.name}`}
-              onClick={() => { e.setActive(s.id); onOpenPlan() }}
-              onKeyDown={(ev) => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) { e.setActive(s.id); onOpenPlan() } }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2 min-w-0">
+            <article data-tour="team-card" className={`card p-3 ${open ? 'space-y-3' : 'space-y-2'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${groupColor.bg} ${groupColor.border}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${groupColor.bg} ${groupColor.border}`}
                   >
-                    <GroupIconComp size={22} className={groupColor.text} />
+                    {db.athlete.sport
+                      ? <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(db.athlete.sport, db.athlete.mascot)}-bust.webp`} alt="" draggable={false} data-testid="sport-mascot" className="h-full w-full scale-125 select-none object-cover object-top" />
+                      : <GroupIconComp size={18} className={groupColor.text} />}
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Badge className={`font-bold ${groupColor.bg} ${groupColor.text}`}>
+                      <Badge className={`shrink-0 whitespace-nowrap font-bold ${groupColor.bg} ${groupColor.text}`}>
                         <GroupIconComp size={12} />
-                        {t('Individual Athlete')}
+                        {t('Atleta')}{db.athlete.sport ? ` · ${t(SPORT_LABEL[db.athlete.sport])}` : ''}
                       </Badge>
+                      {db.athlete.schedule && <span className="truncate text-xs text-muted">{db.athlete.schedule}</span>}
                     </div>
-                    <h2 className="mt-1 truncate text-base font-bold">
+                    <h2
+                      className={`mt-0.5 line-clamp-2 text-base font-bold leading-snug ${
+                        'cursor-pointer hover:text-brand transition-colors'
+                      }`}
+                      onClick={() => { e.setActive(s.id); onOpenPlan() }}
+                    >
                       {db.athlete.name}
                       {s.kind === 'demo' && <span className="ml-2 text-xs font-semibold text-muted">{t('demo')}</span>}
                     </h2>
-                    <p className="truncate text-sm text-muted">{db.athlete.focus || t('Nessun obiettivo indicato')}</p>
+                    {open && <p className="truncate text-sm text-muted">{focusText(db.athlete.focus) || t('Nessun obiettivo indicato')}</p>}
                   </div>
                 </div>
-                <div className="flex items-center shrink-0">
-                  <button className="icon-btn" onClick={(ev) => { ev.stopPropagation(); setManage(s.id) }} aria-label={t('Impostazioni')}>
+                <div className="flex items-center shrink-0 gap-1">
+                  <button className="icon-btn !min-h-9 !min-w-9" onClick={(ev) => { ev.stopPropagation(); setManage(s.id) }} aria-label={t('Impostazioni')}>
                     <Settings size={18} />
+                  </button>
+                  <button className="icon-btn !min-h-9 !min-w-9" onClick={() => toggleCard(s.id)} aria-expanded={open} aria-label={`${open ? t('Comprimi') : t('Espandi')}: ${db.athlete.name}`}>
+                    <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
                   </button>
                 </div>
               </div>
 
-              <div>
+              {!open && (
+                <div className="flex items-center gap-2 text-xs">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-muted">{st.done + st.partial}/{ws.length}</span>
+                </div>
+              )}
+
+              {open && <div>
                 <div className="mb-1 flex justify-between text-xs">
                   <span className="font-semibold">{t('Questa settimana')}</span>
                   <span className="text-muted">
@@ -191,62 +180,65 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                   aria-valuemax={100}
                 >
                   <div
-                    className="h-full rounded-full bg-brand transition-all"
+                    className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-              </div>
-              <div className="flex items-center justify-between border-t border-line pt-2 text-xs">
+              </div>}
+              {open && <div className="flex items-center justify-between border-t border-line pt-2 text-xs">
                 <div className="flex items-center gap-1.5 text-muted">
                   <SyncBadge status={e.statusOf(s.id).status} />
                   {last && <span>· {t('Ultimo: {date}', { date: fmtDay(last.date) })}</span>}
                 </div>
                 <button
                   className="inline-flex items-center gap-1 font-semibold text-brand"
-                  onClick={() => {
+                  onClick={(ev) => {
+                    ev.stopPropagation()
                     e.setActive(s.id)
                     onOpenPlan()
                   }}
                 >
                   {t('Vedi piano')} <ChevronRight size={14} />
                 </button>
-              </div>
+              </div>}
             </article>
           )
           return <div key={s.id}>{card}</div>
         })}
 
         {feedbacks.length > 0 && (
-          <section className="mt-4 space-y-2">
-            <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted">
-              {t('Ultimi feedback')}
-            </h3>
-            <div className="space-y-2">
+          <section className="mt-4 space-y-1.5">
+            <button type="button" onClick={toggleFb} aria-expanded={!fbClosed} className="flex w-full items-center justify-between px-1 py-1 text-xs font-bold uppercase tracking-wider text-muted">
+              <span>{t('Ultimi feedback')} <span className="font-semibold normal-case tracking-normal">({feedbacks.length})</span></span>
+              <ChevronDown size={16} className={`transition-transform ${fbClosed ? '' : 'rotate-180'}`} />
+            </button>
+            {!fbClosed && <div className="card divide-y divide-line/60 overflow-hidden">
               {feedbacks.map(({ s, x }) => {
                 const f = x.feedback!
                 const feel = FEELS.find((item) => item.id === f.feel)
                 return (
-                  <div key={x.id} className="card flex items-start gap-2 p-2.5 text-sm">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                      <MessageSquare size={14} />
+                  <div key={x.id} className="flex items-start gap-2.5 px-3 py-2 text-sm">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                      <MessageSquare size={12} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="truncate font-bold">{s.name}</p>
-                        <span className="text-[11px] text-muted">{fmtDay(x.date)}</span>
+                        <p className="truncate text-sm font-bold">{s.name}</p>
+                        <span className="shrink-0 text-[11px] text-muted">{fmtDay(x.date)}</span>
                       </div>
-                      <p className="text-xs text-muted">{x.title}</p>
-                      {f.comment && <p className="mt-1 text-xs italic">«{f.comment}»</p>}
-                      <div className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-                        {f.rpe && <span className="text-brand">RPE {f.rpe}/10</span>}
-                        {f.distanceKm ? <span>{f.distanceKm} km{f.avgPace ? ` · ${f.avgPace} /km` : ''}</span> : null}
-                        {feel && <span>{feel.emoji} {t(feel.label)}</span>}
-                      </div>
+                      <p className="truncate text-xs text-muted">{x.title}</p>
+                      {f.comment && <p className="truncate text-xs italic">«{f.comment}»</p>}
+                      {(f.rpe || feel) && (
+                        <div className="flex flex-wrap gap-x-2 text-xs font-semibold">
+                          {f.rpe && <span className="text-brand">RPE {f.rpe}/10</span>}
+                          {feel && <span>{feel.emoji} {t(feel.label)}</span>}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )
               })}
-            </div>
+            </div>}
           </section>
         )}
       </div>
@@ -298,7 +290,7 @@ const BarChart = ({
               </span>
               <div className="flex h-20 w-full items-end justify-center rounded-lg bg-line/40">
                 <div
-                  className="w-full rounded-lg bg-brand transition-all"
+                  className="w-full rounded-lg bg-gradient-to-t from-brand to-sky-400 transition-all shadow-sm"
                   style={{ height: `${Math.max(h, 4)}%` }}
                   title={`${d.label}: ${d.v}${unit}`}
                 />
@@ -317,7 +309,7 @@ const sessionsLogged = (db: TrainingPlanDatabase) =>
   db.sessions.filter((s) => s.status === 'done' || s.status === 'partial')
 
 function Progress() {
-  const { src, db, canEdit, canLog } = useActive()
+  const { e, src, db, canEdit, canLog } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const [period, setPeriod] = useState<'week' | 'month'>('week')
   if (!src || !db) return <PageHeader title={t('Progressi')} />
@@ -332,18 +324,15 @@ function Progress() {
     .map((s) => ({ v: s.feedback!.rpe!, label: String(Number(s.date.slice(8))) }))
   const mon = weekStart(today)
   const weeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({
-    v: Math.round((periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes / 60) * 10) / 10,
-    label: fmtDay(w, { day: 'numeric', month: 'numeric' }),
-  }))
-  const hasKm = logged.some((s) => (s.feedback?.distanceKm ?? 0) > 0)
-  const kmWeeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({
-    v: Math.round(periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).km * 10) / 10,
+    v:
+      periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes /
+      60,
     label: fmtDay(w, { day: 'numeric', month: 'numeric' }),
   }))
   const history = [...logged].reverse().slice(0, 15)
   const Stat = ({ v, l }: { v: string; l: string }) => (
-    <div className="rounded-lg bg-bg p-2.5">
-      <p className="text-lg font-extrabold">{v}</p>
+    <div className="rounded-2xl bg-bg p-3">
+      <p className="text-2xl font-extrabold">{v}</p>
       <p className="text-xs text-muted">{l}</p>
     </div>
   )
@@ -352,8 +341,8 @@ function Progress() {
     <div>
       <PageHeader title={t('Progressi')} sub={db.athlete.name} />
       <SourcePicker />
-      <div className="space-y-2">
-        <div data-tour="progress-stats" className="card space-y-2 p-2.5">
+      <div className="space-y-3">
+        <div data-tour="progress-stats" className="card space-y-3 p-4">
           <Segmented
             id="period"
             value={period}
@@ -374,25 +363,13 @@ function Progress() {
               v={st.avgRpe ? (Math.round(st.avgRpe * 10) / 10).toString() : '–'}
               l={t('RPE medio')}
             />
-            {hasKm && (
-              <div className="col-span-2">
-                <Stat v={`${Math.round(st.km * 10) / 10} km`} l={t('Chilometri')} />
-              </div>
-            )}
           </div>
         </div>
-        <RacesPanel sessions={db.sessions} today={today} onOpen={(x) => sheets.openDetail(x)} />
-        <section className="card p-2.5">
+        <section className="card p-4">
           <h3 className="mb-2 font-bold">{t('Ore a settimana (ultime 6)')}</h3>
           <BarChart data={weeks} label={t('Ore a settimana')} unit=" h" />
         </section>
-        {hasKm && (
-          <section className="card p-2.5">
-            <h3 className="mb-2 font-bold">{t('Km a settimana (ultime 6)')}</h3>
-            <BarChart data={kmWeeks} label={t('Km a settimana')} unit=" km" />
-          </section>
-        )}
-        <section className="card p-2.5">
+        <section className="card p-4">
           <h3 className="mb-2 font-bold">{t('Trend RPE')}</h3>
           {rpe.length ? (
             <BarChart data={rpe} label={t('Trend RPE')} unit="" max={10} />
@@ -402,6 +379,19 @@ function Progress() {
             </p>
           )}
         </section>
+        {((db.measurements?.length ?? 0) > 0 || canEdit) && (
+          <section>
+            <h3 className="mb-2 px-1 font-bold">{t('Test e misurazioni')}</h3>
+            <div className="card p-3">
+              <MeasurementsPanel
+                measurements={db.measurements ?? []}
+                editable={canEdit}
+                onAdd={(m) => e.mutate(src.id, (d) => upsertMeasurement(d, newMeasurement(m), e.by()))}
+                onRemove={(id) => e.mutate(src.id, (d) => removeMeasurement(d, id, e.by()))}
+              />
+            </div>
+          </section>
+        )}
         <section>
           <h3 className="mb-2 px-1 font-bold">{t('Storico allenamenti')}</h3>
           {history.length ? (

@@ -9,14 +9,14 @@ import {
   Dumbbell,
   Loader2,
   RefreshCw,
-  Settings,
   TriangleAlert,
-  Users,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { timeAgo } from '../lib/dates'
 import { useNotifications, type AppNotification } from '../lib/notifications'
 import { useActive } from './common'
+import { Mascot } from './Mascot'
+import { useEngine } from '../state/store'
 import { Sheet } from './ui'
 
 export function SyncPill() {
@@ -47,7 +47,7 @@ export function SyncPill() {
       onClick={handleClick}
       data-tour="sync"
       aria-label={t('Sincronizza')}
-      className={`group flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+      className={`group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
         isAuthErr
           ? 'border-warn/40 bg-warn/10 text-warn'
           : isOffline
@@ -64,7 +64,7 @@ export function SyncPill() {
       ) : (
         <Cloud size={13} className="text-brand" />
       )}
-      <span className="text-[11px] font-bold">
+      <span className="hidden text-[11px] font-bold min-[420px]:inline">
         {isSyncing
           ? t('Sync…')
           : isAuthErr
@@ -108,18 +108,19 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
 }
 
 export function SettingsButton({ onClick }: { onClick: () => void }) {
-  const { e } = useActive()
-  const initial = (e.profileName || (e.role === 'coach' ? 'Coach' : 'Atleta')).charAt(0).toUpperCase()
-
+  const e = useEngine()
+  const isCoach = e.role === 'coach'
+  // l'atleta vede l'iniziale del proprio nome; il coach la sua mascotte (un po' più piccola, per non stare stretta)
+  const initial = (e.activeDb()?.athlete.name || e.account?.email || '').trim().charAt(0).toUpperCase()
   return (
     <button
       type="button"
       onClick={onClick}
       data-tour="settings"
       aria-label={t('Impostazioni')}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-xs font-bold text-brand transition hover:border-brand hover:scale-105 active:scale-95"
+      className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-brand/30 bg-gradient-to-br from-brand/15 via-surface to-warn/15 text-sm font-bold text-brand shadow-sm transition hover:border-brand hover:scale-105 active:scale-95"
     >
-      {initial || <Settings size={15} />}
+      {isCoach ? <Mascot who="coach" kind="bust" className="h-full w-full scale-[1.2] object-cover object-top" /> : <span aria-hidden>{initial || '?'}</span>}
     </button>
   )
 }
@@ -132,7 +133,7 @@ export function TopHeader({
   onOpenSettings: () => void
 }) {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface/90 p-1 shadow-sm backdrop-blur-md">
       <SyncPill />
       <NotificationBell onClick={onOpenNotifications} />
       <SettingsButton onClick={onOpenSettings} />
@@ -146,12 +147,6 @@ function NotifIcon({ kind }: { kind: AppNotification['kind'] }) {
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-inc/15 text-inc">
           <CheckCheck size={18} />
-        </span>
-      )
-    case 'attendance':
-      return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-warn/15 text-warn">
-          <Users size={18} />
         </span>
       )
     case 'workout':
@@ -193,13 +188,13 @@ export function NotificationCenter({
           </p>
         </div>
       ) : (
-        <div className="space-y-2 pb-2">
+        <div className="space-y-3 pb-2">
           <ul className="-mx-2 divide-y divide-line/50">
             {notifications.map((n) => (
               <li key={n.id}>
                 <button
                   type="button"
-                  className="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-line/30"
+                  className="flex w-full items-start gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-line/30"
                   onClick={() => markRead(n.id)}
                 >
                   <NotifIcon kind={n.kind} />

@@ -2,14 +2,14 @@
 
 Con il solo scope **`drive.file`** (non sensibile) **non serve la verifica di Google**: basta pubblicare l'app. Pubblicare è necessario perché in modalità *Testing* il token di rinnovo scade dopo 7 giorni e l'accesso persistente non dura.
 
-Sostituisci `emilioamici` e `trainer-team` se il tuo repository ha un altro nome.
+L'app è pubblicata su GitHub Pages (`https://<tuo-utente>.github.io/<nome-repo>/`, oppure su un dominio personalizzato: vedi README → *Dominio personalizzato*).
 
 ## 0. Prima di tutto: pubblica il sito
 Le pagine devono essere online all'indirizzo che darai a Google.
 1. Fai il **merge della PR** su `main` e abilita **Settings → Pages → Source: GitHub Actions**.
 2. Controlla che si aprano:
-   - App: `https://emilioamici.github.io/trainer-team/`
-   - Privacy policy: `https://emilioamici.github.io/trainer-team/privacy.html`
+   - App: `https://<tuo-utente>.github.io/`
+   - Privacy policy: `https://<tuo-utente>.github.io/privacy.html`
 
 ## 1. Schermata di consenso OAuth (Google Auth Platform)
 **Branding**
@@ -18,13 +18,13 @@ Le pagine devono essere online all'indirizzo che darai a Google.
 | Nome app | `Trainer Team` (deve coincidere con ciò che l'utente vede nell'app) |
 | Email di assistenza | la tua email |
 | Logo | **lascia vuoto** (caricarlo obbliga alla verifica) |
-| Home page dell'app | `https://emilioamici.github.io/trainer-team/` |
-| Link informativa sulla privacy | `https://emilioamici.github.io/trainer-team/privacy.html` |
+| Home page dell'app | `https://<tuo-utente>.github.io/` |
+| Link informativa sulla privacy | `https://<tuo-utente>.github.io/privacy.html` |
 | Link condizioni di servizio | facoltativo, lascia vuoto |
-| Domini autorizzati | `github.io` — **vedi nota sotto** |
+| Domini autorizzati | `<tuo-utente>.github.io` — **vedi nota sotto** |
 | Email contatto sviluppatore | la tua email |
 
-> **Nota `github.io`:** Google chiede di verificare la proprietà dei domini autorizzati, e `github.io` è un dominio condiviso che non puoi verificare. Con solo scope non sensibili i campi di Branding (home page, privacy, domini) sono facoltativi: se Google rifiuta `github.io` come dominio autorizzato, **lasciali vuoti** e pubblica lo stesso. Se vuoi un dominio tuo, usa un dominio personalizzato per GitHub Pages (Settings → Pages → Custom domain) e verificalo in Google Search Console.
+> **Nota dominio:** per usare `<tuo-utente>.github.io` come dominio autorizzato Google può chiedere di **verificarne la proprietà** (Google Search Console → aggiungi proprietà «Dominio» → record `TXT` da inserire nella zona DNS su Register.it). Con solo scope non sensibili i campi di Branding (home page, privacy, domini) sono **facoltativi**: se la verifica non è pronta, lasciali vuoti e pubblica lo stesso.
 
 **Accesso ai dati (Data Access)**
 - Aggiungi **solo** `https://www.googleapis.com/auth/drive.file`.
@@ -36,14 +36,14 @@ Le pagine devono essere online all'indirizzo che darai a Google.
 - Non devi inviare l'app a verifica: gli scope non sensibili non la richiedono.
 
 ## 2. Credenziali (ID client OAuth, tipo Applicazione web)
-- **Origini JavaScript autorizzate**: `https://emilioamici.github.io` (senza percorso). Per lo sviluppo anche `http://localhost:5173`.
+- **Origini JavaScript autorizzate**: `https://<tuo-utente>.github.io` (senza percorso). Per lo sviluppo anche `http://localhost:5173`.
 - **URI di reindirizzamento autorizzati** (solo con il Worker): `https://<tuo-worker>.workers.dev/auth/callback`.
 
 ## 3. API abilitate
 Google Drive API e Google Picker API.
 
 ## 4. Chiave API del Picker (solo se non usi il ponte del Worker)
-Limitala per **referrer HTTP** (`https://emilioamici.github.io/*`, `http://localhost:5173/*`) e per **API** (*Google Picker API*). Se il Picker risponde «API key invalid» vedi il README (sezione *Se il Picker dice «API key invalid»*). Con il ponte del Worker il Picker non serve.
+Limitala per **referrer HTTP** (`https://<tuo-utente>.github.io/*`, `http://localhost:5173/*`) e per **API** (*Google Picker API*). Se il Picker risponde «API key invalid» vedi il README (sezione *Se il Picker dice «API key invalid»*). Con il ponte del Worker il Picker non serve.
 
 ## 5. Dopo la pubblicazione
 1. In **Profilo → Scollega account** e poi **Collega Google**: serve un nuovo accesso, perché i token emessi in *Testing* scadono dopo 7 giorni.

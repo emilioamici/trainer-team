@@ -6,7 +6,7 @@ const W = 'https://worker.test'
 ;(async () => {
   const b = await chromium.launch()
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', colorScheme: 'dark' })
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', 'coach')
     localStorage.setItem('trainer:cfg:pushUrl', 'https://worker.test')
     sessionStorage.setItem('trainer:token', JSON.stringify({ token: 'tok-fake', exp: Date.now() + 3600_000 }))

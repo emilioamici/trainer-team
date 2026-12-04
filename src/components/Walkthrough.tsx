@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { t } from '../i18n'
-import { markWalkthroughDone, placeTooltip, stepsFor, type Box, type TourTab } from '../lib/walkthrough'
+import { Mascot } from './Mascot'
+import { Segmented } from './ui'
+import { markWalkthroughDone, placeTooltip, stepsFor, type Box, type Platform, type TourTab } from '../lib/walkthrough'
 import type { UserRole } from '../types'
 
 const PAD = 6 // aria attorno all'elemento evidenziato
@@ -15,6 +17,7 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
   const [i, setI] = useState(0)
   const [box, setBox] = useState<Box | null>(null)
   const [dir, setDir] = useState<1 | -1>(1)
+  const [pickedTab, setPickedTab] = useState<Platform | null>(null) // scheda scelta a mano nelle istruzioni (iPhone/Android)
   const [pos, setPos] = useState({ top: 16, left: 16 })
   const cardRef = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
@@ -26,6 +29,7 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
   const go = useCallback((n: number) => { setDir(n > i ? 1 : -1); setI(Math.max(0, Math.min(steps.length - 1, n))) }, [i, steps.length])
 
   useEffect(() => { if (open) { setI(0); setBox(null) } }, [open, role])
+  useEffect(() => { setPickedTab(null) }, [i, open])
 
   // trova l'elemento (aprendo la scheda giusta) e ne segue la posizione
   useEffect(() => {
@@ -108,7 +112,29 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
           </div>
           <button type="button" className="icon-btn !p-1.5" onClick={finish} aria-label={t('Chiudi il tour')}><X size={16} /></button>
         </div>
+        {step.mascot && (
+          <div className="flex items-end justify-center">
+            <Mascot who="atleta" kind="bust" fade className="h-20" />
+            <Mascot who="coach" kind="bust" fade className="-ml-3 h-20" />
+          </div>
+        )}
         <p className="text-sm text-muted">{step.body}</p>
+        {step.tabs && (() => {
+          const cur = step.tabs.find((x) => x.id === (pickedTab ?? step.defaultTab)) ?? step.tabs[0]
+          return (
+            <div className="space-y-2.5">
+              <Segmented value={cur.id} onChange={(v) => setPickedTab(v)} options={step.tabs.map((x) => ({ value: x.id, label: x.label }))} />
+              <ol className="space-y-1.5">
+                {cur.steps.map((s, k) => (
+                  <li key={s} className="flex items-start gap-2 text-sm">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">{k + 1}</span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )
+        })()}
         <div className="flex items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-1" aria-hidden>
             {steps.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-brand' : 'w-1.5 bg-line'}`} />)}

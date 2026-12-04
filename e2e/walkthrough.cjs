@@ -7,7 +7,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
 
 async function run(browser, role, viewport, scheme) {
   const ctx = await browser.newContext({ viewport, locale: 'it-IT', colorScheme: scheme })
-  await ctx.addInitScript((role) => {
+  await ctx.addInitScript((role) => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', role)
   }, role)
   const p = await ctx.newPage()

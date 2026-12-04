@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Bell, BookOpen, Cloud, Compass, Database, Link2, ListOrdered, Palette, RefreshCw, UserRound, Users } from 'lucide-react'
-import { t, getLangPref, setLangPref, type LangPref, useLangPref } from '../i18n'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { ArrowDown, ArrowUp, Bell, Cloud, Compass, Database, Info, Instagram, Link2, ListOrdered, LogOut, Megaphone, Palette, RefreshCw, Smartphone, UserRound, Users } from 'lucide-react'
+import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
+import { LinkedinFilled } from '../components/BrandIcons'
+import { promptInstall, useInstallState } from '../lib/install'
+import { APP_VERSION } from '../lib/version'
+import { t, lang, getLangPref, setLangPref, type LangPref, useLangPref } from '../i18n'
+import { Mascot } from '../components/Mascot'
 import { kindIcon, SyncBadge, useActive } from '../components/common'
-import { Accordion, Badge, Field, Notice, PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
-import { applyTheme, getTheme, THEME_COLOR, type ThemePref } from '../lib/theme'
+import { Accordion, Badge, Confirm, Field, Notice, PageHeader, Segmented, Sheet, Toggle } from '../components/ui'
+import { applyTheme, getTheme, type ThemePref } from '../lib/theme'
+import { DEFAULT_COLORS, getPalette, PALETTES, paletteColors, type PaletteId } from '../lib/palette'
 import { clearPendingJoin, pendingJoin } from '../lib/invite'
 import { downloadJSON, readFileText } from '../lib/files'
 import { slug } from '../lib/ids'
@@ -14,10 +20,15 @@ import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
 import type { UserRole } from '../types'
 
-export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial?: () => void; onOpenTour?: () => void }) {
+const ABOUT_ICONS: Record<AboutLinkId, ComponentType<{ size?: string | number; className?: string }>> = { linkedin: LinkedinFilled, instagram: Instagram }
+
+export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onOpenTour?: () => void; onOpenNews?: () => void; onOpenInstall?: () => void }) {
   const { e, src, db } = useActive()
+  const inst = useInstallState()
+  const [logoutAsk, setLogoutAsk] = useState(false)
   useLangPref()
   const [theme, setTheme] = useState<ThemePref>(getTheme)
+  const [palette, setPalette] = useState<PaletteId>(getPalette)
   const [name, setName] = useState(e.profileName)
   const [code, setCode] = useState(() => pendingJoin() ?? '')
   const [linking, setLinking] = useState(false)
@@ -40,7 +51,11 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
 
   const pickTheme = (p: ThemePref) => {
     setTheme(p)
-    applyTheme(p)
+    applyTheme(p, palette)
+  }
+  const pickPalette = (id: PaletteId) => {
+    setPalette(id)
+    applyTheme(theme, id)
   }
   const doLink = async () => {
     setLinking(true)
@@ -65,44 +80,30 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
     }
   }
 
+  const pc = paletteColors(palette)
   const themeOpt: { id: ThemePref; label: string; bg: string }[] = [
-    { id: 'auto', label: t('Automatico'), bg: `linear-gradient(135deg, ${THEME_COLOR.light} 50%, ${THEME_COLOR.dark} 50%)` },
-    { id: 'light', label: t('Modalità chiara'), bg: THEME_COLOR.light },
-    { id: 'dark', label: t('Modalità scura'), bg: THEME_COLOR.dark },
+    { id: 'auto', label: t('Automatico'), bg: `linear-gradient(135deg, ${pc.light} 50%, ${pc.dark} 50%)` },
+    { id: 'light', label: t('Modalità chiara'), bg: pc.light },
+    { id: 'dark', label: t('Modalità scura'), bg: pc.dark },
+  ]
+  const paletteOpt = [
+    { id: 'default' as PaletteId, label: t('Classico'), swatch: ['#1D64EC', DEFAULT_COLORS.dark, DEFAULT_COLORS.light] },
+    ...PALETTES.map((p) => ({ id: p.id as PaletteId, label: lang() === 'en' ? p.en : p.it, swatch: p.swatch })),
   ]
 
   return (
-    <div className="space-y-2 pb-3">
-      <div className="rounded-lg border border-line bg-surface/80 p-2.5 text-sm">
-        <p className="font-bold text-ink">{e.profileName || (e.role === 'coach' ? t('Coach') : t('Atleta'))}</p>
+    <div className="space-y-3 pb-4">
+      <div className="rounded-2xl border border-line bg-surface/80 p-3 text-sm">
+        <p className="font-bold text-ink">{(e.inviteOnly() && e.role === 'athlete' ? e.athleteProfile().name : e.profileName) || (e.role === 'coach' ? t('Coach') : t('Atleta'))}</p>
         <p className="text-xs text-muted">{e.account?.email ?? t('Non collegato a Google')}</p>
+        {e.isAuthed() && <button className="btn btn-soft mt-2.5 w-full" onClick={() => setLogoutAsk(true)}><LogOut size={16} />{t('Esci')}</button>}
       </div>
-
-      {onOpenTutorial && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface/90 p-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand">
-              <BookOpen size={17} />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-ink">{t('Tutorial iniziale')}</p>
-              <p className="text-xs text-muted">{t('Rivedi la guida introduttiva per coach o atleti')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-soft !py-1.5 !px-3 !text-xs font-bold"
-            onClick={onOpenTutorial}
-          >
-            {t('Apri')}
-          </button>
-        </div>
-      )}
+      <Confirm open={logoutAsk} zIndex={70} title={t('Uscire dall’account?')} text={t('Verrai scollegato da Google su questo dispositivo. Potrai rientrare quando vuoi.')} confirmLabel={t('Esci')} onConfirm={() => void e.disconnect()} onClose={() => setLogoutAsk(false)} />
 
       {onOpenTour && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface/90 p-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand">
               <Compass size={17} />
             </span>
             <div>
@@ -116,35 +117,73 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
         </div>
       )}
 
-      <Accordion id="role" icon={<Users size={22} />} title={t('Ruolo')} summary={e.role === 'coach' ? t('Coach') : t('Atleta')} defaultOpen>
-        <Segmented id="role" value={e.role} onChange={(r: UserRole) => e.setRole(r)} options={[{ value: 'athlete', label: t('Atleta') }, { value: 'coach', label: t('Coach') }]} />
+      {onOpenInstall && inst.offer && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand"><Smartphone size={17} /></span>
+            <div>
+              <p className="text-sm font-bold text-ink">{t('Aggiungi alla schermata Home')}</p>
+              <p className="text-xs text-muted">{t('Si apre a schermo intero, anche senza connessione')}</p>
+            </div>
+          </div>
+          <button type="button" className="btn btn-soft !py-1.5 !px-3 !text-xs font-bold" onClick={() => { if (inst.canPrompt) void promptInstall(); else onOpenInstall() }}>
+            {inst.canPrompt ? t('Installa') : t('Come fare')}
+          </button>
+        </div>
+      )}
+
+      {(e.role === 'coach' || e.canBeCoach() || !e.inviteOnly()) && <Accordion id="role" icon={<Users size={22} />} title={t('Ruolo')} summary={e.role === 'coach' ? t('Coach') : t('Atleta')} defaultOpen>
+        <Segmented id="role" value={e.role} onChange={(r: UserRole) => e.setRole(r)} options={[{ value: 'athlete', label: t('Atleta') }, ...(e.canBeCoach() ? [{ value: 'coach' as UserRole, label: t('Coach') }] : [])]} />
+        <div className="flex items-center gap-3">
+        <Mascot kind="bust" fade className="h-24 shrink-0" />
         <p className="text-xs text-muted">
           {e.role === 'coach'
             ? t('Come coach gestisci gli atleti: ognuno ha un file dedicato sul tuo Drive. Puoi allenare anche te stesso dal tab "Piano" scegliendo "Il mio piano".')
             : t('Come atleta vedi il tuo piano, completi gli allenamenti e lasci feedback. Puoi avere un piano personale e uno o più piani collegati a un coach.')}
         </p>
-      </Accordion>
+        </div>
+      </Accordion>}
 
-      <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
+      <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${paletteOpt.find((o) => o.id === palette)?.label} · ${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
         <div className="grid grid-cols-3 gap-2">
           {themeOpt.map((o) => (
-            <button key={o.id} onClick={() => pickTheme(o.id)} aria-pressed={theme === o.id} className={`rounded-lg border p-2 text-center text-xs font-semibold ${theme === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
-              <span className="mb-1.5 block h-12 rounded-lg border border-line/60" style={{ background: o.bg }} />
+            <button key={o.id} onClick={() => pickTheme(o.id)} aria-pressed={theme === o.id} className={`rounded-2xl border p-2 text-center text-xs font-semibold ${theme === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
+              <span className="mb-1.5 block h-12 rounded-xl border border-line/60" style={{ background: o.bg }} />
               {o.label}
             </button>
           ))}
         </div>
+        <Field label={t('Colori')}>
+          <div className="grid grid-cols-2 gap-2">
+            {paletteOpt.map((o) => (
+              <button key={o.id} onClick={() => pickPalette(o.id)} aria-pressed={palette === o.id} className={`rounded-2xl border p-2 text-left text-xs font-semibold ${palette === o.id ? 'border-brand bg-brand/10' : 'border-line'}`}>
+                <span className="mb-1.5 flex h-7 overflow-hidden rounded-lg border border-line/60">
+                  {o.swatch.map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
+                </span>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label={t('Lingua')}>
           <Segmented id="lang" value={getLangPref()} onChange={(v: LangPref) => setLangPref(v)} options={[{ value: 'auto', label: t('Auto') }, { value: 'it', label: 'Italiano' }, { value: 'en', label: 'English' }]} />
         </Field>
         <p className="text-xs text-muted">{t('Tema e lingua valgono solo per questo dispositivo.')}</p>
       </Accordion>
 
-      <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.profileName || t('Nome non impostato')}>
-        <Field label={t('Il tuo nome')}><input className="input" value={name} onChange={(ev) => setName(ev.target.value)} onBlur={() => name !== e.profileName && e.setProfileName(name.trim())} /></Field>
-        {personal && <Field label={t('Disciplina / obiettivo del tuo piano personale')}><input className="input" defaultValue={personal.athlete.focus} placeholder={t('es. Preparazione Atletica Tennis')} onBlur={(ev) => ev.target.value !== personal.athlete.focus && e.mutate('personal', (d) => updateAthlete(d, { focus: ev.target.value.trim() }, e.by()))} /></Field>}
-        <p className="text-xs text-muted">{t('Salvato nel profilo del piano e sincronizzato sui tuoi dispositivi.')}</p>
-      </Accordion>
+      {e.inviteOnly() && e.role === 'athlete' ? (
+        <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.athleteProfile().name || t('Nome non impostato')}>
+          <p className="text-sm"><span className="text-muted">{t('Nome')}: </span><span className="font-semibold">{e.athleteProfile().name || '—'}</span></p>
+          <p className="text-sm"><span className="text-muted">{t('Disciplina / obiettivo')}: </span><span className="font-semibold">{e.athleteProfile().focus || '—'}</span></p>
+          <p className="text-xs text-muted">{t('Nome e disciplina li decide il tuo coach: li vedi aggiornati dopo la sincronizzazione.')}</p>
+        </Accordion>
+      ) : (
+        <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.profileName || t('Nome non impostato')}>
+          <Field label={t('Il tuo nome')}><input className="input" value={name} onChange={(ev) => setName(ev.target.value)} onBlur={() => name !== e.profileName && e.setProfileName(name.trim())} /></Field>
+          {personal && <Field label={t('Disciplina / obiettivo del tuo piano personale')}><input className="input" defaultValue={personal.athlete.focus} placeholder={t('es. Preparazione Atletica Tennis')} onBlur={(ev) => ev.target.value !== personal.athlete.focus && e.mutate('personal', (d) => updateAthlete(d, { focus: ev.target.value.trim() }, e.by()))} /></Field>}
+          <p className="text-xs text-muted">{t('Salvato nel profilo del piano e sincronizzato sui tuoi dispositivi.')}</p>
+        </Accordion>
+      )}
 
       {e.sources().length > 1 && (
         <Accordion id="order" icon={<ListOrdered size={22} />} title={t('Ordine dei piani')} summary={t('Principale: {name}', { name: e.sources()[0].name })}>
@@ -153,7 +192,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             {e.sources().map((s, i, all) => {
               const Icon = kindIcon(s)
               return (
-                <li key={s.id} className="flex items-center gap-2 rounded-lg bg-bg p-2.5">
+                <li key={s.id} className="flex items-center gap-2 rounded-2xl bg-bg p-2.5">
                   <Icon size={16} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.kind === 'demo' ? `${s.name} · ${t('demo')}` : s.name}</span>
                   {i === 0 && <Badge className="bg-brand/10 text-brand">{t('Principale')}</Badge>}
@@ -172,7 +211,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             <Field label="Google Client ID"><input className="input" value={cid} onChange={(ev) => setCid(ev.target.value)} onBlur={() => config.save('clientId', cid)} placeholder="1234-abc.apps.googleusercontent.com" autoCapitalize="none" /></Field>
             <details className="text-sm"><summary className="cursor-pointer py-1 font-semibold text-brand">{t('Opzioni avanzate (Picker, server)')}</summary>
               <div className="mt-2 space-y-2">
-                <Field label={t('Indirizzo del Worker')}><input className="input" value={wurl} onChange={(ev) => setWurl(ev.target.value)} onBlur={() => { saveWorkerCfg('pushUrl', wurl); location.reload() }} placeholder="https://trainer-team.xxx.workers.dev" autoCapitalize="none" /></Field>
+                <Field label={t('Indirizzo del Worker')}><input className="input" value={wurl} onChange={(ev) => setWurl(ev.target.value)} onBlur={() => { saveWorkerCfg('pushUrl', wurl); location.reload() }} placeholder="https://trainer-team.tuo-account.workers.dev" autoCapitalize="none" /></Field>
                 <Field label={t('Chiave VAPID pubblica')}><input className="input" value={vapid} onChange={(ev) => setVapid(ev.target.value)} onBlur={() => saveWorkerCfg('vapidKey', vapid)} autoCapitalize="none" /></Field>
                 <Field label="API key"><input className="input" value={api} onChange={(ev) => setApi(ev.target.value)} onBlur={() => config.save('apiKey', api)} autoCapitalize="none" /></Field>
                 <Field label="App ID (project number)"><input className="input" value={app} onChange={(ev) => setApp(ev.target.value)} onBlur={() => config.save('appId', app)} inputMode="numeric" /></Field>
@@ -188,7 +227,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
           <button className="btn btn-soft flex-1" onClick={() => void e.syncAll()}><RefreshCw size={16} />{t('Sincronizza ora')}</button>
         </div>
         {src && st && (
-          <div className="space-y-1.5 rounded-lg bg-bg p-2.5 text-sm">
+          <div className="space-y-1.5 rounded-2xl bg-bg p-3 text-sm">
             <p className="font-semibold">{src.name}</p>
             <SyncBadge status={st.status} />
             {st.lastSync && <p className="text-xs text-muted">{t('Ultima sincronizzazione: {date}', { date: `${fmtDay(st.lastSync.slice(0, 10))} ${new Date(st.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` })}</p>}
@@ -207,7 +246,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
           <Notice kind="warn">{isIos() && !isStandalone() ? t('Su iPhone servono iOS 16.4+ e l’app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).') : t('Questo browser non supporta le notifiche push.')}</Notice>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
               <div><p className="font-semibold">{t('Attiva notifiche')}</p><p className="text-xs text-muted">{t('Il coach ti avvisa dei cambi di piano; l’atleta avvisa il coach dei completamenti.')}</p></div>
               <Toggle checked={e.pushOn()} label={t('Attiva notifiche')} onChange={async (v) => { setPushBusy(true); const err = await e.setPush(v); setPushMsg(err ?? ''); setPushBusy(false) }} />
             </div>
@@ -221,7 +260,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
 
       <Accordion id="link" icon={<Link2 size={22} />} title={t('Collegati a un Coach')} summary={e.invites.length ? t('{n} inviti ricevuti', { n: e.invites.length }) : linked.length ? linked.map((l) => l.name).join(', ') : t('Nessun piano collegato')} defaultOpen={!!pendingJoin() || e.invites.length > 0}>
         {e.invites.map((h) => (
-          <div key={h.id} className="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/10 p-2.5">
+          <div key={h.id} className="flex items-center justify-between gap-2 rounded-2xl border border-brand/30 bg-brand/10 p-3">
             <span className="min-w-0"><span className="block text-xs font-semibold text-muted">{t('Invito dal coach')}</span><span className="block truncate text-sm font-bold">{e.inviteName(h)}</span></span>
             <button className="btn btn-primary !py-1.5" disabled={linking} onClick={async () => { setLinking(true); setLinkErr(''); try { await e.linkCoach(h.id); e.notify(t('Collegato! Ora vedi il piano del tuo coach.')) } catch (x) { setLinkErr(x instanceof Error ? x.message : String(x)) } setLinking(false) }}>{t('Collega')}</button>
           </div>
@@ -233,7 +272,7 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
         {linkErr && <Notice kind="exp">{linkErr}</Notice>}
         <button className="btn btn-primary w-full" disabled={!code.trim() || linking} onClick={doLink}>{linking ? t('Collego…') : t('Collega')}</button>
         {linked.map((l) => (
-          <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
+          <div key={l.id} className="flex items-center justify-between gap-2 rounded-2xl bg-bg p-3">
             <span className="min-w-0 truncate text-sm font-semibold">{l.name}</span>
             <button className="btn btn-danger !py-1.5" onClick={() => e.unlinkCoach(l.id)}>{t('Scollega')}</button>
           </div>
@@ -252,11 +291,50 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
             <p className="text-xs text-muted">{t('Il backup contiene i dati dell’atleta: non metterlo in un repository pubblico.')}</p>
           </>
         )}
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
+        {!(e.inviteOnly() && e.role === 'athlete') && <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
           <span className="text-sm font-semibold">{t('Mostra i dati demo')}</span>
           <Toggle checked={e.demoEnabled} onChange={(v) => e.setDemo(v)} label={t('Mostra i dati demo')} />
+        </div>}
+        {e.demoEnabled && !(e.inviteOnly() && e.role === 'athlete') && <button className="btn btn-soft w-full" onClick={() => void e.resetDemo().then(() => e.notify(t('Dati demo ripristinati')))}>{t('Ripristina dati demo')}</button>}
+      </Accordion>
+
+      <Accordion id="about" icon={<Info size={22} />} title={t('Info sull’app')} summary={t('Versione {v}', { v: APP_VERSION })}>
+        <div className="flex items-center gap-3">
+          <img src={`${import.meta.env.BASE_URL}brand/logo-mark.png`} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-2xl" />
+          <div className="min-w-0">
+            <p className="text-lg font-extrabold leading-tight">Trainer Team</p>
+            <p className="text-xs font-semibold text-brand">{t('Versione {v}', { v: APP_VERSION })}</p>
+            <p className="text-xs text-muted">{t('L’app per coach e atleti')}</p>
+          </div>
         </div>
-        {e.demoEnabled && <button className="btn btn-soft w-full" onClick={() => void e.resetDemo().then(() => e.notify(t('Dati demo ripristinati')))}>{t('Ripristina dati demo')}</button>}
+        {onOpenNews && (
+          <button type="button" className="flex w-full items-center justify-between gap-3 rounded-2xl bg-bg p-3 text-left active:bg-line/30" onClick={onOpenNews}>
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand"><Megaphone size={17} /></span>
+              <span>
+                <span className="block text-sm font-bold text-ink">{t('Novità')}</span>
+                <span className="block text-xs text-muted">{t('Cosa è cambiato negli ultimi aggiornamenti')}</span>
+              </span>
+            </span>
+            <span className="btn btn-soft !py-1.5 !px-3 !text-xs font-bold">{t('Apri')}</span>
+          </button>
+        )}
+        <div className="space-y-2.5 rounded-2xl bg-bg p-3">
+          <div>
+            <p className="label !mb-0">{t('Creata da')}</p>
+            <p className="font-bold">{ABOUT.author}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-3">
+            {aboutLinks().map((l) => {
+              const Icon = ABOUT_ICONS[l.id]
+              return (
+                <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${l.label} · ${ABOUT.author}`} className="btn btn-soft !px-3">
+                  <Icon size={16} className="shrink-0" />{l.label}
+                </a>
+              )
+            })}
+          </div>
+        </div>
       </Accordion>
 
       <p className="px-2 pt-2 text-center text-xs text-muted">
@@ -272,28 +350,30 @@ export function SettingsContent({ onOpenTutorial, onOpenTour }: { onOpenTutorial
 export function SettingsSheet({
   open,
   onClose,
-  onOpenTutorial,
   onOpenTour,
+  onOpenNews,
+  onOpenInstall,
 }: {
   open: boolean
   onClose: () => void
-  onOpenTutorial?: () => void
   onOpenTour?: () => void
+  onOpenNews?: () => void
+  onOpenInstall?: () => void
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={t('Impostazioni')}>
-      <SettingsContent onOpenTutorial={onOpenTutorial} onOpenTour={onOpenTour} />
+      <SettingsContent onOpenTour={onOpenTour} onOpenNews={onOpenNews} onOpenInstall={onOpenInstall} />
     </Sheet>
   )
 }
 
-export default function Profile({ onOpenTutorial }: { onOpenTutorial?: () => void }) {
+export default function Profile() {
   const { e } = useActive()
   useLangPref()
   return (
     <div>
       <PageHeader title={t('Impostazioni')} sub={e.account?.email ?? t('Non collegato a Google')} />
-      <SettingsContent onOpenTutorial={onOpenTutorial} />
+      <SettingsContent />
     </div>
   )
 }

@@ -15,7 +15,7 @@ const canSee = (f, u) => f.owner === u || f.granted.has(u)
 
 async function setup(browser, email, who) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
-  await ctx.addInitScript((email) => {
+  await ctx.addInitScript((email) => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:cfg:clientId', 'cid.apps.googleusercontent.com')
     localStorage.setItem('trainer:cfg:apiKey', 'key'); localStorage.setItem('trainer:cfg:appId', '123')
     localStorage.setItem('trainer:demo', '0'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:cfg:pushUrl', 'https://worker.test'); localStorage.setItem('trainer:cfg:apiKey', 'CHIAVE-NON-VALIDA')
@@ -113,6 +113,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cp.getByRole('button', { name: /Sono un coach/ }).click(); await cp.getByRole('button', { name: 'Continua con Google' }).click()
   await cp.waitForSelector('text=Collegato a Google come coach@x.it', { timeout: 10000 })
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
+  await cp.getByRole('tab', { name: 'Atleta individuale', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Luca Rossi')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Impostazioni', exact: true }).nth(1).click()
@@ -153,7 +154,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await ap.reload(); await ap.waitForSelector('text=Oggi'); await ap.waitForSelector('text=Test 10 km')
 
   // feedback dell'atleta: scritto dal ponte
-  await ap.getByRole('button', { name: 'Completa', exact: true }).click()
+  await ap.getByRole('button', { name: 'Completa & inserisci feedback' }).click()
   await ap.getByRole('button', { name: '7', exact: true }).click(); await ap.getByLabel('Commento per il coach').fill('Via ponte')
   await ap.getByRole('button', { name: 'Salva', exact: true }).click(); await sleep(4500)
   const saved = JSON.parse(f.content).sessions.find((s) => s.title === 'Test 10 km')
@@ -192,6 +193,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cp.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
   await cp.keyboard.press('Escape')
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
+  await cp.getByRole('tab', { name: 'Atleta individuale', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Anna Verdi'); await cp.getByLabel('Email Google dell’atleta (facoltativa per invito)').fill('anna@x.it')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
   await nav(cp, 'Atleti')

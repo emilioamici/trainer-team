@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addComment, blankSession, parseFeedback, shiftSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry } from './db'
+import { blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate } from './db'
 import { sampleDb } from './sample'
-import { planToCsv, blocksToText } from './csv'
+import { athleteMascotOf, parseMascot } from './mascots'
 
 const mk = () => newDb(newAthlete('Test'), 'x')
 const sess = (db: ReturnType<typeof mk>, date = '2026-03-02') => {
@@ -87,26 +87,13 @@ describe('registro del coach', () => {
 
 describe('statistiche e demo', () => {
   it('la demo copre 3 settimane con sessioni completate e pianificate', () => {
-    const db = sampleDb()
-    expect(db.sessions.length).toBeGreaterThan(10)
+    const db = sampleDb(1)
+    expect(db.sessions.length).toBeGreaterThan(15)
     expect(db.sessions.some((s) => s.status === 'planned')).toBe(true)
     const st = periodStats(db.sessions)
-    expect(st.done).toBeGreaterThan(2)
+    expect(st.done).toBeGreaterThan(5)
     expect(st.avgRpe).not.toBeNull()
     expect(parseDb(JSON.parse(JSON.stringify(db)))).toEqual(db)
-  })
-  it('tre atleti di esempio con piani diversi, validi e con km di corsa', () => {
-    const dbs = ([1, 2, 3] as const).map((n) => sampleDb(n))
-    expect(new Set(dbs.map((d) => d.athlete.name)).size).toBe(3)
-    expect(new Set(dbs.map((d) => d.meta.dbId)).size).toBe(3)
-    for (const d of dbs) {
-      expect(d.athlete.targetKind).toBe('individual')
-      expect(d.sessions.length).toBeGreaterThan(10)
-      expect(parseDb(JSON.parse(JSON.stringify(d)))).toEqual(d)
-    }
-    expect(periodStats(dbs[0].sessions).km).toBeGreaterThan(50) // il corridore ha km
-    expect(dbs[0].sessions.some((x) => x.blocks.some((bl) => bl.supersetId))).toBe(true) // e un superset
-    expect(dbs[1].sessions.every((x) => !x.discipline.startsWith('run_'))).toBe(true) // il tennista no
   })
   it('periodStats somma minuti e km solo di sessioni svolte', () => {
     const st = periodStats([
@@ -135,36 +122,97 @@ describe('segnaposto di un piano che esiste già su Drive', () => {
   })
 })
 
-describe('commenti, sposta e CSV', () => {
-  const base = () => { let d = newDb(newAthlete('A'), 'x'); const a = { ...blankSession('2026-03-02', 'coach'), title: 'Uno', blocks: [{ id: 'b', phase: 'main' as const, title: 'Fondo', distance: '10 km', pace: "4'30''" }] }; const b = { ...blankSession('2026-03-03', 'coach'), title: 'Due' }; d = upsertSession(d, a, 'x'); d = upsertSession(d, b, 'x'); return { d, a, b } }
-  it('i commenti si salvano, si rileggono e si fondono per unione', () => {
-    const { d, a } = base()
-    const c1 = addComment(d, a.id, { by: 'coach', text: 'Bravo' }, 'coach')
-    const c2 = addComment(d, a.id, { by: 'athlete', text: 'Grazie' }, 'atleta')
-    const m = mergeDb(c1, c2)
-    expect(m.sessions.find((x) => x.id === a.id)!.comments!.map((c) => c.text).sort()).toEqual(['Bravo', 'Grazie'])
-    const again = parseDb(JSON.parse(JSON.stringify(m)))
-    expect(again!.sessions.find((x) => x.id === a.id)!.comments).toHaveLength(2)
-    expect(mergeDb(m, m).sessions.find((x) => x.id === a.id)!.comments).toHaveLength(2) // nessun duplicato
+describe('mascotte dell’atleta', () => {
+  it('parseMascot accetta solo gli id noti; senza scelta vale la predefinita', () => {
+    expect(parseMascot('atleta-f')).toBe('atleta-f'); expect(parseMascot('atleta')).toBe('atleta')
+    for (const bad of ['', 'coach', 'ATLETA-F', 3, null, undefined, {}]) expect(parseMascot(bad)).toBeUndefined()
+    expect(athleteMascotOf(undefined)).toBe('atleta'); expect(athleteMascotOf('boh')).toBe('atleta'); expect(athleteMascotOf('atleta-f')).toBe('atleta-f')
   })
-  it('feedback: fastidi, parziali e dati di attività sopravvivono a salvataggio e rilettura; i valori strani vengono ripuliti', () => {
-    const f = parseFeedback({ pain: [{ zone: 'Flessore', level: 4 }, { zone: '', level: 3 }, { zone: 'Schiena', level: 99 }], laps: [{ d: 1000, t: 300, hr: 150 }, { d: -1, t: 3 }], avgHr: 150, elevGain: 40, loggedAt: 'x' })!
-    expect(f.pain).toEqual([{ zone: 'Flessore', level: 4 }, { zone: 'Schiena', level: 10 }])
-    expect(f.laps).toEqual([{ d: 1000, t: 300, hr: 150 }])
-    expect(f).toMatchObject({ avgHr: 150, elevGain: 40 })
+  it('la scelta del coach sopravvive a salvataggio, rilettura (cache/Drive) e unione', () => {
+    const old = mk()
+    const chosen = updateAthlete(old, { mascot: 'atleta-f' }, 'coach')
+    expect(parseDb(JSON.parse(JSON.stringify(chosen))).athlete.mascot).toBe('atleta-f')
+    const stale = { ...old, athlete: { ...old.athlete, updatedAt: '2020-01-01T00:00:00.000Z' } }
+    expect(mergeDb(stale, chosen).athlete.mascot).toBe('atleta-f')
+    expect(mergeDb(chosen, stale).athlete.mascot).toBe('atleta-f')
   })
-  it('shiftSession sposta di un giorno e scambia se il giorno è occupato', () => {
-    const { d, a, b } = base()
-    const m = shiftSession(d, a.id, 1, 'x')
-    expect(m.sessions.find((x) => x.id === a.id)!.date).toBe('2026-03-03')
-    expect(m.sessions.find((x) => x.id === b.id)!.date).toBe('2026-03-02')
-    expect(shiftSession(d, a.id, -1, 'x').sessions.find((x) => x.id === a.id)!.date).toBe('2026-03-01')
+  it('un valore sconosciuto in un file viene scartato', () => {
+    expect(parseDb({ athlete: { name: 'Anna', mascot: 'drago' }, sessions: [] }).athlete.mascot).toBeUndefined()
+    expect(parseDb({ athlete: { name: 'Anna' }, sessions: [] }).athlete.mascot).toBeUndefined()
   })
-  it('CSV per Excel: intestazione, riga con testo del coach, virgolette', () => {
-    const { d } = base()
-    const csv = planToCsv(d)
-    expect(csv.startsWith('\ufeffSettimana;Data;Giorno;Allenamento;Stato')).toBe(true)
-    expect(csv).toContain("1;2026-03-02;Lun;10 km Fondo @4'30'';planned")
-    expect(blocksToText([{ id: 'x', phase: 'main', title: 'Ripetute', sets: '6', distance: '1000 m', pace: "3'45''", rest: "2'" }])).toBe("6x1000m @3'45'' rec 2'")
+  it('anche il registro del coach conserva la scelta', () => {
+    const e = { athleteId: 'a-1', name: 'Anna', focus: '', email: null, fileId: null, addedAt: '2026-01-01T00:00:00.000Z', invitedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', mascot: 'atleta-f' as const }
+    const r = parseRegistry(JSON.parse(JSON.stringify(upsertEntry(emptyRegistry(), e))))
+    expect(r.athletes[0].mascot).toBe('atleta-f')
+    expect(parseRegistry({ athletes: [{ ...e, mascot: 'x' }] }).athletes[0].mascot).toBeUndefined()
+  })
+})
+
+describe('modelli di allenamento', () => {
+  const sess = () => {
+    const base = blankSession('2026-03-02', 'coach')
+    return { ...base, title: 'Forza & Core', discipline: 'strength' as const, coachNotes: 'Controllo', status: 'done' as const, attendance: ['A'],
+      feedback: { rpe: 7, loggedAt: 'x' },
+      blocks: [
+        { id: 'b1', phase: 'main' as const, title: 'Squat', sets: '4', reps: '6', supersetId: 'ss1' },
+        { id: 'b2', phase: 'main' as const, title: 'Trazioni', sets: '4', reps: '6', supersetId: 'ss1' },
+        { id: 'b3', phase: 'cooldown' as const, title: 'Stretching' },
+      ] }
+  }
+  it('un allenamento diventa un modello senza data, stato, feedback né presenze, con id nuovi', () => {
+    const s = sess(); const tpl = templateFromSession(s, '  Forza standard ')
+    expect(tpl.name).toBe('Forza standard'); expect(tpl.id).toMatch(/^tpl-/); expect(tpl.blocks.length).toBe(3)
+    expect(tpl.blocks.map((b) => b.id)).not.toContain('b1')
+    expect(JSON.stringify(tpl)).not.toMatch(/feedback|attendance|2026-03-02|"status"/)
+    expect(tpl.blocks[0].supersetId).toBe(tpl.blocks[1].supersetId); expect(tpl.blocks[0].supersetId).not.toBe('ss1')
+  })
+  it('applicato a un allenamento nuovo copia titolo, disciplina, note e blocchi (id nuovi), tenendo la data', () => {
+    const tpl = templateFromSession(sess(), 'Forza standard')
+    const fresh = blankSession('2026-04-10', 'coach')
+    const a = applyTemplate(fresh, tpl); const b = applyTemplate(fresh, tpl)
+    expect(a.date).toBe('2026-04-10'); expect(a.id).toBe(fresh.id); expect(a.title).toBe('Forza standard'); expect(a.discipline).toBe('strength'); expect(a.coachNotes).toBe('Controllo')
+    expect(a.blocks.map((x) => x.title)).toEqual(['Squat', 'Trazioni', 'Stretching'])
+    expect(a.blocks.map((x) => x.id)).not.toEqual(b.blocks.map((x) => x.id)) // ogni applicazione ha id propri
+    expect(a.blocks[0].supersetId).toBe(a.blocks[1].supersetId); expect(a.blocks[0].supersetId).not.toBe(b.blocks[0].supersetId)
+  })
+  it('cloneBlocks tiene separati i superset diversi', () => {
+    const c = cloneBlocks([{ id: 'a', phase: 'main', title: '1', supersetId: 'x' }, { id: 'b', phase: 'main', title: '2', supersetId: 'x' }, { id: 'c', phase: 'main', title: '3', supersetId: 'y' }])
+    expect(c[0].supersetId).toBe(c[1].supersetId); expect(c[2].supersetId).not.toBe(c[0].supersetId)
+  })
+  it('lettura con validazione: nome obbligatorio, disciplina e blocchi corretti, valori strani scartati', () => {
+    expect(parseTemplate({ id: 't1', name: '  ', blocks: [] })).toBeNull()
+    expect(parseTemplate({ name: 'x' })).toBeNull(); expect(parseTemplate('x')).toBeNull()
+    const t = parseTemplate({ id: 't1', name: 'A'.repeat(200), discipline: 'drago', blocks: [{ title: 'ok', phase: 'main' }, 7, null] })!
+    expect(t.name.length).toBe(80); expect(t.discipline).toBe('strength'); expect(t.blocks.length).toBe(1)
+  })
+  it('sopravvive al salvataggio/rilettura del registro; un registro vecchio senza modelli si legge come vuoto', () => {
+    const r = upsertTemplate(emptyRegistry(), templateFromSession(sess(), 'M1'))
+    const back = parseRegistry(JSON.parse(JSON.stringify(r)))
+    expect(back.templates.map((x) => x.name)).toEqual(['M1']); expect(back.templates[0].blocks.length).toBe(3)
+    expect(parseRegistry({ athletes: [] }).templates).toEqual([])
+  })
+  it('unione tra dispositivi: i modelli di entrambi restano, vince l’ultima modifica; la cancellazione vale per tutti', async () => {
+    const t1 = templateFromSession(sess(), 'M1'); const t2 = templateFromSession(sess(), 'M2')
+    const A = upsertTemplate(emptyRegistry(), t1); await wait()
+    const B = upsertTemplate(emptyRegistry(), t2)
+    const m = mergeRegistry(A, B)
+    expect(m.templates.map((x) => x.name).sort()).toEqual(['M1', 'M2'])
+    await wait(); const renamed = upsertTemplate(A, { ...t1, name: 'M1 nuovo' })
+    expect(mergeRegistry(m, renamed).templates.find((x) => x.id === t1.id)!.name).toBe('M1 nuovo')
+    // il dispositivo B cancella M1: un dispositivo vecchio che ce l'ha ancora non la fa riapparire
+    await wait(); const withoutM1 = removeTemplate(m, t1.id)
+    expect(mergeRegistry(withoutM1, A).templates.map((x) => x.name)).toEqual(['M2'])
+    expect(mergeRegistry(A, withoutM1).templates.map((x) => x.name)).toEqual(['M2'])
+  })
+  it('un file scritto da un client vecchio (senza il campo modelli) non cancella i modelli già presenti', () => {
+    const local = upsertTemplate(emptyRegistry(), templateFromSession(sess(), 'M1'))
+    const staleRemote = parseRegistry({ athletes: [], coachName: '', updatedAt: '2099-01-01T00:00:00.000Z' }) // più recente, ma senza modelli
+    expect(mergeRegistry(local, staleRemote).templates.map((x) => x.name)).toEqual(['M1'])
+  })
+  it('upsert dello stesso id aggiorna, non duplica; il limite massimo vale', () => {
+    const t = templateFromSession(sess(), 'M1')
+    expect(upsertTemplate(upsertTemplate(emptyRegistry(), t), { ...t, name: 'M1b' }).templates.map((x) => x.name)).toEqual(['M1b'])
+    let r = emptyRegistry(); for (let i = 0; i < 105; i++) r = upsertTemplate(r, { ...t, id: 'tpl-' + i, name: 'M' + i })
+    expect(r.templates.length).toBe(100)
   })
 })

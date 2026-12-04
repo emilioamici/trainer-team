@@ -1,8 +1,7 @@
 import { t } from '../i18n'
 import { idbDel, idbGet, idbSet } from '../lib/idb'
 import {
-  emptyRegistry, mergeDb, placeholderDb, mergeRegistry, newAthlete, newDb, parseDb, parseRegistry, removeEntry, sameContent, updateAthlete, upsertEntry,
-} from '../lib/db'
+  emptyRegistry, mergeDb, placeholderDb, mergeRegistry, newAthlete, newDb, parseDb, parseRegistry, removeEntry, sameContent, updateAthlete, upsertEntry, removeTemplate, templateFromSession, upsertTemplate } from '../lib/db'
 import { clearPendingJoin, inviteLink, parseInviteCode, pendingJoin, setPendingJoin } from '../lib/invite'
 import { slug, uid } from '../lib/ids'
 import { nowISO } from '../lib/dates'
@@ -13,8 +12,9 @@ import { moveInOrder, orderSources, withMainFirst } from '../lib/planOrder'
 import * as drive from '../services/googleDriveService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
+import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
-import type { CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
+import type { AthleteMascotId, CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, SportId, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession, WorkoutTemplate } from '../types'
 
 export const SYNC_EVERY_MS = 120_000
 export const DEBOUNCE_MS = 2_000
@@ -35,7 +35,7 @@ export interface Toast { id: number; msg: string; kind: 'ok' | 'err' | 'info' }
 export type AuthState = 'out' | 'in' | 'expired'
 /** Notifica in coda: parte dopo che i dati sono stati inviati a Drive. */
 interface Notice { tag: string; source: string; title: string; body: string; at: number }
-export type PlanEvent = { type: 'plan'; title?: string } | { type: 'log'; session: WorkoutSession; status: SessionStatus } | { type: 'comment'; title: string; text: string }
+export type PlanEvent = { type: 'plan'; title?: string } | { type: 'log'; session: WorkoutSession; status: SessionStatus }
 
 const LS = {
   get: (k: string) => { try { return localStorage.getItem('trainer:' + k) } catch { return null } },
@@ -125,24 +125,35 @@ export class Engine {
   // ---------- elenco dei piani ----------
   private personal = (): Source => ({ id: 'personal', kind: 'personal', fileId: this.personalFileId, name: t('Il mio piano') })
   private demos = (): Source[] => this.demoEnabled
-    ? ([1, 2, 3] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
+    ? ([1, 2] as const).map((n) => ({ id: `demo:${n}`, kind: 'demo' as const, fileId: null, name: this.rt.get(`demo:${n}`)?.db?.athlete.name ?? `Demo ${n}` }))
     : []
   private athletes = (): Source[] => this.registry.athletes.map((e) => ({ id: 'athlete:' + e.athleteId, kind: 'coach-athlete' as const, fileId: e.fileId, name: e.name }))
   private linkedSources = (): Source[] => this.linked.map((l) => ({ id: l.id, kind: 'linked' as const, fileId: l.fileId, name: this.rt.get(l.id)?.db?.athlete.name || l.name }))
   allSources = (): Source[] => [this.personal(), ...this.athletes(), ...this.linkedSources(), ...this.demos()]
+  /** App privata del coach (VITE_COACH_EMAILS impostata): l'atleta entra solo su invito del coach, vede solo il piano che il coach gli ha dato
+   *  (nome e disciplina li decide il coach) e non ha un piano suo né la demo. Senza la variabile l'app resta aperta come prima. */
+  inviteOnly = () => coachRestricted()
+  /** Atleta con accesso fatto ma senza nessun invito collegato: vede la schermata «aspetta l'invito». */
+  needsInvite = () => this.inviteOnly() && this.role === 'athlete' && this.authState !== 'out' && this.linked.length === 0
+  /** Nome e disciplina dell'atleta, decisi dal coach nel piano collegato. */
+  athleteProfile = () => {
+    const l = this.linked[0]
+    const a = l ? this.rt.get(l.id)?.db?.athlete : null
+    return { name: a?.name || l?.name || '', focus: a?.focus || '' }
+  }
   /** Piani visibili con il ruolo corrente. */
   /** Piani visibili con il ruolo corrente, nell'ordine scelto (predefinito: i piani dei coach prima del proprio). */
   sources = (): Source[] =>
     orderSources(
       this.role === 'coach'
-        ? [...this.athletes(), ...this.demos(), this.personal()]
-        : [...this.linkedSources(), this.personal(), ...this.demos().slice(0, 1)],
+        ? [...this.athletes(), ...this.demos().slice(0, 2), this.personal()]
+        : this.inviteOnly() ? this.linkedSources() : [...this.linkedSources(), this.personal(), ...this.demos().slice(0, 1)],
       this.planOrder,
     )
   /** Il piano principale è il primo: si apre all'avvio e dopo il collegamento a un coach. */
   active = (): Source | null => {
     const list = this.sources()
-    const demoFirst = this.demoEnabled && this.role === 'athlete' && !this.linked.length // prima dell'accesso: si parte dalla demo
+    const demoFirst = this.demoEnabled && this.role === 'athlete' && !this.linked.length && !this.inviteOnly() // prima dell'accesso: si parte dalla demo
     return list.find((s) => s.id === this.storedActive) ?? (demoFirst ? list.find((s) => s.kind === 'demo') : undefined) ?? list[0] ?? null
   }
   private persistOrder() { LS.set('planOrder', JSON.stringify(this.planOrder)) }
@@ -166,17 +177,48 @@ export class Engine {
   by = () => this.account?.email || this.role
 
   setActive(id: string) { this.storedActive = id; LS.set('active', id); this.emit() }
-  setRole(r: UserRole) { this.role = r; LS.set('role', r); this.emit(); void this.syncAll() }
+  setRole(r: UserRole) {
+    if (r === 'coach' && !this.canBeCoach()) { this.notify(t('Solo l’account del coach può usare il ruolo Coach.'), 'err'); return }
+    this.role = r; LS.set('role', r); this.emit(); void this.syncAll()
+  }
+  /** Account abilitato al ruolo Coach? Con la restrizione attiva serve un account Google verificato: chi non ha fatto l'accesso (o è un atleta)
+   *  non può passare a Coach. L'esito si ricorda sul dispositivo, così il coach lo ritrova anche offline. */
+  private coachOk: boolean | null = LS.get('coach_ok') === '1' ? true : null
+  canBeCoach = () => !coachRestricted() || this.coachOk === true
+  /** Dopo aver saputo l'account: chi non è il coach torna atleta. */
+  private async checkCoach() {
+    this.coachOk = !coachRestricted() || (!!this.account && (await isCoachEmail(this.account.email)))
+    LS.set('coach_ok', this.coachOk ? '1' : '0')
+    if (!this.coachOk && this.role === 'coach') {
+      this.role = 'athlete'; LS.set('role', 'athlete')
+      this.storedActive = 'personal'; LS.set('active', 'personal')
+      this.notify(t('Solo l’account del coach può usare il ruolo Coach: entri come atleta.'), 'err')
+      this.emit(); void this.syncAll()
+    } else { this.emit(); this.syncCoachName() }
+  }
   setDemo(on: boolean) {
     this.demoEnabled = on; LS.set('demo', on ? '1' : '0')
-    if (!on) { for (const n of [1, 2, 3]) { void idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) } }
+    if (!on) { void idbDel('db:demo:1'); void idbDel('db:demo:2'); this.rt.delete('demo:1'); this.rt.delete('demo:2') }
     else void Promise.all(this.demos().map((s) => this.ensureLoaded(s)).concat()).then(() => this.emit())
     this.emit()
+  }
+  /** Nome con cui gli atleti vedono il proprio coach: quello scelto nel profilo, altrimenti il nome dell'account Google. */
+  coachLabel = (): string | null => this.profileName.trim() || this.account?.name?.trim() || null
+  /** Tiene aggiornato il nome del coach nei piani degli atleti (solo piani già allineati con Drive, per non sovrascriverli). */
+  private syncCoachName() {
+    if (this.role !== 'coach') return
+    const label = this.coachLabel()
+    if (!label) return
+    for (const s of this.athletes()) {
+      const r = this.rt.get(s.id)
+      if (r?.db && r.reconciled && r.db.athlete.coachName !== label) this.mutate(s.id, (db) => updateAthlete(db, { coachName: label }, this.by()))
+    }
   }
   setProfileName(name: string) {
     this.profileName = name; LS.set('profileName', name)
     this.mutate('personal', (db) => updateAthlete(db, { name: name || t('Io') }, this.by()))
     if (this.registry.coachName !== name) { this.registry = { ...this.registry, coachName: name, updatedAt: nowISO() }; this.touchRegistry() }
+    this.syncCoachName()
   }
 
   // ---------- caricamento / persistenza locale ----------
@@ -192,12 +234,12 @@ export class Engine {
     if (cached) {
       try { r.db = parseDb(cached.db); r.rev = cached.rev; r.dirty = !!cached.dirty; r.reconciled = false; r.status = s.fileId ? (r.dirty ? 'pending' : 'synced') : 'local'; return } catch { /* copia danneggiata: si ricrea */ }
     }
-    if (s.kind === 'demo') r.db = sampleDb(s.id === 'demo:3' ? 3 : s.id === 'demo:2' ? 2 : 1)
+    if (s.kind === 'demo') r.db = sampleDb(s.id === 'demo:2' ? 2 : 1)
     else if (s.kind === 'personal') r.db = placeholderDb(newAthlete(this.profileName || t('Io')), this.by())
     else if (s.kind === 'coach-athlete') {
       const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === s.id)
       if (e) {
-        const a = newAthlete(e.name, e.focus, e.email, this.profileName || null, e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots)
+        const a = newAthlete(e.name, e.focus, e.email, this.coachLabel(), e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots, e.mascot, e.sport)
         a.id = e.athleteId
         r.db = placeholderDb(a, this.by()) // il contenuto vero è su Drive: non deve mai sovrascriverlo
       }
@@ -235,6 +277,8 @@ export class Engine {
           e.schedule !== r.db.athlete.schedule ||
           e.color !== r.db.athlete.color ||
           e.icon !== r.db.athlete.icon ||
+          e.mascot !== r.db.athlete.mascot ||
+          e.sport !== r.db.athlete.sport ||
           JSON.stringify(e.scheduleSlots) !== JSON.stringify(r.db.athlete.scheduleSlots) ||
           JSON.stringify(e.members) !== JSON.stringify(r.db.athlete.members))
       ) {
@@ -246,6 +290,8 @@ export class Engine {
           schedule: r.db.athlete.schedule,
           color: r.db.athlete.color,
           icon: r.db.athlete.icon,
+          mascot: r.db.athlete.mascot,
+          sport: r.db.athlete.sport,
           scheduleSlots: r.db.athlete.scheduleSlots,
           members: r.db.athlete.members,
         })
@@ -266,6 +312,17 @@ export class Engine {
     const old = this.timers.get('registry')
     if (old) clearTimeout(old)
     this.timers.set('registry', setTimeout(() => void this.syncRegistry(), DEBOUNCE_MS))
+  }
+
+  // ---------- modelli di allenamento (nel registro del coach: si sincronizzano con Drive) ----------
+  templates = (): WorkoutTemplate[] => this.registry.templates ?? []
+  saveTemplate(s: WorkoutSession, name: string) {
+    this.registry = upsertTemplate(this.registry, templateFromSession(s, name))
+    this.touchRegistry()
+  }
+  removeTemplate(id: string) {
+    this.registry = removeTemplate(this.registry, id)
+    this.touchRegistry()
   }
 
   // ---------- account Google ----------
@@ -290,6 +347,7 @@ export class Engine {
     try {
       await drive.signIn(true)
       this.account = await drive.getAbout()
+      await this.checkCoach()
       this.setAuth('in')
       this.notify(t('Collegato a Google come {email}', { email: this.account.email }))
       this.finishOnboarding()
@@ -301,13 +359,20 @@ export class Engine {
   // ---------- schermata di accesso ----------
   /** 'login' = primo accesso, 'relogin' = sessione scaduta; null = nessuna schermata. Chi ha scelto la demo non la vede. */
   gateMode = (): 'login' | 'relogin' | null => {
-    if (!this.authChecked || LS.get('gate') === 'skip') return null
+    if (!this.authChecked) return null
+    if (this.authState === 'out' && this.inviteOnly()) return 'login' // app privata: senza account non si entra (niente demo)
+    if (LS.get('gate') === 'skip') return null
     if (this.authState === 'out') return 'login'
     if (this.authState === 'expired' && this.online && !this.gateDismissed) return 'relogin'
     return null
   }
-  /** Prova senza account: l'app resta locale (dati demo) finché non si collega Google dal Profilo. */
-  skipGate() { LS.set('gate', 'skip'); this.emit() }
+  /** Prova senza account: l'app resta locale (dati demo) finché non si collega Google dal Profilo. Vale il ruolo scelto nella schermata iniziale (così il tour è quello giusto). */
+  skipGate(role?: UserRole) {
+    if (this.inviteOnly()) return
+    if (role && (role !== 'coach' || this.canBeCoach())) { this.role = role; LS.set('role', role) }
+    else if (role === 'coach') this.notify(t('Per entrare come Coach accedi con Google: senza account puoi provare l’app solo come atleta.'), 'info')
+    LS.set('gate', 'skip'); this.emit()
+  }
   dismissRelogin() { this.gateDismissed = true; this.emit() }
   /** Accesso dalla schermata iniziale: ruolo scelto, eventuale codice d'invito da usare dopo l'accesso. */
   async beginLogin(role: UserRole, inviteCode?: string) {
@@ -323,20 +388,20 @@ export class Engine {
     if (LS.get('onboard') !== '1') return
     LS.set('onboard', null); LS.set('onboarded', '1'); LS.set('gate', null)
     this.demoEnabled = false; LS.set('demo', '0')
-    for (const n of [1, 2, 3]) { void idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) }
-    this.storedActive = this.role === 'athlete' ? 'personal' : null; LS.set('active', this.storedActive)
+    void idbDel('db:demo:1'); void idbDel('db:demo:2'); this.rt.delete('demo:1'); this.rt.delete('demo:2')
+    this.storedActive = this.role === 'athlete' && !this.inviteOnly() ? 'personal' : null; LS.set('active', this.storedActive)
     this.emit()
   }
   async loadAccount() {
     if (this.account || !drive.getToken()) return
-    try { this.account = await drive.getAbout(); this.emit() } catch { /* ignora */ }
+    try { this.account = await drive.getAbout(); await this.checkCoach() } catch { /* ignora */ }
   }
   async disconnect() {
     const tok = drive.getToken()
     if (push.pushWanted()) await push.disablePush(tok).catch(() => undefined)
     await logoutSession()
     drive.signOut()
-    this.account = null; this.authState = 'out'
+    this.account = null; this.coachOk = null; LS.set('coach_ok', '0'); this.authState = 'out'
     this.rt.forEach((r) => { if (r.status !== 'local') r.status = r.dirty ? 'pending' : 'local' })
     this.emit()
   }
@@ -347,6 +412,7 @@ export class Engine {
     if (!this.started) return
     await this.syncRegistry()
     await Promise.all(this.allSources().filter((s) => s.kind !== 'demo').map((s) => this.syncSource(s.id)))
+    this.syncCoachName()
     void this.syncPush()
     void this.registerHouses()
     void this.checkInvites()
@@ -375,6 +441,7 @@ export class Engine {
     try {
       if (!s.fileId) {
         if (s.kind === 'linked') return
+        if (s.kind === 'personal' && this.role === 'athlete' && this.inviteOnly()) { r.status = 'local'; this.emit(); return } // l'atleta non ha un piano suo
         // il coach non è obbligato ad avere un piano personale: per lui il file nasce quando c'è qualcosa; l'atleta lo ha subito dopo l'accesso
         if (s.kind === 'personal' && this.role === 'coach' && r.db.sessions.length === 0) { r.status = 'local'; this.emit(); return }
         const meta = await drive.createFile(this.fileNameFor(s), r.db, 'athlete')
@@ -437,7 +504,7 @@ export class Engine {
       if (!this.registryFileId) {
         const found = await drive.findRegistryFile()
         if (found) { this.registryFileId = found.id; LS.set('registryFileId', found.id); this.registryReconciled = false }
-        else if (this.registry.athletes.length) {
+        else if (this.registry.athletes.length || this.registry.templates.length) {
           const meta = await drive.createFile('training-plan-registry.json', this.registry, 'registry')
           this.registryFileId = meta.id; LS.set('registryFileId', meta.id); this.registryRev = meta.version; this.registryDirty = false; this.registryReconciled = true
           await this.persistRegistry(); return
@@ -473,19 +540,23 @@ export class Engine {
     color?: string
     icon?: string
     scheduleSlots?: ScheduleSlot[]
+    sport?: SportId
+    mascot?: AthleteMascotId
   }): Promise<Source> {
     const kind = input.targetKind ?? 'individual'
     const a = newAthlete(
       input.name.trim(),
       input.focus.trim(),
       input.email.trim().toLowerCase() || null,
-      this.profileName || null,
+      this.coachLabel(),
       kind,
       input.members ?? [],
       input.schedule?.trim() ?? '',
       input.color,
       input.icon,
-      input.scheduleSlots
+      input.scheduleSlots,
+      input.mascot,
+      input.sport
     )
     const entry: RegistryEntry = {
       athleteId: a.id,
@@ -501,6 +572,8 @@ export class Engine {
       schedule: a.schedule,
       color: a.color,
       icon: a.icon,
+      mascot: a.mascot,
+      sport: a.sport,
       scheduleSlots: a.scheduleSlots,
     }
     this.registry = upsertEntry(this.registry, entry)
@@ -724,11 +797,6 @@ export class Engine {
       const label = ev.status === 'done' ? t('Completato: {title}', { title: sess.title }) : ev.status === 'partial' ? t('Parziale: {title}', { title: sess.title }) : t('Saltato: {title}', { title: sess.title })
       const rpe = sess.feedback?.rpe
       n = { tag: `log:${sess.id}`, title: db.athlete.name, body: rpe && ev.status !== 'skipped' ? `${label} · RPE ${rpe}` : label }
-    } else if (ev.type === 'comment') {
-      const short = ev.text.length > 120 ? `${ev.text.slice(0, 117)}…` : ev.text
-      n = s.kind === 'linked'
-        ? { tag: `cm:${s.id}:${ev.title}`, title: db.athlete.name, body: `${ev.title}: «${short}»` }
-        : { tag: `cm:${s.id}:${ev.title}`, title: t('Nuovo commento del coach'), body: `${ev.title}: «${short}»` }
     } else if (s.kind === 'coach-athlete') {
       n = { tag: `plan:${s.id}:${ev.title ?? 'bulk'}`, title: t('Piano aggiornato'), body: ev.title ? t('Il coach ha modificato «{title}»', { title: ev.title }) : t('Il coach ha aggiornato il piano di allenamento') }
     } else {
@@ -782,7 +850,8 @@ export class Engine {
     this.mutate(id, () => next)
   }
   async resetDemo() {
-    for (const n of [1, 2, 3]) { await idbDel(`db:demo:${n}`); this.rt.delete(`demo:${n}`) }
+    await idbDel('db:demo:1'); await idbDel('db:demo:2')
+    this.rt.delete('demo:1'); this.rt.delete('demo:2')
     await Promise.all(this.demos().map((s) => this.ensureLoaded(s)))
     this.emit()
   }

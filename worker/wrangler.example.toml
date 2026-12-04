@@ -9,7 +9,7 @@ id = "INCOLLA_QUI_L_ID_DEL_KV"   # npx wrangler kv namespace create KV
 
 [vars]
 GOOGLE_CLIENT_ID = "1234-abc.apps.googleusercontent.com"
-ALLOWED_ORIGINS = "https://TUO-UTENTE.github.io"          # solo schema + dominio, senza percorso (più origini separate da virgola)
+ALLOWED_ORIGINS = "https://TUO-UTENTE.github.io"                    # solo schema + dominio, senza percorso (più origini separate da virgola)
 VAPID_PUBLIC_KEY = "INCOLLA_LA_CHIAVE_PUBBLICA_VAPID"       # output di scripts/gen-keys.mjs
 VAPID_SUBJECT = "mailto:tua-email@esempio.it"               # contatto per i servizi push (richiesto)
 

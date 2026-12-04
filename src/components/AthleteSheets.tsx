@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpDown,
+  ChartLine,
   Check,
   Copy,
   Mail,
   Palette,
   Share2,
+  Smile,
   Trash2,
   User,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { copyText } from '../lib/files'
 import { slug } from '../lib/ids'
-import { updateAthlete } from '../lib/db'
+import { newMeasurement, removeMeasurement, updateAthlete, upsertMeasurement } from '../lib/db'
+import { focusText } from '../lib/labels'
+import { athleteMascotOf, ATHLETE_MASCOTS, DEFAULT_SPORT, mascotFileOf, parseSport, SPORT_LABEL, SPORTS } from '../lib/mascots'
 import { useEngine } from '../state/store'
+import type { AthleteMascotId, SportId } from '../types'
+import { MeasurementsPanel } from './MeasurementsPanel'
 import { Badge, Confirm, Field, Fold, Notice, Sheet, Toggle } from './ui'
 import {
   GROUP_COLORS,
@@ -21,6 +27,36 @@ import {
   getGroupColor,
   getGroupIcon,
 } from '../lib/branding'
+
+// ---------- Selettore mascotte ----------
+const mascotLabel = (id: AthleteMascotId) => (id === 'atleta-f' ? t('Ragazza') : t('Ragazzo'))
+
+/** Lo sport (anagrafica dell'atleta) decide la mascotte che l'atleta vede nell'app; il coach sceglie anche ragazzo o ragazza. */
+export function SportPicker({ sport, gender, onChange }: { sport: SportId; gender: AthleteMascotId; onChange: (v: { sport: SportId; mascot: AthleteMascotId }) => void }) {
+  const opt = (active: boolean) => `relative flex flex-col items-center gap-1 rounded-lg border p-2 transition-all active:scale-95 ${active ? 'border-brand bg-brand/10' : 'border-line bg-bg hover:border-brand/40'}`
+  return (
+    <div className="space-y-2.5">
+      <p className="text-xs text-muted">{t('Lo sport dell’atleta decide la mascotte che vede nell’app: accanto al piano, nel timer e nel suo profilo.')}</p>
+      <div role="radiogroup" aria-label={t('Ragazzo o ragazza')} className="grid grid-cols-2 gap-2">
+        {ATHLETE_MASCOTS.map((g) => (
+          <button key={g} type="button" role="radio" aria-checked={gender === g} aria-label={mascotLabel(g)} onClick={() => onChange({ sport, mascot: g })} className={`rounded-lg border py-1.5 text-sm font-bold ${gender === g ? 'border-brand bg-brand text-onbrand' : 'border-line bg-bg text-muted'}`}>{mascotLabel(g)}</button>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label={t('Sport')} className="grid grid-cols-2 gap-2.5">
+        {SPORTS.map((sp) => {
+          const active = sport === sp
+          return (
+            <button key={sp} type="button" role="radio" aria-checked={active} aria-label={t(SPORT_LABEL[sp])} onClick={() => onChange({ sport: sp, mascot: gender })} className={opt(active)}>
+              <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(sp, gender)}-bust.webp`} alt="" draggable={false} className="h-24 w-full select-none object-contain object-top" />
+              <span className={`text-xs font-bold ${active ? 'text-brand' : 'text-muted'}`}>{t(SPORT_LABEL[sp])}</span>
+              {active && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-onbrand"><Check size={12} strokeWidth={3} /></span>}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 // ---------- Selettore colore e icona ----------
 export function ColorIconPicker({
@@ -41,13 +77,13 @@ export function ColorIconPicker({
   const CurrentIcon = getGroupIcon(icon, false)
 
   return (
-    <div className={bare ? 'space-y-2' : 'space-y-2 rounded-lg border border-line bg-surface p-2.5'}>
+    <div className={bare ? 'space-y-2.5' : 'space-y-2.5 rounded-2xl border border-line bg-surface p-3'}>
       <div className={`items-center justify-between ${bare ? 'hidden' : 'flex'}`}>
         <span className="text-xs font-bold uppercase tracking-wide text-muted">
           {t('Icona e Colore dell’atleta')}
         </span>
         <div className="flex items-center gap-1.5">
-          <span className={`flex h-7 w-7 items-center justify-center rounded-lg border ${currentColor.bg} ${currentColor.border}`}>
+          <span className={`flex h-7 w-7 items-center justify-center rounded-xl border ${currentColor.bg} ${currentColor.border}`}>
             <CurrentIcon size={16} className={currentColor.text} />
           </span>
           <span className="text-xs font-semibold text-ink">{currentColor.name}</span>
@@ -56,7 +92,7 @@ export function ColorIconPicker({
 
       <div>
         <span className="mb-1.5 block text-[11px] font-semibold text-muted">{t('Colore tema:')}</span>
-        <div className="flex flex-wrap items-center gap-2 py-1">
+        <div className="flex flex-wrap items-center gap-2.5 py-1">
           {GROUP_COLORS.map((c) => {
             const active = color === c.id
             return (
@@ -67,12 +103,12 @@ export function ColorIconPicker({
                 title={c.name}
                 className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all active:scale-90 ${
                   active
-                    ? 'ring-2 ring-white ring-offset-2 ring-offset-surface scale-105'
+                    ? 'ring-2 ring-white ring-offset-2 ring-offset-surface shadow-sm scale-105'
                     : 'opacity-85 hover:opacity-100 hover:scale-105'
                 }`}
                 style={{ backgroundColor: c.hex }}
               >
-                {active && <Check size={13} className="text-white" strokeWidth={3} />}
+                {active && <Check size={13} className="text-white drop-shadow-sm" strokeWidth={3} />}
               </button>
             )
           })}
@@ -91,9 +127,9 @@ export function ColorIconPicker({
                 type="button"
                 onClick={() => onIconChange(i.id)}
                 title={i.label}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-90 ${
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-90 ${
                   active
-                    ? 'border-brand bg-brand text-onbrand scale-105'
+                    ? 'border-brand bg-brand text-onbrand shadow-sm scale-105'
                     : 'border-line bg-bg text-muted hover:border-brand/40 hover:text-ink hover:scale-105'
                 }`}
               >
@@ -122,6 +158,8 @@ export function NewAthleteSheet({
   const [focus, setFocus] = useState('')
   const [color, setColor] = useState('yellow')
   const [icon, setIcon] = useState('trophy')
+  const [sport, setSport] = useState<SportId>(DEFAULT_SPORT)
+  const [gender, setGender] = useState<AthleteMascotId>('atleta')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -131,15 +169,18 @@ export function NewAthleteSheet({
     setBusy(true)
     const s = await e.addAthlete({
       name,
-      focus: focus.trim() || t('Individual Athlete'),
+      focus: focus.trim() || t('Atleta individuale'),
       email,
-      targetKind: 'individual',
       color,
       icon,
+      sport,
+      mascot: gender,
     })
     setBusy(false)
     setName('')
     setFocus('')
+    setSport(DEFAULT_SPORT)
+    setGender('atleta')
     setColor('yellow')
     setIcon('trophy')
     setEmail('')
@@ -151,18 +192,22 @@ export function NewAthleteSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={t('Nuovo Individual Athlete')}
+      title={t('Nuovo atleta')}
       footer={
-        <button className="btn btn-primary w-full !py-2" disabled={!valid || busy} onClick={go}>
+        <button className="btn btn-primary w-full !py-3" disabled={!valid || busy} onClick={go}>
           {t('Crea atleta')}
         </button>
       }
     >
-      <div className="space-y-2 pb-2">
+      <div className="space-y-3 pb-2">
+        <Field label={t('Sport')}>
+          <SportPicker sport={sport} gender={gender} onChange={(v) => { setSport(v.sport); setGender(v.mascot) }} />
+        </Field>
+
         <Field label={t('Nome atleta')}>
           <input
             className="input"
-            placeholder={t('es. Lorenzo Sarti (ATP)')}
+            placeholder={t('es. Lorenzo Sarti')}
             value={name}
             onChange={(ev) => setName(ev.target.value)}
             autoFocus
@@ -172,7 +217,7 @@ export function NewAthleteSheet({
         <Field label={t('Categoria / Obiettivo')}>
           <input
             className="input"
-            placeholder={t('es. Individual Athlete ATP · Potenza & Prevenzione')}
+            placeholder={t('es. Mezza maratona · Potenza & Prevenzione')}
             value={focus}
             onChange={(ev) => setFocus(ev.target.value)}
           />
@@ -226,7 +271,7 @@ export function ManageAthleteSheet({
   const entry = real ? e.registry.athletes.find((x) => x.athleteId === athleteId) : null
   useEffect(() => { if (entry?.fileId) void e.registerHouses(false, entry.fileId) }, [entry?.fileId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Se il piano è già condiviso si nasconde il codice e si offre «Annulla condivisione»
+  // Atleta singolo: se il piano è già condiviso si nasconde il codice e si offre «Annulla condivisione» (i gruppi restano come prima)
   const [shares, setShares] = useState<{ id: string; email: string; role: string }[] | null>(null)
   const [askUnshare, setAskUnshare] = useState(false)
   const checkShares = !!real && !!entry?.fileId && e.isAuthed()
@@ -280,12 +325,13 @@ export function ManageAthleteSheet({
     <>
       <Sheet open={!!src && !!db} onClose={onClose} title={db?.athlete.name ?? ''}>
         {src && db && (
-          <div className="space-y-3 pb-2">
+          <div className="space-y-4 pb-2">
             <div className="flex items-center gap-2">
-              <Badge className="bg-warn/15 text-warn font-bold">
+              <Badge className="shrink-0 whitespace-nowrap bg-warn/15 text-warn font-bold">
                 <User size={12} />
-                {t('Individual Athlete')}
+                {t('Atleta individuale')}
               </Badge>
+              {db.athlete.schedule && <span className="text-xs text-muted">{db.athlete.schedule}</span>}
             </div>
 
             <Field label={t('Nome atleta')}>
@@ -300,7 +346,7 @@ export function ManageAthleteSheet({
             <Field label={t('Obiettivo / Programma atletico')}>
               <input
                 className="input"
-                value={db.athlete.focus}
+                value={focusText(db.athlete.focus)}
                 onChange={(ev) => patch({ focus: ev.target.value })}
               />
             </Field>
@@ -318,13 +364,32 @@ export function ManageAthleteSheet({
                 icon={db.athlete.icon ?? 'trophy'}
                 onColorChange={(c) => patch({ color: c })}
                 onIconChange={(i) => patch({ icon: i })}
+               
               />
             </Fold>
+
+            {/* Mascotte che vedrà l'atleta (o il gruppo) */}
+            <Fold id="ath-mascot" icon={<Smile size={18} />} title={t('Sport e mascotte')} summary={<span className="truncate">{t(SPORT_LABEL[parseSport(db.athlete.sport) ?? DEFAULT_SPORT])} · {mascotLabel(athleteMascotOf(db.athlete.mascot))}</span>}>
+              <SportPicker sport={parseSport(db.athlete.sport) ?? DEFAULT_SPORT} gender={athleteMascotOf(db.athlete.mascot)} onChange={(v) => patch({ sport: v.sport, mascot: v.mascot })} />
+            </Fold>
+
+            {/* Test fisici e misurazioni (atleti individuali) con grafico dell'andamento */}
+            {(
+              <Fold id="ath-tests" icon={<ChartLine size={18} />} title={t('Test e misurazioni')}
+                summary={<span className="truncate">{(db.measurements?.length ?? 0) ? t('{n} misurazioni', { n: db.measurements!.length }) : t('Nessuna misurazione')}</span>}>
+                <MeasurementsPanel
+                  measurements={db.measurements ?? []}
+                  editable
+                  onAdd={(m) => src && e.mutate(src.id, (d) => upsertMeasurement(d, newMeasurement(m), e.by()))}
+                  onRemove={(id) => src && e.mutate(src.id, (d) => removeMeasurement(d, id, e.by()))}
+                />
+              </Fold>
+            )}
 
             {/* Atleta singolo già condiviso: niente codice, solo «Annulla condivisione» */}
             {checking && <p className="px-1 text-xs text-muted">{t('Controllo della condivisione…')}</p>}
             {sharedNow && (
-              <section className="space-y-2 rounded-lg border border-line bg-surface p-3.5">
+              <section className="space-y-3 rounded-2xl border border-line bg-surface p-3.5">
                 <div className="flex items-center gap-2">
                   <Share2 size={18} className="text-brand" />
                   <span className="text-sm font-bold">{t('Piano condiviso')}</span>
@@ -450,7 +515,7 @@ export function ManageAthleteSheet({
             )}
 
             {(
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-bg p-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
                 <div>
                   <p className="font-semibold">{t('L’atleta può modificare gli allenamenti')}</p>
                   <p className="text-xs text-muted">

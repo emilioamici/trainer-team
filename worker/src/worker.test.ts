@@ -130,7 +130,7 @@ describe('health e CORS', () => {
 
 describe('accesso persistente', () => {
   const login = async (env: Awaited<ReturnType<typeof makeEnv>>) => {
-    const start = await call(env, `/auth/start?return=${encodeURIComponent(ORIGIN + '/trainer-team/')}&hint=coach@x.it`, { method: 'GET', origin: null })
+    const start = await call(env, `/auth/start?return=${encodeURIComponent(ORIGIN + '/marziali-trainer/')}&hint=coach@x.it`, { method: 'GET', origin: null })
     expect(start.status).toBe(302)
     const g = new URL(start.headers.get('location')!)
     expect(g.searchParams.get('access_type')).toBe('offline'); expect(g.searchParams.get('scope')).toBe(SCOPE)
@@ -138,7 +138,7 @@ describe('accesso persistente', () => {
     const cb = await call(env, `/auth/callback?code=abc&state=${g.searchParams.get('state')}`, { method: 'GET', origin: null })
     expect(cb.status).toBe(302)
     const loc = new URL(cb.headers.get('location')!)
-    expect(loc.origin + loc.pathname).toBe(ORIGIN + '/trainer-team/')
+    expect(loc.origin + loc.pathname).toBe(ORIGIN + '/marziali-trainer/')
     return /trainer_session=([\w-]+)/.exec(loc.hash)![1]
   }
   it('start → callback → refresh: all’app arriva solo un id di sessione', async () => {
@@ -185,7 +185,7 @@ describe('notifiche', () => {
     const coach = await subscribe(env, 'coach', 'c1', [FILE])
     const atleta = await subscribe(env, 'atleta', 'a1', [FILE])
     expect(await coach.res.json()).toMatchObject({ ok: true, files: 1 })
-    const res = await call(env, '/notify', { token: 'tok-atleta', body: { fileId: FILE, title: 'Luca', body: 'Completato: Test 10 km · RPE 7', tag: 's1', url: ORIGIN + '/trainer-team/' } })
+    const res = await call(env, '/notify', { token: 'tok-atleta', body: { fileId: FILE, title: 'Luca', body: 'Completato: Test 10 km · RPE 7', tag: 's1', url: ORIGIN + '/marziali-trainer/' } })
     expect(await res.json()).toMatchObject({ sent: 1, failed: 0, removed: 0 })
     expect(pushed).toHaveLength(1)
     expect(pushed[0].url).toContain('/c1')

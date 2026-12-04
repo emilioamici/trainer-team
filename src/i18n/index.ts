@@ -15,10 +15,20 @@ const read = (): LangPref => {
 }
 let pref: LangPref = read()
 
+// «Lingua scelta»: la schermata iniziale chiede la lingua una volta sola. Chi sceglie «Auto» in Impostazioni l'ha comunque scelta.
+const CHOSEN_KEY = 'trainer:lang_chosen'
+const readChosen = (): boolean => { try { return localStorage.getItem(CHOSEN_KEY) === '1' } catch { return false } }
+let chosen = readChosen()
+export const isLangChosen = () => chosen || pref !== 'auto'
+/** Lingua del dispositivo (italiano o, per tutte le altre, inglese). */
+export const deviceLang = (navLang: string = typeof navigator !== 'undefined' ? navigator.language || 'it' : 'it'): 'it' | 'en' => (navLang.toLowerCase().startsWith('it') ? 'it' : 'en')
+
 export const getLangPref = () => pref
 export const setLangPref = (v: LangPref) => {
   pref = v
+  chosen = true
   try {
+    localStorage.setItem(CHOSEN_KEY, '1')
     if (v === 'auto') localStorage.removeItem(KEY)
     else localStorage.setItem(KEY, v)
   } catch { /* storage non disponibile */ }
@@ -26,8 +36,7 @@ export const setLangPref = (v: LangPref) => {
 }
 export const lang = (): 'it' | 'en' => {
   if (pref !== 'auto') return pref
-  const nav = typeof navigator !== 'undefined' ? navigator.language || 'it' : 'it'
-  return nav.toLowerCase().startsWith('it') ? 'it' : 'en'
+  return deviceLang()
 }
 export const locale = () => (lang() === 'it' ? 'it-IT' : 'en-GB')
 export const useLangPref = () =>
