@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { setLangPref } from '../i18n'
 import { blankSession, newAthlete, newDb, upsertSession } from './db'
 import { blockLine, buildPlanPdf, feedbackSummary, groupByWeek, planPdfFileName, sanitizePdfText, sessionsForPdf } from './planPdf'
-import { attendanceTotals, buildAttendancePdf, isRecorded, registerMembers } from './attendancePdf'
 import { sampleDb } from './sample'
 import type { WorkoutBlock } from '../types'
 
@@ -89,33 +88,5 @@ describe('PDF: periodo, singolo allenamento, feedback', () => {
     const a = await buildPlanPdf(sampleDb(1)); const b = await buildPlanPdf(sampleDb(1), { withFeedback: true })
     expect(b.size).toBeGreaterThan(a.size)
     if (process.env.PDF_DIR) { writeFileSync(process.env.PDF_DIR + '/piano-feedback.pdf', Buffer.from(await b.arrayBuffer())) }
-  })
-})
-
-describe('registro presenze', () => {
-  const db = sampleDb(1)
-  it('componenti del gruppo più chi compare nelle presenze ma non è più in elenco', () => {
-    const sessions = sessionsForPdf(db)
-    const m = registerMembers(db, sessions)
-    expect(m.slice(0, db.athlete.members!.length)).toEqual(db.athlete.members)
-    const extra = { ...sessions[0], attendance: [...(sessions[0].attendance ?? []), 'Ex Componente'] }
-    expect(registerMembers(db, [extra])).toContain('Ex Componente')
-  })
-  it('totali e percentuale solo sugli allenamenti con presenze registrate', () => {
-    const base = sessionsForPdf(db)[0]
-    const s = (att?: string[]) => ({ ...base, attendance: att })
-    const tot = attendanceTotals(['A', 'B'], [s(['A']), s(['A', 'B']), s(undefined), s([])])
-    expect(isRecorded(s([]))).toBe(false)
-    expect(tot).toEqual([{ name: 'A', present: 2, recorded: 2, pct: 100 }, { name: 'B', present: 1, recorded: 2, pct: 50 }])
-    expect(attendanceTotals(['A'], [s(undefined)])[0]).toEqual({ name: 'A', present: 0, recorded: 0, pct: 0 })
-  })
-  it('crea il PDF (A4 orizzontale) anche con molti componenti e molti allenamenti', async () => {
-    const many = { ...db, athlete: { ...db.athlete, members: Array.from({ length: 40 }, (_, i) => `Componente con un nome molto molto lungo numero ${i + 1}`) } }
-    const blob = await buildAttendancePdf(many)
-    expect(Buffer.from(await blob.arrayBuffer()).subarray(0, 5).toString('latin1')).toBe('%PDF-')
-    expect(await pageCount(blob)).toBeGreaterThanOrEqual(2)
-    const normal = await buildAttendancePdf(db)
-    expect(await pageCount(normal)).toBeGreaterThanOrEqual(1)
-    if (process.env.PDF_DIR) { writeFileSync(process.env.PDF_DIR + '/presenze.pdf', Buffer.from(await normal.arrayBuffer())); writeFileSync(process.env.PDF_DIR + '/presenze-molti.pdf', Buffer.from(await blob.arrayBuffer())) }
   })
 })

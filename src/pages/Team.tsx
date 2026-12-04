@@ -12,11 +12,10 @@ import {
 import { t } from '../i18n'
 import { focusText } from '../lib/labels'
 import { ManageAthleteSheet, NewAthleteSheet } from '../components/AthleteSheets'
-import { GroupDetailSheet, MemberHistorySheet } from '../components/GroupHistorySheets'
 import { ImportExportSheet } from '../components/ImportExport'
 import { MeasurementsPanel } from '../components/MeasurementsPanel'
 import { SourcePicker, SyncBadge, useActive } from '../components/common'
-import { WorkoutDetail, WorkoutRow } from '../components/Workout'
+import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { getGroupColor, getGroupIcon } from '../lib/branding'
@@ -32,21 +31,18 @@ const FB_KEY = 'trainer:team_feedback_closed'
 const readFbClosed = (): boolean => { try { return localStorage.getItem(FB_KEY) === '1' } catch { return false } }
 const readClosed = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
 
-/** Coach: `kind` sceglie la scheda (Gruppi o Atleti). Atleta: Progressi. */
-export default function Team({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPlan: (date?: string) => void }) {
+/** Coach: elenco atleti. Atleta: Progressi. */
+export default function Team({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
   const e = useEngine()
-  return e.role === 'coach' ? <CoachView kind={kind} onOpenPlan={onOpenPlan} /> : <Progress />
+  return e.role === 'coach' ? <CoachView onOpenPlan={onOpenPlan} /> : <Progress />
 }
 
 // ================= Coach =================
-function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPlan: (date?: string) => void }) {
+function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
   const e = useEngine()
   const [newOpen, setNewOpen] = useState(false)
   const [manage, setManage] = useState<string | null>(null)
   const [ieSourceId, setIeSourceId] = useState<string | null>(null)
-  const [selectedGroupDb, setSelectedGroupDb] = useState<TrainingPlanDatabase | null>(null)
-  const [selectedMemberName, setSelectedMemberName] = useState<string | null>(null)
-  const [viewSession, setViewSession] = useState<WorkoutSession | null>(null)
   const [closed, setClosed] = useState<string[]>(readClosed)
   const [fbClosed, setFbClosed] = useState(readFbClosed)
   const toggleFb = () => setFbClosed((c) => {
@@ -62,19 +58,12 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
   const mon = weekStart(today)
   const list = e.sources().filter((s) => s.kind === 'coach-athlete' || s.kind === 'demo')
 
-  const isGroup = (db: TrainingPlanDatabase) =>
-    db.athlete.targetKind === 'group' || (db.athlete.members && db.athlete.members.length > 0)
-
-  const groups = list.filter((s) => {
+  // i vecchi «gruppi» (gestione rimossa) restano nei dati ma non compaiono più
+  const filteredList = list.filter((s) => {
     const db = e.dbOf(s.id)
-    return db ? isGroup(db) : false
+    return !!db && db.athlete.targetKind !== 'group' && !(db.athlete.members && db.athlete.members.length > 0)
   })
-  const pros = list.filter((s) => {
-    const db = e.dbOf(s.id)
-    return db ? !isGroup(db) : false
-  })
-
-  const filteredList = kind === 'groups' ? groups : pros
+  const pros = filteredList
 
   const feedbacks = filteredList
     .flatMap((s) => {
@@ -89,8 +78,8 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
   return (
     <div>
       <PageHeader
-        title={kind === 'groups' ? t('Gruppi') : t('Atleti')}
-        sub={kind === 'groups' ? (groups.length === 1 ? t('1 gruppo') : t('{n} gruppi', { n: groups.length })) : pros.length === 1 ? t('1 atleta individuale') : t('{n} atleti individuali', { n: pros.length })}
+        title={t('Atleti')}
+        sub={pros.length === 1 ? t('1 atleta individuale') : t('{n} atleti individuali', { n: pros.length })}
         action={
           <div className="flex items-center gap-2">
             <button
@@ -112,16 +101,15 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
         {filteredList.length === 0 && (
           <EmptyState
             icon={Users}
-            title={kind === 'groups' ? t('Nessun gruppo') : t('Nessun atleta individuale')}
-            text={kind === 'groups' ? t('Aggiungi un gruppo della scuola tennis.') : t('Aggiungi un atleta individuale.')}
+            title={t('Nessun atleta')}
+            text={t('Aggiungi un atleta.')}
           />
         )}
         {filteredList.map((s) => {
           const db = e.dbOf(s.id)
           if (!db) return null
-          const isGrp = isGroup(db)
-          const groupColor = getGroupColor(db.athlete.color, isGrp)
-          const GroupIconComp = getGroupIcon(db.athlete.icon, isGrp)
+          const groupColor = getGroupColor(db.athlete.color, false)
+          const GroupIconComp = getGroupIcon(db.athlete.icon, false)
           const ws = db.sessions.filter((x) => x.date >= mon && x.date <= addDays(mon, 6))
           const st = periodStats(ws)
           const last = lastCompleted(db)
@@ -142,7 +130,7 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
                     <div className="flex items-center gap-2">
                       <Badge className={`shrink-0 whitespace-nowrap font-bold ${groupColor.bg} ${groupColor.text}`}>
                         <GroupIconComp size={12} />
-                        {isGrp ? t('Gruppo ({n})', { n: db.athlete.members?.length ?? 0 }) : t('Atleta individuale')}{db.athlete.sport ? ` · ${t(SPORT_LABEL[db.athlete.sport])}` : ''}
+                        {t('Atleta')}{db.athlete.sport ? ` · ${t(SPORT_LABEL[db.athlete.sport])}` : ''}
                       </Badge>
                       {db.athlete.schedule && <span className="truncate text-xs text-muted">{db.athlete.schedule}</span>}
                     </div>
@@ -150,10 +138,7 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
                       className={`mt-0.5 line-clamp-2 text-base font-bold leading-snug ${
                         'cursor-pointer hover:text-brand transition-colors'
                       }`}
-                      onClick={() => {
-                        if (isGrp) setSelectedGroupDb(db)
-                        else { e.setActive(s.id); onOpenPlan() }
-                      }}
+                      onClick={() => { e.setActive(s.id); onOpenPlan() }}
                     >
                       {db.athlete.name}
                       {s.kind === 'demo' && <span className="ml-2 text-xs font-semibold text-muted">{t('demo')}</span>}
@@ -177,42 +162,6 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
                     <div className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="text-muted">{st.done + st.partial}/{ws.length}</span>
-                </div>
-              )}
-
-              {open && isGrp && (
-                <div className="space-y-2 rounded-2xl border border-line/60 bg-bg/50 p-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-muted">
-                      {t('Allievi del gruppo ({n})', { n: (db.athlete.members ?? []).length })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedGroupDb(db)}
-                      className="font-bold text-brand hover:underline flex items-center gap-0.5"
-                    >
-                      {t('Apri gruppo')} <ChevronRight size={13} />
-                    </button>
-                  </div>
-                  {db.athlete.members && db.athlete.members.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {db.athlete.members.map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => {
-                            setSelectedGroupDb(db)
-                            setSelectedMemberName(m)
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-brand/50 hover:bg-surface/90 hover:text-brand active:scale-95 shadow-sm"
-                          title={t('Tocca per vedere lo storico di {name}', { name: m })}
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                          {m}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -295,7 +244,6 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
       </div>
 
       <NewAthleteSheet
-        defaultKind={kind === 'groups' ? 'group' : 'individual'}
         open={newOpen}
         onClose={() => setNewOpen(false)}
         onCreated={(id) => {
@@ -312,43 +260,6 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
         open={!!ieSourceId}
         initialAthleteSourceId={ieSourceId ?? undefined}
         onClose={() => setIeSourceId(null)}
-      />
-      <GroupDetailSheet
-        open={!!selectedGroupDb && !selectedMemberName}
-        onClose={() => setSelectedGroupDb(null)}
-        db={selectedGroupDb}
-        onSelectMember={(m) => setSelectedMemberName(m)}
-        onOpenManage={() => {
-          if (!selectedGroupDb) return
-          const src = list.find((s) => e.dbOf(s.id)?.meta.dbId === selectedGroupDb.meta.dbId)
-          if (src) setManage(src.id)
-        }}
-        onOpenPlan={() => {
-          if (!selectedGroupDb) return
-          const src = list.find((s) => e.dbOf(s.id)?.meta.dbId === selectedGroupDb.meta.dbId)
-          if (src) {
-            e.setActive(src.id)
-            onOpenPlan()
-          }
-        }}
-      />
-      <MemberHistorySheet
-        open={!!selectedMemberName}
-        onClose={() => setSelectedMemberName(null)}
-        memberName={selectedMemberName}
-        db={selectedGroupDb}
-        onOpenSession={(sess) => setViewSession(sess)}
-      />
-      <WorkoutDetail
-        s={viewSession}
-        onClose={() => setViewSession(null)}
-        canEdit={false}
-        canLog={false}
-        onEdit={() => {}}
-        onFeedback={() => {}}
-        onDuplicate={() => {}}
-        onDelete={() => {}}
-        groupMembers={selectedGroupDb?.athlete.members ?? []}
       />
     </div>
   )
@@ -398,7 +309,7 @@ const sessionsLogged = (db: TrainingPlanDatabase) =>
   db.sessions.filter((s) => s.status === 'done' || s.status === 'partial')
 
 function Progress() {
-  const { e, src, db, canEdit, canLog, members } = useActive()
+  const { e, src, db, canEdit, canLog } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const [period, setPeriod] = useState<'week' | 'month'>('week')
   if (!src || !db) return <PageHeader title={t('Progressi')} />
@@ -468,7 +379,7 @@ function Progress() {
             </p>
           )}
         </section>
-        {db.athlete.targetKind !== 'group' && ((db.measurements?.length ?? 0) > 0 || canEdit) && (
+        {((db.measurements?.length ?? 0) > 0 || canEdit) && (
           <section>
             <h3 className="mb-2 px-1 font-bold">{t('Test e misurazioni')}</h3>
             <div className="card p-3">
@@ -490,7 +401,6 @@ function Progress() {
                   <p className="px-1 text-xs text-muted">{fmtDay(s.date)}</p>
                   <WorkoutRow
                     s={s}
-                    groupMembers={members}
                     onClick={() => sheets.openDetail(s)}
                   />
                 </div>

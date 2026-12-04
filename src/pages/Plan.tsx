@@ -13,7 +13,7 @@ import { addDays, addMonths, fmtDay, fmtMonth, fmtWeekRange, monthGrid, monthSta
 import { duplicateSession, upsertSession } from '../lib/db'
 
 export default function Plan({ initialDate }: { initialDate: string | null }) {
-  const { e, src, db, canEdit, canLog, members } = useActive()
+  const { e, src, db, canEdit, canLog } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const today = todayISO()
   const [view, setView] = useState<'week' | 'month'>('week')
@@ -88,7 +88,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
                     {ss.length > 0 && <Badge className={`shrink-0 !text-[11px] ${tone}`}>{badge}</Badge>}
                     {canEdit && <button className="icon-btn !min-h-7 !min-w-7 !p-1" onClick={() => sheets.openNew(d)} aria-label={t('Aggiungi allenamento')}><Plus size={15} /></button>}
                   </div>
-                  {open && ss.length > 0 && <div className="divide-y divide-line/60">{ss.map((s) => <WorkoutRow key={s.id} flat hideStatus={ss.length === 1} s={s} groupMembers={members} onClick={() => sheets.openDetail(s)} />)}</div>}
+                  {open && ss.length > 0 && <div className="divide-y divide-line/60">{ss.map((s) => <WorkoutRow key={s.id} flat hideStatus={ss.length === 1} s={s} onClick={() => sheets.openDetail(s)} />)}</div>}
                 </section>
               )
             })}

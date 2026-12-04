@@ -60,12 +60,6 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(await sh.getByRole('region', { name: 'Salto verticale (CMJ)' }).getByRole('button', { name: /Mostra i valori \(6\)/ }).count() === 1, 'e l’eliminazione è rimasta (6 valori CMJ)')
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)
 
-  // gruppo: niente test e misurazioni (sono per i singoli atleti)
-  await p.getByRole('button', { name: 'Gruppi' }).first().click(); await p.waitForSelector('[data-tour="team-card"]'); await p.waitForTimeout(500)
-  await p.locator('[data-tour="team-card"]').first().getByRole('button', { name: 'Impostazioni' }).click(); await p.waitForTimeout(600)
-  ok(await p.getByRole('dialog').last().getByRole('button', { name: /Test e misurazioni/ }).count() === 0, 'gruppo: nessuna sezione «Test e misurazioni»')
-  await p.keyboard.press('Escape'); await p.waitForTimeout(400)
-
   // atleta con piano personale: da Progressi aggiunge i propri test
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.getByRole('tab', { name: 'Atleta', exact: true }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   await p.getByRole('button', { name: 'Progressi' }).first().click(); await p.waitForTimeout(700)

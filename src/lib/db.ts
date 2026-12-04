@@ -325,14 +325,6 @@ export const setLog = (db: TrainingPlanDatabase, id: string, status: SessionStat
   }
 }
 
-export const setAttendance = (db: TrainingPlanDatabase, id: string, attendance: string[], by: string): TrainingPlanDatabase => {
-  const now = nowISO()
-  return {
-    ...db, meta: touch(db, by),
-    sessions: db.sessions.map((s) => (s.id === id ? { ...s, attendance, planUpdatedAt: now, updatedAt: now } : s)),
-  }
-}
-
 // ---------- test e misurazioni ----------
 export const newMeasurement = (input: { date: string; metric: string; value: number; label?: string; unit?: string; note?: string }): Measurement => ({
   id: uid('m-'), date: input.date, metric: input.metric, value: input.value,

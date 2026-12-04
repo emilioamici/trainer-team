@@ -6,7 +6,7 @@ export interface AppNotification {
   body: string
   at: string // ISO timestamp
   read: boolean
-  kind: 'feedback' | 'workout' | 'attendance' | 'sync' | 'info'
+  kind: 'feedback' | 'workout' | 'sync' | 'info'
   targetId?: string
 }
 

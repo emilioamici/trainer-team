@@ -3,7 +3,6 @@ import { Copy, Download, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'luci
 import { lang, t } from '../i18n'
 import { buildImportPrompt } from '../lib/aiPrompt'
 import { copyText, downloadJSON, readFileText } from '../lib/files'
-import { buildAttendancePdf } from '../lib/attendancePdf'
 import { loadLogoDataUrl } from '../lib/logo'
 import { buildPlanPdf, planPdfFileName, sessionsForPdf } from '../lib/planPdf'
 import { usePdfExport } from '../lib/usePdfExport'
@@ -220,18 +219,15 @@ export function ImportExportSheet({
     }
   }
 
-  // --- PDF da stampare: settimana o piano intero, con o senza feedback; per i gruppi anche il registro presenze ---
-  const isGroupDb = currentDb?.athlete.targetKind === 'group'
+  // --- PDF da stampare: settimana o piano intero, con o senza feedback ---
   const pdfRange = pdfScope === 'week' ? { from: exportWeek, to: addDays(exportWeek, 6) } : {}
   const pdfCount = currentDb ? sessionsForPdf(currentDb, pdfRange).length : 0
-  const runPdf = (key: 'plan' | 'attendance') => {
+  const runPdf = (key: 'plan') => {
     if (!currentDb) return
     void pdf.make(key, async () => {
       const opts = { ...pdfRange, withFeedback: pdfFb, logoDataUrl: await loadLogoDataUrl() }
       const scope = pdfScope === 'week' ? `-${exportWeek}` : ''
-      return key === 'attendance'
-        ? { blob: await buildAttendancePdf(currentDb, opts), name: planPdfFileName(currentDb, `presenze${scope}`) }
-        : { blob: await buildPlanPdf(currentDb, opts), name: planPdfFileName(currentDb, pdfScope === 'week' ? `settimana${scope}` : 'piano') }
+      return { blob: await buildPlanPdf(currentDb, opts), name: planPdfFileName(currentDb, pdfScope === 'week' ? `settimana${scope}` : 'piano') }
     })
   }
   const pdfCard = currentDb ? (
@@ -246,12 +242,6 @@ export function ImportExportSheet({
         {pdf.busy === 'plan' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
         {pdf.busy === 'plan' ? t('Preparo il PDF…') : t('Crea il PDF del piano')}
       </button>
-      {isGroupDb && (
-        <button className="btn btn-soft w-full" disabled={!!pdf.busy || pdfCount === 0} onClick={() => runPdf('attendance')}>
-          {pdf.busy === 'attendance' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
-          {pdf.busy === 'attendance' ? t('Preparo il PDF…') : t('Crea il registro presenze')}
-        </button>
-      )}
       {pdfCount === 0 && <p className="text-xs text-muted">{t('Non c’è ancora nessun allenamento da stampare.')}</p>}
       {pdf.ready && (
         <button className="btn btn-soft w-full" onClick={pdf.save}>

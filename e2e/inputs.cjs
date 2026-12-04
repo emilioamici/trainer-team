@@ -21,10 +21,6 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const sh = p.getByRole('button', { name: /Condividi|Invita|invito/i }).first()
   if (await sh.count()) { await sh.click().catch(() => {}); await p.waitForTimeout(600); await check('invito atleta') }
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
-  // Gruppi: nuovo gruppo
-  await nav('Gruppi'); await p.waitForSelector('h1:has-text("Gruppi")'); await p.waitForTimeout(400)
-  await p.getByRole('button', { name: 'Aggiungi', exact: true }).first().click(); await p.waitForTimeout(800); await check('nuovo gruppo')
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   // Piano: editor allenamento e import
   await nav('Piano'); await p.waitForSelector('[aria-label="Nuovo allenamento"]')
   await p.getByRole('button', { name: 'Nuovo allenamento' }).click(); await p.waitForTimeout(800); await check('editor allenamento')

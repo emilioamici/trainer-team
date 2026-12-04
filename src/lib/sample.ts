@@ -15,19 +15,16 @@ interface Tpl {
   discipline: Discipline
   notes?: string
   blocks: WorkoutBlock[]
-  attendance?: string[]
   log?: Partial<WorkoutFeedback>
 }
 
-const GROUP_MEMBERS = ['Matteo B.', 'Sofia V.', 'Leonardo T.', 'Edoardo F.', 'Chiara M.', 'Gabriele R.']
 
-const weekTemplateGroup = (): Tpl[] => [
+const weekTemplateStrength = (): Tpl[] => [
   {
     day: 1,
     title: 'Forza funzionale & Core tennis',
     discipline: 'strength',
     notes: 'Profondità squat e controllo nei cambi di carico.',
-    attendance: ['Matteo B.', 'Sofia V.', 'Leonardo T.', 'Edoardo F.', 'Chiara M.'],
     blocks: [
       b('warmup', 'Mobilità anche 90-90 e caviglie', { duration: "8'", equipment: 'Tappetino' }),
       b('main', 'Back Squat con bilanciere', { sets: '4', reps: '6', load: 'Bilanciere con 45 kg', rest: "2'", equipment: 'Bilanciere' }),
@@ -42,7 +39,6 @@ const weekTemplateGroup = (): Tpl[] => [
     title: 'Prevenzione, Core & Mobilità spalla',
     discipline: 'mobility_prehab',
     notes: 'Rinforzo cuffia dei rotatori e stabilizzatori del tronco.',
-    attendance: ['Matteo B.', 'Sofia V.', 'Leonardo T.', 'Edoardo F.', 'Chiara M.', 'Gabriele R.'],
     blocks: [
       b('warmup', 'Dislocazioni spalle con bastone / elastico', { sets: '2', reps: '10', rest: "30''" }),
       b('main', 'Extrarotatori spalla con elastico (Cuffia rotatori)', { sets: '3', reps: '15+15', load: 'Elastico rosso', rest: "30''" }),
@@ -56,7 +52,6 @@ const weekTemplateGroup = (): Tpl[] => [
     title: 'Agilità, Footwork & Scaletta coordinazione',
     discipline: 'agility_footwork',
     notes: 'Rapidità di piedi, focus su split-step e frenata esterna.',
-    attendance: ['Matteo B.', 'Sofia V.', 'Leonardo T.', 'Edoardo F.', 'Gabriele R.'],
     blocks: [
       b('warmup', 'Scaletta coordinazione: Icky Shuffle', { sets: '4', reps: '1 passaggio', rest: "45''", equipment: 'Scaletta' }),
       b('main', 'Spider Drill (Test del Ragno con coni)', { sets: '3', reps: '1 giro', rest: "2'", equipment: 'Coni' }),
@@ -71,7 +66,6 @@ const weekTemplateGroup = (): Tpl[] => [
     title: 'Potenza, Pliometria & Spalle',
     discipline: 'power_plyo',
     notes: 'Trasferimento cinetico anca-spalla per servizio e accelerazione colpi.',
-    attendance: ['Matteo B.', 'Sofia V.', 'Leonardo T.', 'Chiara M.', 'Gabriele R.'],
     blocks: [
       b('warmup', 'Extrarotatori spalla con elastico (Cuffia rotatori)', { sets: '3', reps: '12+12', load: 'Elastico rosso', rest: "30''", equipment: 'Elastici' }),
       b('main', 'Lanci palla medica rotazionali (Dritto/Rovescio)', { sets: '3', reps: '6+6', load: 'Palla medica 3 kg', rest: "60''", equipment: 'Palla medica' }),
@@ -86,7 +80,6 @@ const weekTemplateGroup = (): Tpl[] => [
     title: 'Test match & Tennis specifico',
     discipline: 'other',
     notes: 'Applicazione del footwork e reattività in partita.',
-    attendance: GROUP_MEMBERS,
     blocks: [
       b('main', 'Partita a set con focus su recupero tra punti', { duration: "75'" }),
     ],
@@ -187,7 +180,6 @@ const toSession = (t: Tpl, date: string, status: SessionStatus): WorkoutSession 
     feedback: status === 'planned' ? null : { loggedAt: stamp, ...(t.log ?? {}) },
     logUpdatedAt: stamp,
     updatedAt: stamp,
-    ...(t.attendance ? { attendance: t.attendance } : {}),
   }
 }
 
@@ -195,24 +187,8 @@ const toSession = (t: Tpl, date: string, status: SessionStatus): WorkoutSession 
 export const sampleDb = (variant: 1 | 2): TrainingPlanDatabase => {
   const athlete =
     variant === 1
-      ? newAthlete(
-          'Agonistica U16 - Gruppo A',
-          'Preparazione atletica FIT · Agonistica',
-          null,
-          'Coach Demo',
-          'group',
-          GROUP_MEMBERS,
-          'Lun - Mer - Ven 16:30 - 18:00'
-        )
-      : newAthlete(
-          'Marco Rossi (Atleta individuale ATP)',
-          'ATP Tour · Potenza & Prevenzione',
-          null,
-          'Coach Demo',
-          'individual',
-          [],
-          ''
-        )
+      ? newAthlete('Giulia Bianchi', 'Forza e prevenzione · Palestra', null, 'Coach Demo')
+      : newAthlete('Marco Rossi', 'Hyrox · Potenza e resistenza', null, 'Coach Demo')
   athlete.id = `demo-athlete-${variant}`
   athlete.sport = variant === 1 ? 'palestra' : 'hyrox'
   athlete.updatedAt = '2000-01-01T00:00:00.000Z'
@@ -221,7 +197,7 @@ export const sampleDb = (variant: 1 | 2): TrainingPlanDatabase => {
   const today = todayISO()
   const mon = weekStart(today)
   const sessions: WorkoutSession[] = []
-  const tpl = variant === 1 ? weekTemplateGroup() : weekTemplatePro()
+  const tpl = variant === 1 ? weekTemplateStrength() : weekTemplatePro()
   for (let w = -1; w <= 1; w++) {
     for (const t of tpl) {
       const date = addDays(mon, w * 7 + t.day - 1)

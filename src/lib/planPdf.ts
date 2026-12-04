@@ -130,8 +130,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
   doc.setLineHeightFactor(LH)
 
   const a = db.athlete
-  const isGroup = a.targetKind === 'group'
-  const accent = hexRgb(getGroupColor(a.color, isGroup).hex)
+  const accent = hexRgb(getGroupColor(a.color, false).hex)
   const sessions = sessionsForPdf(db, opts)
   const weeks = groupByWeek(sessions)
   const total = sessions.length
@@ -208,7 +207,6 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
     }
     txt(parts.join('   |   '), M, y, { fs: 9.5, bold: true })
     y += lineH(9.5) + 1
-    if (isGroup && a.members?.length) y += paras(wrap(`${t('Componenti')}: ${a.members.join(', ')}`, 8.5, CW), M, y, { fs: 8.5, color: MUTED }) + 0.5
     if (a.schedule) y += paras(wrap(`${t('Orari')}: ${a.schedule}`, 8.5, CW), M, y, { fs: 8.5, color: MUTED }) + 0.5
     y += 3
   }

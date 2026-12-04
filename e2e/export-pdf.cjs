@@ -21,7 +21,7 @@ async function open(b, dev, opts = {}) {
   return { ctx, p, errs }
 }
 const openExport = async (p, en) => {
-  await p.getByRole('button', { name: en ? 'Groups' : 'Gruppi' }).first().click(); await p.waitForSelector('[data-tour="team-card"]')
+  await p.getByRole('button', { name: en ? 'Athletes' : 'Atleti' }).first().click(); await p.waitForSelector('[data-tour="team-card"]')
   await p.getByRole('button', { name: en ? /Import \/ Export/ : 'Importa / Esporta' }).click()
   return p.getByRole('dialog').last()
 }
@@ -48,21 +48,7 @@ const download = async (p, click) => { const [dl] = await Promise.all([p.waitFor
   await sheet.getByRole('switch', { name: 'Includi feedback e RPE' }).click()
   r = await download(p, () => make.click()); x = inspect(r.path)
   ok(/FEEDBACK/.test(x.text) && /RPE \d+\/10/.test(x.text) && /Svolti \d+ su \d+/.test(x.text) && /RPE medio/.test(x.text), 'con feedback: riquadri «Feedback», RPE e riepilogo «Svolti x su y · RPE medio»')
-  // ---- registro presenze (solo gruppi) ----
-  const att = sheet.getByRole('button', { name: 'Crea il registro presenze' })
-  ok(await att.count() === 1, 'gruppo: c’è «Crea il registro presenze»')
-  r = await download(p, () => att.click()); x = inspect(r.path)
-  ok(/-presenze\.pdf$/.test(r.dl.suggestedFilename()) && x.head === '%PDF-' && x.size[0] > x.size[1], `registro presenze: PDF orizzontale (${x.size.join('×')} pt)`)
-  ok(/REGISTRO PRESENZE/.test(x.text) && /Matteo B\./.test(x.text) && /Presenza media/.test(x.text) && /15\/15/.test(x.text), 'registro presenze: componenti, totali e presenza media')
   ok(errs.length === 0, 'computer: nessun errore in console ' + errs.join(' | '))
-  await ctx.close()
-
-  // ---- atleta individuale: niente registro presenze ----
-  ;({ ctx, p, errs } = await open(b, { viewport: { width: 1280, height: 900 } }))
-  await p.getByRole('button', { name: 'Atleti' }).first().click(); await p.waitForSelector('[data-tour="team-card"]'); await p.waitForTimeout(800)
-  await p.getByRole('button', { name: 'Importa / Esporta' }).click(); sheet = p.getByRole('dialog').last()
-  await p.waitForTimeout(600) // il pannello passa un istante dal piano precedente all'atleta scelto
-  ok(await sheet.getByRole('button', { name: 'Crea il registro presenze' }).count() === 0, 'atleta individuale: nessun registro presenze (è solo per i gruppi)')
   await ctx.close()
 
   // ---- singolo allenamento + condivisione ----

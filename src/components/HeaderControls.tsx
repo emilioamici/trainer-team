@@ -10,7 +10,6 @@ import {
   Loader2,
   RefreshCw,
   TriangleAlert,
-  Users,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { timeAgo } from '../lib/dates'
@@ -150,12 +149,6 @@ function NotifIcon({ kind }: { kind: AppNotification['kind'] }) {
           <CheckCheck size={18} />
         </span>
       )
-    case 'attendance':
-      return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-warn/15 text-warn">
-          <Users size={18} />
-        </span>
-      )
     case 'workout':
       return (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
@@ -190,7 +183,7 @@ export function NotificationCenter({
           <p className="font-semibold text-ink">{t('Nessuna notifica')}</p>
           <p className="mx-auto mt-1 max-w-xs text-xs">
             {t(
-              'Qui riceverai gli aggiornamenti su feedback degli atleti, presenze dei gruppi e sincronizzazione.'
+              'Qui riceverai gli aggiornamenti su feedback degli atleti e sincronizzazione.'
             )}
           </p>
         </div>

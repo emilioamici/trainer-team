@@ -1,4 +1,4 @@
-// E2E (demo, nessun account): il coach sceglie la mascotte di un gruppo (nella demo l'atleta vede il piano del gruppo «Agonistica U16»)
+// E2E (demo, nessun account): il coach sceglie la mascotte di un atleta (nella demo l'atleta vede il piano di «Giulia Bianchi»)
 // e l'atleta la vede nell'app. Per gli atleti individuali la scheda e il salvataggio sono gli stessi.
 // Uso: npm run build && npx vite preview --port 4173 &  poi  node e2e/mascot-pick.cjs [cartella-screenshot]
 const { chromium } = require('playwright')
@@ -13,9 +13,9 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const avatarSrc = () => p.locator('[data-tour="settings"] img').getAttribute('src')
   await p.goto(BASE); await p.waitForSelector('text=Oggi')
   ok(/mascot-coach-bust/.test(await avatarSrc()), 'coach: l’avatar in alto è la mascotte del coach')
-  await p.getByRole('tab', { name: 'Gruppi' }).or(p.getByRole('button', { name: 'Gruppi' })).first().click()
+  await p.getByRole('tab', { name: 'Atleti' }).or(p.getByRole('button', { name: 'Atleti' })).first().click()
   await p.waitForSelector('[data-tour="team-card"]')
-  const card = p.locator('[data-tour="team-card"]', { hasText: 'Agonistica U16' }).first()
+  const card = p.locator('[data-tour="team-card"]', { hasText: 'Giulia Bianchi' }).first()
   await card.getByRole('button', { name: 'Impostazioni' }).click()
   const sheet = p.getByRole('dialog').last()
   await sheet.getByText('Sport e mascotte', { exact: true }).first().click()

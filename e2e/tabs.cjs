@@ -1,4 +1,4 @@
-// E2E: schede del coach (Gruppi e Atleti al posto di Team) e Progressi dell'atleta — modalità demo, nessun account.
+// E2E: schede del coach (Atleti al posto di Team) e Progressi dell'atleta — modalità demo, nessun account.
 // Uso: npm run build && npx vite preview --port 4173 &  poi  node e2e/tabs.cjs [cartella-screenshot]
 const { chromium } = require('playwright')
 const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.exitCode = 1 }
@@ -14,19 +14,13 @@ const mk = async (b, role, w = 390, h = 844) => {
   // ---- coach ----
   const C = await mk(b, 'coach'); const p = C.p
   const nav = () => p.getByRole('navigation').getByRole('button')
-  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Gruppi|Atleti', 'coach: la barra ha Oggi · Piano · Gruppi · Atleti (niente più Team)')
-  await p.getByRole('navigation').getByRole('button', { name: 'Gruppi', exact: true }).click(); await p.waitForSelector('h1:has-text("Gruppi")')
-  const gTitles = await p.locator('article h2').allInnerTexts()
-  ok(gTitles.length >= 1 && gTitles.every((x) => /Agonistica|Gruppo|U16|SAT|Under/i.test(x)), `scheda Gruppi: solo gruppi (${gTitles.join(' / ')})`)
-  ok(await p.getByRole('tab', { name: /Tutti|Atleta individuale \(/ }).count() === 0, 'niente più filtro Tutti/Gruppi/Atleti dentro la pagina')
-  await p.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
-  ok(await p.getByRole('dialog', { name: /Nuovo gruppo scuola tennis/ }).count() === 1, 'da Gruppi «Aggiungi» propone un nuovo gruppo')
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Atleti', 'coach: la barra ha Oggi · Piano · Atleti (niente Gruppi né Team)')
   await p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).click(); await p.waitForSelector('h1:has-text("Atleti")')
   const aTitles = await p.locator('article h2').allInnerTexts()
-  ok(aTitles.length >= 1 && aTitles.every((x) => !/Agonistica U16|Gruppo A/i.test(x)), `scheda Atleti: solo atleti individuali (${aTitles.join(' / ')})`)
+  ok(aTitles.length >= 1, `scheda Atleti: ci sono atleti (${aTitles.join(' / ')})`)
+  ok(await p.getByRole('tab', { name: /Tutti|Atleta individuale \(/ }).count() === 0, 'niente filtri dentro la pagina')
   await p.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
-  ok(await p.getByRole('dialog', { name: /Nuovo atleta individuale/ }).count() === 1, 'da Atleti «Aggiungi» propone un nuovo atleta individuale')
+  ok(await p.getByRole('dialog', { name: /Nuovo atleta/ }).count() === 1, 'da Atleti «Aggiungi» propone un nuovo atleta')
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   // toccando un atleta (la scheda intera) si apre il suo piano; l'ingranaggio apre invece le impostazioni
   const card = p.locator('article[data-tour="team-card"]').first()
@@ -50,6 +44,6 @@ const mk = async (b, role, w = 390, h = 844) => {
   ok((await a.getByRole('navigation').getByRole('button').allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Progressi', 'atleta: la barra resta Oggi · Piano · Progressi')
   // desktop: barra laterale con 4 voci
   const D = await mk(b, 'coach', 1280, 800)
-  ok(await D.p.getByRole('navigation').getByRole('button', { name: 'Gruppi', exact: true }).isVisible() && await D.p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).isVisible(), 'desktop: Gruppi e Atleti nella barra laterale')
+  ok(await D.p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).isVisible() && await D.p.getByRole('navigation').getByRole('button', { name: 'Gruppi', exact: true }).count() === 0, 'desktop: Atleti nella barra laterale, nessun Gruppi')
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })
