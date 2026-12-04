@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.48',
+    date: '2026-12-04',
+    title: { it: 'Aggiornamenti tecnici', en: 'Technical updates' },
+    items: [
+      { it: 'Aggiornate le librerie di base dell’app (React 19, Vite 8, TypeScript 7): nessun cambiamento visibile.', en: 'Updated the app’s core libraries (React 19, Vite 8, TypeScript 7): no visible changes.' },
+    ],
+  },
+  {
     version: '1.0.47',
     date: '2026-12-04',
     title: { it: 'Più semplice: solo atleti', en: 'Simpler: athletes only' },
