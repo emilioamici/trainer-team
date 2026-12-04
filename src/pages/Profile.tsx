@@ -223,7 +223,7 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
             <Field label="Google Client ID"><input className="input" value={cid} onChange={(ev) => setCid(ev.target.value)} onBlur={() => config.save('clientId', cid)} placeholder="1234-abc.apps.googleusercontent.com" autoCapitalize="none" /></Field>
             <details className="text-sm"><summary className="cursor-pointer py-1 font-semibold text-brand">{t('Opzioni avanzate (Picker, server)')}</summary>
               <div className="mt-2 space-y-2">
-                <Field label={t('Indirizzo del Worker')}><input className="input" value={wurl} onChange={(ev) => setWurl(ev.target.value)} onBlur={() => { saveWorkerCfg('pushUrl', wurl); location.reload() }} placeholder="https://fm-coach.xxx.workers.dev" autoCapitalize="none" /></Field>
+                <Field label={t('Indirizzo del Worker')}><input className="input" value={wurl} onChange={(ev) => setWurl(ev.target.value)} onBlur={() => { saveWorkerCfg('pushUrl', wurl); location.reload() }} placeholder="https://trainer-team.tuo-account.workers.dev" autoCapitalize="none" /></Field>
                 <Field label={t('Chiave VAPID pubblica')}><input className="input" value={vapid} onChange={(ev) => setVapid(ev.target.value)} onBlur={() => saveWorkerCfg('vapidKey', vapid)} autoCapitalize="none" /></Field>
                 <Field label="API key"><input className="input" value={api} onChange={(ev) => setApi(ev.target.value)} onBlur={() => config.save('apiKey', api)} autoCapitalize="none" /></Field>
                 <Field label="App ID (project number)"><input className="input" value={app} onChange={(ev) => setApp(ev.target.value)} onBlur={() => config.save('appId', app)} inputMode="numeric" /></Field>
@@ -314,9 +314,9 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         <div className="flex items-center gap-3">
           <img src={`${import.meta.env.BASE_URL}brand/logo-mark.png`} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-2xl" />
           <div className="min-w-0">
-            <p className="text-lg font-extrabold leading-tight">FM Coach</p>
+            <p className="text-lg font-extrabold leading-tight">Trainer Team</p>
             <p className="text-xs font-semibold text-brand">{t('Versione {v}', { v: APP_VERSION })}</p>
-            <p className="text-xs text-muted">{t('L’app ufficiale del Coach Francesco Marziali')}</p>
+            <p className="text-xs text-muted">{t('L’app per coach e atleti')}</p>
           </div>
         </div>
         {onOpenNews && (

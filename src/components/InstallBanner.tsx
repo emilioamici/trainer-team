@@ -16,7 +16,7 @@ export function InstallBanner({ calm, onHowTo }: { calm: boolean; onHowTo: () =>
     <div className="card mb-3 flex items-center gap-3 p-3" role="note">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand"><Smartphone size={18} /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold leading-tight">{t('Aggiungi FM Coach alla schermata Home')}</p>
+        <p className="text-sm font-bold leading-tight">{t('Aggiungi Trainer Team alla schermata Home')}</p>
         <p className="text-xs text-muted">{t('Si apre con un tocco, a schermo intero.')}</p>
       </div>
       <button type="button" className="btn btn-soft !px-3 !py-1.5 !text-xs font-bold" onClick={() => { if (st.canPrompt) void promptInstall(); else onHowTo() }}>

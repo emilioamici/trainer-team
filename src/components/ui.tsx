@@ -37,12 +37,9 @@ export function Logo({ className = '' }: { className?: string }) {
     return <img src={`${import.meta.env.BASE_URL}${custom.logo}`} alt={custom.it} className={`h-12 w-12 shrink-0 object-contain ${className}`} />
   }
   return (
-    <div className={`flex min-w-0 items-center gap-2 ${className}`} role="img" aria-label="FM Coach">
+    <div className={`flex min-w-0 items-center gap-2 ${className}`} role="img" aria-label="Trainer Team">
       <Mascot who="coach" kind="bust" fade className="h-10 w-auto shrink-0" />
-      <span className="min-w-0 leading-tight">
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">Coach</span>
-        <span className="block truncate text-[13px] font-extrabold tracking-tight text-ink">Francesco Marziali</span>
-      </span>
+      <span className="block truncate text-base font-extrabold tracking-tight text-ink">Trainer Team</span>
     </div>
   )
 }

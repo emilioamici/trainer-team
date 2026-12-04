@@ -199,7 +199,7 @@ export const sampleDb = (variant: 1 | 2): TrainingPlanDatabase => {
           'Agonistica U16 - Gruppo A',
           'Preparazione atletica FIT · Agonistica',
           null,
-          'Coach FIT',
+          'Coach Demo',
           'group',
           GROUP_MEMBERS,
           'Lun - Mer - Ven 16:30 - 18:00'
@@ -208,7 +208,7 @@ export const sampleDb = (variant: 1 | 2): TrainingPlanDatabase => {
           'Marco Rossi (Atleta individuale ATP)',
           'ATP Tour · Potenza & Prevenzione',
           null,
-          'Coach FIT',
+          'Coach Demo',
           'individual',
           [],
           ''

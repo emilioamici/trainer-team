@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarOff, Check, ChevronDown, Plus, Timer } from 'lucide-react'
+import { CalendarOff, Check, ChevronDown, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { AttendanceBox, BlockList, FeedbackSummary } from '../components/Workout'
@@ -25,6 +25,8 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
   const today = todayISO()
   if (!src || !db) return <PageHeader title={t('Oggi')} />
 
+  // l'atleta vede il nome del coach che gli ha assegnato il piano
+  const coachName = role !== 'coach' && src.kind !== 'personal' ? db.athlete.coachName?.trim() || null : null
   const list = db.sessions.filter((s) => s.date === today)
   const upcoming = db.sessions.filter((s) => s.date > today && s.status === 'planned').sort((a, b) => a.date.localeCompare(b.date))[0]
   const week = weekDays(weekStart(today))
@@ -79,6 +81,13 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
       <PageHeader title={t('Oggi')} sub={isCoachView ? `${db.athlete.name} · ${fmtLong(today)}` : fmtLong(today)}
         action={<button className="btn btn-soft !py-2 !text-xs" onClick={() => sheets.openQuickTimer()}><Timer size={15} />{t('Timer rapido')}</button>} />
       <SourcePicker />
+      {coachName && (
+        <p className="mb-2 flex items-center gap-1.5 text-sm" data-testid="my-coach">
+          <UserCheck size={15} className="shrink-0 text-brand" />
+          <span className="text-muted">{t('Il tuo coach')}:</span>
+          <span className="min-w-0 truncate font-bold">{coachName}</span>
+        </p>
+      )}
 
       <div className="space-y-2">
         {list.length ? list.map((s) => <Card key={s.id} s={s} />) : (

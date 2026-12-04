@@ -13,7 +13,7 @@ const ctxFor = async (b, dev, { visits, standalone } = {}) => {
   await p.goto(BASE); await p.waitForSelector('text=Oggi'); await p.waitForTimeout(500)
   return { ctx, p, errs }
 }
-const banner = (p) => p.getByRole('note').filter({ hasText: 'Aggiungi FM Coach alla schermata Home' })
+const banner = (p) => p.getByRole('note').filter({ hasText: 'Aggiungi Trainer Team alla schermata Home' })
 ;(async () => {
   const b = await chromium.launch()
 

@@ -55,7 +55,7 @@ export async function buildAttendancePdf(db: TrainingPlanDatabase, opts: PlanPdf
     return out === sanitizePdfText(s) ? out : `${out.trimEnd()}...`
   }
 
-  doc.setProperties({ title: `${t('Registro presenze')} - ${sanitizePdfText(a.name)}`, author: 'FM Coach', creator: 'FM Coach' })
+  doc.setProperties({ title: `${t('Registro presenze')} - ${sanitizePdfText(a.name)}`, author: 'Trainer Team', creator: 'Trainer Team' })
 
   const header = (): number => {
     let x = M
@@ -64,8 +64,7 @@ export async function buildAttendancePdf(db: TrainingPlanDatabase, opts: PlanPdf
     txt(a.name, x, M + 3, { fs: 18, bold: true })
     const sub = [focusText(a.focus), a.schedule].filter(Boolean).join('  ·  ')
     if (sub) txt(sub, x, M + 11, { fs: 9, color: MUTED })
-    txt('FM Coach', W - M, M - 1.5, { fs: 10, bold: true, align: 'right' })
-    txt('fm-coach.it', W - M, M + 3.2, { fs: 8, color: MUTED, align: 'right' })
+    txt('Trainer Team', W - M, M - 1.5, { fs: 10, bold: true, align: 'right' })
     txt(t('Generato il {d}', { d: longDate(now) }), W - M, M + 7.2, { fs: 8, color: MUTED, align: 'right' })
     doc.setFillColor(...accent); doc.rect(M, M + 15.5, W - M * 2, 0.9, 'F')
     return M + 20
@@ -130,7 +129,7 @@ export async function buildAttendancePdf(db: TrainingPlanDatabase, opts: PlanPdf
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(M, H - 11, W - M, H - 11)
-    txt('FM Coach  ·  fm-coach.it', M, H - 9, { fs: 8, color: MUTED })
+    txt('Trainer Team', M, H - 9, { fs: 8, color: MUTED })
     txt(a.name, W / 2, H - 9, { fs: 8, color: MUTED, align: 'center' })
     txt(t('Pagina {n} di {total}', { n: p, total: pages }), W - M, H - 9, { fs: 8, color: MUTED, align: 'right' })
   }

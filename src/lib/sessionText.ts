@@ -28,7 +28,7 @@ export const sessionText = (s: WorkoutSession, planName?: string): string => {
     }
   }
   if (s.coachNotes.trim()) out.push('', `_${t('Note del coach')}:_ ${esc(s.coachNotes).replace(/\s*\n\s*/g, ' ')}`)
-  out.push('', '— FM Coach · fm-coach.it')
+  out.push('', '— Trainer Team')
   return out.join('\n')
 }
 

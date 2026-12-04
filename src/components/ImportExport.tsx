@@ -120,7 +120,7 @@ export function ImportExportSheet({
     const athletesData = coachAthleteSources
       .map((s) => ({ source: s, db: e.dbOf(s.id)! }))
       .filter((x) => !!x.db)
-    downloadJSON('fm-coach-tutti-gli-atleti.json', exportAllAthletes(athletesData))
+    downloadJSON('trainer-team-tutti-gli-atleti.json', exportAllAthletes(athletesData))
   }
 
   const doImport = () => {

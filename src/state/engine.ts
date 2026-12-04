@@ -194,7 +194,7 @@ export class Engine {
       this.storedActive = 'personal'; LS.set('active', 'personal')
       this.notify(t('Solo l’account del coach può usare il ruolo Coach: entri come atleta.'), 'err')
       this.emit(); void this.syncAll()
-    } else this.emit()
+    } else { this.emit(); this.syncCoachName() }
   }
   setDemo(on: boolean) {
     this.demoEnabled = on; LS.set('demo', on ? '1' : '0')
@@ -202,10 +202,23 @@ export class Engine {
     else void Promise.all(this.demos().map((s) => this.ensureLoaded(s)).concat()).then(() => this.emit())
     this.emit()
   }
+  /** Nome con cui gli atleti vedono il proprio coach: quello scelto nel profilo, altrimenti il nome dell'account Google. */
+  coachLabel = (): string | null => this.profileName.trim() || this.account?.name?.trim() || null
+  /** Tiene aggiornato il nome del coach nei piani degli atleti (solo piani già allineati con Drive, per non sovrascriverli). */
+  private syncCoachName() {
+    if (this.role !== 'coach') return
+    const label = this.coachLabel()
+    if (!label) return
+    for (const s of this.athletes()) {
+      const r = this.rt.get(s.id)
+      if (r?.db && r.reconciled && r.db.athlete.coachName !== label) this.mutate(s.id, (db) => updateAthlete(db, { coachName: label }, this.by()))
+    }
+  }
   setProfileName(name: string) {
     this.profileName = name; LS.set('profileName', name)
     this.mutate('personal', (db) => updateAthlete(db, { name: name || t('Io') }, this.by()))
     if (this.registry.coachName !== name) { this.registry = { ...this.registry, coachName: name, updatedAt: nowISO() }; this.touchRegistry() }
+    this.syncCoachName()
   }
 
   // ---------- caricamento / persistenza locale ----------
@@ -226,7 +239,7 @@ export class Engine {
     else if (s.kind === 'coach-athlete') {
       const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === s.id)
       if (e) {
-        const a = newAthlete(e.name, e.focus, e.email, this.profileName || null, e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots, e.mascot)
+        const a = newAthlete(e.name, e.focus, e.email, this.coachLabel(), e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots, e.mascot)
         a.id = e.athleteId
         r.db = placeholderDb(a, this.by()) // il contenuto vero è su Drive: non deve mai sovrascriverlo
       }
@@ -397,6 +410,7 @@ export class Engine {
     if (!this.started) return
     await this.syncRegistry()
     await Promise.all(this.allSources().filter((s) => s.kind !== 'demo').map((s) => this.syncSource(s.id)))
+    this.syncCoachName()
     void this.syncPush()
     void this.registerHouses()
     void this.checkInvites()
@@ -530,7 +544,7 @@ export class Engine {
       input.name.trim(),
       input.focus.trim(),
       input.email.trim().toLowerCase() || null,
-      this.profileName || null,
+      this.coachLabel(),
       kind,
       input.members ?? [],
       input.schedule?.trim() ?? '',
@@ -590,7 +604,7 @@ export class Engine {
     if (entry.shareClosed) this.registry = upsertEntry(this.registry, { ...entry, shareClosed: false }) // un nuovo invito riattiva la condivisione
     let emailed = false
     if (entry.email) {
-      const msg = t('Il tuo coach ti ha condiviso il piano di allenamento. Apri FM Coach, scegli "Collegati a un Coach" e incolla questo link: {link} — oppure il codice: {code}', { link, code: entry.fileId })
+      const msg = t('Il tuo coach ti ha condiviso il piano di allenamento. Apri Trainer Team, scegli "Collegati a un Coach" e incolla questo link: {link} — oppure il codice: {code}', { link, code: entry.fileId })
       await drive.shareFile(entry.fileId, entry.email, msg)
       emailed = true
     }

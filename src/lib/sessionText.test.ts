@@ -25,7 +25,7 @@ describe('testo dell’allenamento per WhatsApp', () => {
     expect(txt).toContain("• Back Squat — 4 × 6 · 45 kg · Rec 2'")
     expect(txt).toContain('   _Con calma_')
     expect(txt).toContain('_Note del coach:_ Profondità e controllo')
-    expect(lines.at(-1)).toBe('— FM Coach · fm-coach.it')
+    expect(lines.at(-1)).toBe('— Trainer Team')
   })
   it('i superset hanno le etichette A1, B1', () => {
     const txt = sessionText(session([b({ title: 'Squat', supersetId: 'ss' }), b({ title: 'Trazioni', supersetId: 'ss' })]))

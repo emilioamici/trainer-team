@@ -44,13 +44,13 @@ export const installStep = (platform: Platform = detectPlatform()): TourStep => 
       t('Apri questa pagina in Safari (da altri browser la voce potrebbe non comparire).'),
       t('Tocca Condividi, il quadrato con la freccia verso l’alto.'),
       t('Scorri e scegli «Aggiungi alla schermata Home».'),
-      t('Tocca «Aggiungi»: l’icona di FM Coach compare nella Home.'),
+      t('Tocca «Aggiungi»: l’icona di Trainer Team compare nella Home.'),
     ] },
     { id: 'android', label: t('Android'), steps: [
       t('Apri questa pagina in Chrome.'),
       t('Tocca il menu ⋮ in alto a destra.'),
       t('Scegli «Installa app» (su alcuni telefoni «Aggiungi a schermata Home»).'),
-      t('Conferma con «Installa»: l’icona di FM Coach compare nella Home.'),
+      t('Conferma con «Installa»: l’icona di Trainer Team compare nella Home.'),
     ] },
   ],
 })
@@ -83,7 +83,7 @@ export const stepsFor = (role: UserRole, opts: { standalone?: boolean; platform?
   }
   if (role === 'coach') {
     return [
-      { id: 'welcome', mascot: true, title: t('Benvenuto Coach su FM Coach'), body: t('FM Coach è l’app progettata appositamente per Francesco Marziali: gestisci i gruppi della scuola tennis, gli atleti agonisti individuali e le tabelle di lavoro con facilità.') },
+      { id: 'welcome', mascot: true, title: t('Benvenuto Coach su Trainer Team'), body: t('Trainer Team è l’app per coach e allenatori: gestisci i gruppi, gli atleti individuali e le tabelle di lavoro con facilità.') },
       common.nav,
       { id: 'team-add', target: 'team-add', tab: 'groups', title: t('Aggiungi gruppi e atleti'), body: t('Nelle schede Gruppi e Atleti: da qui crei un gruppo della scuola tennis o un atleta individuale. Ognuno ha un file dedicato sul tuo Drive, così i dati restano separati.') },
       { id: 'team-card', target: 'team-card', tab: 'groups', title: t('La scheda di un gruppo o atleta'), body: t('Vedi i progressi della settimana e lo stato della sincronizzazione. «Vedi piano» apre il suo calendario; l’icona a destra apre impostazioni e invito (codice o link da dare all’atleta).') },
@@ -99,7 +99,7 @@ export const stepsFor = (role: UserRole, opts: { standalone?: boolean; platform?
     ]
   }
   return [
-    { id: 'welcome', mascot: true, title: t('Benvenuto in FM Coach'), body: t('Con FM Coach rimani sempre allineato con il tuo preparatore atletico per dare il massimo nei tornei e in campo.') },
+    { id: 'welcome', mascot: true, title: t('Benvenuto in Trainer Team'), body: t('Con Trainer Team rimani sempre allineato con il tuo preparatore atletico per dare il massimo nei tornei e in campo.') },
     common.nav,
     { id: 'today', target: 'today-card', tab: 'today', title: t('L’allenamento di oggi'), body: t('Qui trovi i blocchi dell’allenamento, le note del coach e le indicazioni su carichi e recuperi.') },
     { id: 'feedback', target: 'today-feedback', tab: 'today', title: t('Completa e lascia il feedback'), body: t('Segna l’allenamento come completato, parziale o saltato, indica lo sforzo (RPE) e le sensazioni e scrivi un commento: il coach lo vede alla prossima sincronizzazione.') },

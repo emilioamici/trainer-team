@@ -117,7 +117,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { it: 'Nel Piano ogni giorno si può chiudere o aprire con la freccia. I giorni passati partono chiusi.', en: 'In the Plan every day can be closed or opened with the arrow. Past days start closed.' },
       { it: 'Accanto a ogni giorno un’etichetta dice a che punto sei: verde «Completato» (o «2/3 completati»), gialla «Da fare», rossa se il giorno è passato e manca qualcosa.', en: 'Next to each day a badge tells you where you stand: green “Completed” (or “2/3 completed”), yellow “To do”, red if the day has passed and something is missing.' },
       { it: 'La barra in basso su telefono ora è solo icone: la sezione attiva si allarga in una pillola colorata.', en: 'On phones the bottom bar is now icons only: the active section widens into a coloured pill.' },
-      { it: 'In alto ora c’è la mascotte del coach con «Coach Francesco Marziali». L’atleta vede l’iniziale del proprio nome al posto della mascotte, e quella del coach è un po’ più piccola.', en: 'The top bar now shows the coach mascot with “Coach Francesco Marziali”. Athletes see the initial of their name instead of the mascot, and the coach’s avatar is a little smaller.' },
+      { it: 'In alto ora c’è la mascotte del coach con il nome del coach. L’atleta vede l’iniziale del proprio nome al posto della mascotte, e quella del coach è un po’ più piccola.', en: 'The top bar now shows the coach mascot with “Coach”. Athletes see the initial of their name instead of the mascot, and the coach’s avatar is a little smaller.' },
     ],
   },
   {
@@ -206,16 +206,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'La prima cosa che vedi, prima ancora dell’accesso, è la scelta della lingua: italiano o inglese.', en: 'The very first thing you see, even before signing in, is the choice of language: Italian or English.' },
       { it: 'Puoi cambiarla quando vuoi da Impostazioni → Aspetto.', en: 'You can change it any time from Settings → Appearance.' },
-      { it: 'La descrizione dell’app ora è «L’app ufficiale del Coach Francesco Marziali».', en: 'The app description is now “The official app of Coach Francesco Marziali”.' },
-    ],
-  },
-  {
-    version: '1.0.7',
-    date: '2026-12-02',
-    title: { it: 'FM Coach ha il suo indirizzo', en: 'FM Coach has its own address' },
-    items: [
-      { it: 'Ora l’app si apre da fm-coach.it.', en: 'The app now opens at fm-coach.it.' },
-      { it: 'Se l’avevi aggiunta alla schermata Home dal vecchio indirizzo, rimuovila e aggiungila di nuovo da fm-coach.it.', en: 'If you had added it to your Home Screen from the old address, remove it and add it again from fm-coach.it.' },
+      { it: 'La descrizione dell’app ora è «L’app ufficiale del Coach».', en: 'The app description is now “The official app of Coach”.' },
     ],
   },
   {
@@ -226,7 +217,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { it: 'Le mascotte degli atleti sono due tennisti con la fascia e la racchetta: un tennista e una tennista.', en: 'The athletes’ mascots are now two tennis players with a headband and a racket: a man and a woman.' },
       { it: 'Il coach può scegliere la mascotte di ogni atleta e di ogni gruppo: dall’icona delle impostazioni sulla scheda, alla voce Mascotte.', en: 'The coach can choose the mascot of each athlete and group: use the settings icon on the card, under Mascot.' },
       { it: 'La Modalità Nostalgia ha una mascotte nuova, con un’aria di superiorità.', en: 'Nostalgia Mode has a new mascot, with an air of superiority.' },
-      { it: 'Il messaggio di benvenuto del tour guidato ora è dedicato a Francesco Marziali.', en: 'The welcome message of the guided tour is now dedicated to Francesco Marziali.' },
+      { it: 'Il messaggio di benvenuto del tour guidato ora è dedicato al coach.', en: 'The welcome message of the guided tour is now dedicated to the coach.' },
     ],
   },
   {
@@ -234,7 +225,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { it: 'Una nuova icona', en: 'A new icon' },
     items: [
-      { it: 'L’icona di FM Coach ora è il mezzobusto del coach con il cappellino, su sfondo grigio scuro, con la scritta FM Coach.', en: 'The FM Coach icon is now the coach’s bust with the cap on a dark grey background, with the FM Coach name underneath.' },
+      { it: 'L’icona di Trainer Team ora è il mezzobusto del coach con il cappellino, su sfondo grigio scuro, con la scritta Trainer Team.', en: 'The Trainer Team icon is now the coach’s bust with the cap on a dark grey background, with the Trainer Team name underneath.' },
       { it: 'Per vederla sulla schermata Home, aggiungi di nuovo l’app: le icone già installate si aggiornano da sole solo in parte.', en: 'To see it on your Home Screen, add the app again: icons that are already installed only partly update on their own.' },
     ],
   },
@@ -243,7 +234,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { it: 'Una guida sola, e la Home a portata di mano', en: 'One guide, and the Home Screen at hand' },
     items: [
-      { it: 'Il tour guidato ora spiega come aggiungere FM Coach alla schermata Home, con istruzioni separate per iPhone/iPad e Android.', en: 'The guided tour now explains how to add FM Coach to your Home Screen, with separate instructions for iPhone/iPad and Android.' },
+      { it: 'Il tour guidato ora spiega come aggiungere Trainer Team alla schermata Home, con istruzioni separate per iPhone/iPad e Android.', en: 'The guided tour now explains how to add Trainer Team to your Home Screen, with separate instructions for iPhone/iPad and Android.' },
       { it: 'Così si apre a schermo intero, anche senza connessione, e su iPhone puoi ricevere le notifiche.', en: 'This way it opens full screen, even offline, and on iPhone you can receive notifications.' },
       { it: 'Il tutorial iniziale non c’è più: la guida di benvenuto è il tour guidato, che parte da solo alla prima apertura e si rivede da Impostazioni.', en: 'The initial tutorial is gone: the welcome guide is now the guided tour, which starts on its own the first time you open the app and can be replayed from Settings.' },
     ],
@@ -263,15 +254,15 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'Da ora, a ogni aggiornamento, qui trovi cosa è cambiato.', en: 'From now on, every update will tell you here what changed.' },
       { it: 'La versione dell’app si vede in fondo alle Impostazioni.', en: 'The app version is shown at the bottom of Settings.' },
-      { it: 'Il logo ora dice FM Coach in ogni schermata.', en: 'The logo now reads FM Coach on every screen.' },
+      { it: 'Il logo ora dice Trainer Team in ogni schermata.', en: 'The logo now reads Trainer Team on every screen.' },
     ],
   },
   {
     version: '1.0.1',
     date: '2026-12-01',
-    title: { it: 'Nasce FM Coach', en: 'Meet FM Coach' },
+    title: { it: 'Nasce Trainer Team', en: 'Meet Trainer Team' },
     items: [
-      { it: 'Nuovo nome e nuova identità: l’app si chiama FM Coach.', en: 'New name and identity: the app is now called FM Coach.' },
+      { it: 'Nuovo nome e nuova identità: l’app si chiama Trainer Team.', en: 'New name and identity: the app is now called Trainer Team.' },
     ],
   },
 ]

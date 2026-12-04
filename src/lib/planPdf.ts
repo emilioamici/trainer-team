@@ -140,7 +140,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
   const longDate = (d: Date) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
   const day = (iso: string, o: Intl.DateTimeFormatOptions) => fmtDay(iso, o)
 
-  doc.setProperties({ title: `${t('Piano di allenamento')} - ${sanitizePdfText(a.name)}`, author: 'FM Coach', creator: 'FM Coach', subject: sanitizePdfText(a.focus) })
+  doc.setProperties({ title: `${t('Piano di allenamento')} - ${sanitizePdfText(a.name)}`, author: 'Trainer Team', creator: 'Trainer Team', subject: sanitizePdfText(a.focus) })
 
   // --- primitive ---
   const txt = (s: string, x: number, yy: number, o: { fs: number; bold?: boolean; italic?: boolean; color?: RGB; align?: 'left' | 'center' | 'right' }) => {
@@ -191,8 +191,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
     const sub = [focusText(a.focus), a.coachName].filter(Boolean).join('  ·  ')
     if (sub) y += paras(wrap(sub, 10, CW - (x - M) - 48), x, y + 0.5, { fs: 10, color: MUTED }) + 0.5
     // colonna destra: marchio e data
-    txt('FM Coach', W - M, M + 0.5, { fs: 10, bold: true, align: 'right' })
-    txt('fm-coach.it', W - M, M + 5.2, { fs: 8, color: MUTED, align: 'right' })
+    txt('Trainer Team', W - M, M + 0.5, { fs: 10, bold: true, align: 'right' })
     txt(t('Generato il {d}', { d: longDate(now) }), W - M, M + 9.2, { fs: 8, color: MUTED, align: 'right' })
     y = Math.max(y, M + 15) + 2.5
     fill(accent); doc.rect(M, y, CW, 1, 'F'); y += 4.5
@@ -359,7 +358,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     stroke(LINE); doc.line(M, H - 12.5, W - M, H - 12.5)
-    txt('FM Coach  ·  fm-coach.it', M, H - 10.5, { fs: 8, color: MUTED })
+    txt('Trainer Team', M, H - 10.5, { fs: 8, color: MUTED })
     txt(a.name, W / 2, H - 10.5, { fs: 8, color: MUTED, align: 'center' })
     txt(t('Pagina {n} di {total}', { n: p, total: pages }), W - M, H - 10.5, { fs: 8, color: MUTED, align: 'right' })
   }

@@ -9,7 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Versione dell'app (1.0.<numero PR>): una sola fonte, package.json.
 const appVersion = (JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string }).version
 
-// Con il dominio personalizzato (fm-coach.it) l'app vive alla radice; su un indirizzo github.io/<nome-repo>/ la GitHub Action passerebbe BASE_PATH=/<nome-repo>/.
+// Su GitHub Pages l'app vive in /<nome-repo>/: la GitHub Action passa BASE_PATH (con un dominio personalizzato BASE_PATH=/).
 const base = process.env.BASE_PATH || '/'
 
 // Email dei coach (VITE_COACH_EMAILS, separate da virgola): nell'app entrano solo gli hash SHA-256, mai gli indirizzi in chiaro.
@@ -32,9 +32,9 @@ export default defineConfig(({ mode }) => ({
       registerType: 'prompt', // niente aggiornamento silenzioso: lo propone <UpdatePrompt> e lo fa l'utente
       includeAssets: ['brand/*.png', 'brand/*.webp', 'icons/*.png', 'icons/*.svg', 'privacy.html', 'esempio-piano.json', 'push-sw.js'],
       manifest: {
-        name: 'FM Coach',
-        short_name: 'FM Coach',
-        description: "L'app ufficiale del Coach Francesco Marziali",
+        name: 'Trainer Team',
+        short_name: 'Trainer Team',
+        description: "Piani di allenamento per atleti e coach, sincronizzati su Google Drive.",
         lang: 'it',
         start_url: base,
         scope: base,

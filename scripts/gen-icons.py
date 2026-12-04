@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera le icone di FM Coach: mezzobusto della mascotte coach (cappellino) su grigio antracite con la scritta «FM Coach» sotto.
+"""Genera le icone di Trainer Team: mezzobusto della mascotte coach (cappellino) su grigio antracite con la scritta «Trainer Team» sotto.
 Per le favicon (troppo piccole per leggere la scritta) solo il mezzobusto. Uso: python3 scripts/gen-icons.py (serve Pillow).
 Ingredienti: public/brand/mascot-coach-bust.webp e scripts/icon-wordmark.png (scritta bianca già disegnata: nessun font richiesto)."""
 from PIL import Image, ImageChops, ImageDraw, ImageOps

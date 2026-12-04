@@ -5,7 +5,7 @@ import { APP_VERSION } from '../lib/version'
 const details = (error: unknown): string => {
   const e = error instanceof Error ? error : new Error(String(error))
   return [
-    `FM Coach ${APP_VERSION}`,
+    `Trainer Team ${APP_VERSION}`,
     `${new Date().toISOString()}`,
     typeof location !== 'undefined' ? location.href.split('#')[0] : '',
     typeof navigator !== 'undefined' ? navigator.userAgent : '',
@@ -42,7 +42,7 @@ function CrashScreen({ error }: { error: unknown }) {
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: unknown; failed: boolean }> {
   state = { error: null as unknown, failed: false }
   static getDerivedStateFromError(error: unknown) { return { error, failed: true } }
-  componentDidCatch(error: unknown, info: ErrorInfo) { console.error('FM Coach: errore di interfaccia', error, info.componentStack) }
+  componentDidCatch(error: unknown, info: ErrorInfo) { console.error('Trainer Team: errore di interfaccia', error, info.componentStack) }
   render() { return this.state.failed ? <CrashScreen error={this.state.error} /> : this.props.children }
 }
 

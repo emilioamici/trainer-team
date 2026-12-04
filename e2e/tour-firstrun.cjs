@@ -26,7 +26,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(errs.length === 0, 'nessun errore in console ' + errs.join(' | '))
   await ctx.close()
   // percorso reale dalla schermata di accesso: «Prova senza account» con il ruolo scelto, il tour è quello giusto
-  for (const [pick, title, steps] of [['Sono il Coach', /Benvenuto Coach/, 14], ['Sono un atleta', /Benvenuto in FM Coach/, 12]]) {
+  for (const [pick, title, steps] of [['Sono il Coach', /Benvenuto Coach/, 14], ['Sono un atleta', /Benvenuto in Trainer Team/, 12]]) {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
     await c.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1') })
     const d = await c.newPage(); await d.goto(BASE); await d.getByText(pick).click(); await d.getByRole('button', { name: /Prova senza account/ }).click()

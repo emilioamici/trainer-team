@@ -798,7 +798,7 @@ export function ManageAthleteSheet({
   const share = (link: string) => {
     if (navigator.share) {
       void navigator
-        .share({ title: 'FM Coach', text: t('Ecco il tuo piano di allenamento'), url: link })
+        .share({ title: 'Trainer Team', text: t('Ecco il tuo piano di allenamento'), url: link })
         .catch(() => undefined)
     } else {
       void copy(link)

@@ -78,7 +78,7 @@ const download = async (p, click) => { const [dl] = await Promise.all([p.waitFor
   const u = popup ? popup.url() : ''
   ok(/^https:\/\/wa\.me\/\?text=/.test(u), 'WhatsApp: si apre wa.me con il testo')
   const sent = decodeURIComponent(u.split('?text=')[1] || '')
-  ok(/^\*.+\*\n/.test(sent) && /\*(RISCALDAMENTO|BLOCCO CENTRALE)\*/.test(sent) && /FM Coach · fm-coach\.it$/.test(sent), 'WhatsApp: testo con titolo in grassetto, fasi e firma')
+  ok(/^\*.+\*\n/.test(sent) && /\*(RISCALDAMENTO|BLOCCO CENTRALE)\*/.test(sent) && /Trainer Team$/.test(sent), 'WhatsApp: testo con titolo in grassetto, fasi e firma')
   await det.getByRole('button', { name: 'Copia testo' }).click(); await p.waitForTimeout(300)
   const clip = await p.evaluate(() => navigator.clipboard.readText())
   ok(clip === sent, '«Copia testo»: negli appunti lo stesso testo di WhatsApp')

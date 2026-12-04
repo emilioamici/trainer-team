@@ -8,10 +8,8 @@ import { SettingsSheet } from './pages/Profile'
 import { isLangChosen, useLangPref } from './i18n'
 import { Gate } from './components/Gate'
 import { LanguageGate } from './components/LanguageGate'
-import { GiftScreen } from './components/GiftScreen'
 import { InstallBanner, startVisitCount } from './components/InstallBanner'
 import { InstallSheet } from './components/InstallSheet'
-import { captureGiftFromUrl, giftPending, markGiftSeen } from './lib/gift'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { captureJoinFromUrl, pendingJoin } from './lib/invite'
 import { Walkthrough } from './components/Walkthrough'
@@ -36,8 +34,6 @@ export default function App() {
   // Il tour guidato è la guida iniziale: parte da solo alla prima apertura e si rivede da Impostazioni
   // La lingua si sceglie per prima, prima dell'accesso e prima di tutto il resto (una volta sola)
   const [langOpen, setLangOpen] = useState(() => !isLangChosen())
-  // La dedica di Natale (solo dal QR «?regalo», una volta) viene subito dopo la lingua e prima dell'accesso
-  const [giftOpen, setGiftOpen] = useState(() => { captureGiftFromUrl(); return giftPending() })
   const [installOpen, setInstallOpen] = useState(false)
   useState(() => { startVisitCount() }) // conta questa apertura (serve a proporre l'installazione dalla seconda)
   const [tourOpen, setTourOpen] = useState(() => shouldAutoStartTour())
@@ -56,12 +52,11 @@ export default function App() {
 
   const gate = e.gateMode()
   // Ordine delle schermate a tutto campo: lingua → dedica → accesso → tour → Novità. Gli avvisi (aggiornamento, installazione) solo quando nessuna è aperta.
-  const showGift = !langOpen && giftOpen
-  const showGate = !langOpen && !giftOpen && !!gate
+  const showGate = !langOpen && !!gate
   const waitingInvite = e.needsInvite() // atleta senza invito: solo la schermata d'attesa
-  const showTour = !langOpen && !giftOpen && !gate && e.ready && tourOpen && !waitingInvite
-  const showNews = !langOpen && !giftOpen && !gate && !tourOpen && e.ready && news.length > 0 && !waitingInvite
-  const calm = !(langOpen || giftOpen || gate || tourOpen || showNews || settingsOpen || installOpen)
+  const showTour = !langOpen && !gate && e.ready && tourOpen && !waitingInvite
+  const showNews = !langOpen && !gate && !tourOpen && e.ready && news.length > 0 && !waitingInvite
+  const calm = !(langOpen || gate || tourOpen || showNews || settingsOpen || installOpen)
   // il ruolo decide quali schede esistono: coach = Gruppi + Atleti, atleta = Progressi (cambiando ruolo la scheda si adegua)
   const tabNow: Tab = e.role === 'coach' ? (tab === 'team' ? 'groups' : tab) : tab === 'groups' || tab === 'athletes' ? 'team' : tab
   const goPlan = (date?: string) => {
@@ -74,7 +69,6 @@ export default function App() {
       <Background />
       <ToastHost />
       {langOpen && <LanguageGate onDone={() => setLangOpen(false)} />}
-      {showGift && <GiftScreen onDone={() => { markGiftSeen(); setGiftOpen(false) }} />}
       {showGate && gate && <Gate mode={gate} onLoggedIn={() => { if (pendingJoin()) setSettingsOpen(true) }} />}
       {!e.ready ? (
         <div className="flex h-full items-center justify-center text-sm text-muted">…</div>

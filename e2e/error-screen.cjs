@@ -13,7 +13,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await alert.getByRole('button', { name: 'Copia i dettagli dell’errore' }).click(); await p.waitForTimeout(300)
   ok(await alert.getByRole('button', { name: 'Copiato' }).count() === 1, 'copia dei dettagli eseguita')
   const clip = await p.evaluate(() => navigator.clipboard.readText())
-  ok(/FM Coach \d+\.\d+\.\d+/.test(clip) && /Errore di prova/.test(clip), 'i dettagli contengono versione ed errore')
+  ok(/Trainer Team \d+\.\d+\.\d+/.test(clip) && /Errore di prova/.test(clip), 'i dettagli contengono versione ed errore')
   await p.goto(BASE); await p.waitForSelector('text=Oggi')
   ok(await p.getByRole('alert').count() === 0, 'senza errore l’app si apre normalmente')
   await b.close()
