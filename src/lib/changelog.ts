@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.47',
+    date: '2026-12-04',
+    title: { it: 'Più semplice: solo atleti', en: 'Simpler: athletes only' },
+    items: [
+      { it: 'Il coach ora ha una sola scheda, «Atleti»: la gestione dei gruppi e le presenze sono state tolte.', en: 'Coaches now have a single tab, "Athletes": group management and attendance are gone.' },
+      { it: 'Ogni atleta ha uno sport (Corsa, Palestra, Hyrox, Spartan) con la sua mascotte.', en: 'Every athlete has a sport (Running, Gym, Hyrox, Spartan) with its own mascot.' },
+      { it: 'Tolti la Modalità Nostalgia e il tema Junior Tennis Perugia.', en: 'Nostalgia Mode and the Junior Tennis Perugia theme have been removed.' },
+    ],
+  },
+  {
     version: '1.0.33',
     date: '2026-12-04',
     title: { it: 'Importa senza doppioni', en: 'Import without duplicates' },
