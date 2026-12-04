@@ -214,6 +214,7 @@ export const sampleDb = (variant: 1 | 2): TrainingPlanDatabase => {
           ''
         )
   athlete.id = `demo-athlete-${variant}`
+  athlete.sport = variant === 1 ? 'palestra' : 'hyrox'
   athlete.updatedAt = '2000-01-01T00:00:00.000Z'
   const db = newDb(athlete, 'demo')
   db.meta.dbId = `demo-db-${variant}`

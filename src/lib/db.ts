@@ -1,8 +1,8 @@
 import type {
   AthleteProfile, CoachRegistry, DbMeta, RegistryEntry, ScheduleSlot, SessionStatus, TargetKind, TrainingPlanDatabase,
-  UserRole, WorkoutBlock, WorkoutFeedback, WorkoutSession, AthleteMascotId, WorkoutTemplate, Measurement } from '../types'
+  SportId, UserRole, WorkoutBlock, WorkoutFeedback, WorkoutSession, AthleteMascotId, WorkoutTemplate, Measurement } from '../types'
 import { CUSTOM_METRIC, isIsoDate, MAX_MEASUREMENTS, METRICS } from './measurements'
-import { parseMascot } from './mascots'
+import { parseMascot, parseSport } from './mascots'
 import { T } from '../i18n'
 import { uid } from './ids'
 import { nowISO } from './dates'
@@ -35,7 +35,8 @@ export const newAthlete = (
   color?: string,
   icon?: string,
   scheduleSlots?: ScheduleSlot[],
-  mascot?: AthleteMascotId
+  mascot?: AthleteMascotId,
+  sport?: SportId
 ): AthleteProfile => ({
   id: uid('a-'),
   name,
@@ -51,6 +52,7 @@ export const newAthlete = (
   icon: icon?.trim() || undefined,
   scheduleSlots: scheduleSlots && scheduleSlots.length ? scheduleSlots : undefined,
   mascot: parseMascot(mascot),
+  sport: parseSport(sport),
 })
 
 export const newDb = (athlete: AthleteProfile, by = ''): TrainingPlanDatabase => {
@@ -180,6 +182,7 @@ export const parseAthlete = (raw: unknown): AthleteProfile => {
     color: opt(r.color),
     icon: opt(r.icon),
     mascot: parseMascot(r.mascot),
+    sport: parseSport(r.sport),
     ...(rawSlots && rawSlots.length > 0 ? { scheduleSlots: rawSlots } : {}),
   }
 }
@@ -221,6 +224,7 @@ export const parseRegistry = (raw: unknown): CoachRegistry => {
       color: opt(a.color),
       icon: opt(a.icon),
       mascot: parseMascot(a.mascot),
+      sport: parseSport(a.sport),
       ...(rawSlots && rawSlots.length > 0 ? { scheduleSlots: rawSlots } : {}),
     }]
   })

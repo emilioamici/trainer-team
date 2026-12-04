@@ -14,7 +14,7 @@ import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
-import type { CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession, WorkoutTemplate } from '../types'
+import type { AthleteMascotId, CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, SportId, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession, WorkoutTemplate } from '../types'
 
 export const SYNC_EVERY_MS = 120_000
 export const DEBOUNCE_MS = 2_000
@@ -239,7 +239,7 @@ export class Engine {
     else if (s.kind === 'coach-athlete') {
       const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === s.id)
       if (e) {
-        const a = newAthlete(e.name, e.focus, e.email, this.coachLabel(), e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots, e.mascot)
+        const a = newAthlete(e.name, e.focus, e.email, this.coachLabel(), e.targetKind ?? 'individual', e.members ?? [], e.schedule ?? '', e.color, e.icon, e.scheduleSlots, e.mascot, e.sport)
         a.id = e.athleteId
         r.db = placeholderDb(a, this.by()) // il contenuto vero è su Drive: non deve mai sovrascriverlo
       }
@@ -278,6 +278,7 @@ export class Engine {
           e.color !== r.db.athlete.color ||
           e.icon !== r.db.athlete.icon ||
           e.mascot !== r.db.athlete.mascot ||
+          e.sport !== r.db.athlete.sport ||
           JSON.stringify(e.scheduleSlots) !== JSON.stringify(r.db.athlete.scheduleSlots) ||
           JSON.stringify(e.members) !== JSON.stringify(r.db.athlete.members))
       ) {
@@ -290,6 +291,7 @@ export class Engine {
           color: r.db.athlete.color,
           icon: r.db.athlete.icon,
           mascot: r.db.athlete.mascot,
+          sport: r.db.athlete.sport,
           scheduleSlots: r.db.athlete.scheduleSlots,
           members: r.db.athlete.members,
         })
@@ -538,6 +540,8 @@ export class Engine {
     color?: string
     icon?: string
     scheduleSlots?: ScheduleSlot[]
+    sport?: SportId
+    mascot?: AthleteMascotId
   }): Promise<Source> {
     const kind = input.targetKind ?? 'individual'
     const a = newAthlete(
@@ -550,7 +554,9 @@ export class Engine {
       input.schedule?.trim() ?? '',
       input.color,
       input.icon,
-      input.scheduleSlots
+      input.scheduleSlots,
+      input.mascot,
+      input.sport
     )
     const entry: RegistryEntry = {
       athleteId: a.id,
@@ -567,6 +573,7 @@ export class Engine {
       color: a.color,
       icon: a.icon,
       mascot: a.mascot,
+      sport: a.sport,
       scheduleSlots: a.scheduleSlots,
     }
     this.registry = upsertEntry(this.registry, entry)

@@ -73,6 +73,9 @@ export interface ScheduleSlot {
   endTime: string // "17:00"
 }
 
+/** Sport dell'atleta (anagrafica): decide la mascotte (vedi lib/mascots.ts). */
+export type SportId = 'corsa' | 'palestra' | 'hyrox' | 'spartan'
+
 /** Mascotte dell'atleta scelta dal coach (vedi lib/mascots.ts). */
 export type AthleteMascotId = 'atleta' | 'atleta-f'
 
@@ -90,7 +93,8 @@ export interface AthleteProfile {
   color?: string // id colore tema (es. 'blue', 'yellow', 'emerald', ecc.)
   icon?: string // id icona (es. 'users', 'trophy', 'flame', ecc.)
   scheduleSlots?: ScheduleSlot[] // slot strutturati giorno/orario
-  mascot?: AthleteMascotId // mascotte che l'atleta vede nell'app, scelta dal coach
+  mascot?: AthleteMascotId // ragazzo o ragazza: variante della mascotte scelta dal coach
+  sport?: SportId // sport dell'atleta (anagrafica): la mascotte è quella dello sport
 }
 
 export interface DbMeta {
@@ -142,6 +146,7 @@ export interface RegistryEntry {
   icon?: string
   scheduleSlots?: ScheduleSlot[]
   mascot?: AthleteMascotId
+  sport?: SportId
 }
 
 /** Modello di allenamento riutilizzabile (sta nel registro del coach, quindi si ritrova su ogni suo dispositivo): una sessione senza data né registro. */

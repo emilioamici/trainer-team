@@ -21,9 +21,9 @@ import { copyText } from '../lib/files'
 import { slug, uid } from '../lib/ids'
 import { newMeasurement, removeMeasurement, updateAthlete, upsertMeasurement } from '../lib/db'
 import { focusText } from '../lib/labels'
-import { athleteMascotOf, ATHLETE_MASCOTS } from '../lib/mascots'
+import { athleteMascotOf, ATHLETE_MASCOTS, DEFAULT_SPORT, mascotFileOf, parseSport, SPORT_LABEL, SPORTS } from '../lib/mascots'
 import { useEngine } from '../state/store'
-import type { AthleteMascotId, ScheduleSlot, TargetKind } from '../types'
+import type { AthleteMascotId, ScheduleSlot, TargetKind, SportId } from '../types'
 import { MeasurementsPanel } from './MeasurementsPanel'
 import { Badge, Confirm, Field, Fold, Notice, Segmented, Sheet, Toggle } from './ui'
 import {
@@ -53,26 +53,24 @@ const DEFAULT_POOL = [
 // ---------- Selettore mascotte ----------
 const mascotLabel = (id: AthleteMascotId) => (id === 'atleta-f' ? t('Ragazza') : t('Ragazzo'))
 
-/** Il coach sceglie la mascotte che l'atleta (o il gruppo) vede nell'app. */
-export function MascotPicker({ value, onChange }: { value: AthleteMascotId; onChange: (m: AthleteMascotId) => void }) {
+/** Lo sport (anagrafica dell'atleta) decide la mascotte che l'atleta vede nell'app; il coach sceglie anche ragazzo o ragazza. */
+export function SportPicker({ sport, gender, onChange }: { sport: SportId; gender: AthleteMascotId; onChange: (v: { sport: SportId; mascot: AthleteMascotId }) => void }) {
+  const opt = (active: boolean) => `relative flex flex-col items-center gap-1 rounded-lg border p-2 transition-all active:scale-95 ${active ? 'border-brand bg-brand/10' : 'border-line bg-bg hover:border-brand/40'}`
   return (
     <div className="space-y-2.5">
-      <p className="text-xs text-muted">{t('La mascotte che l’atleta vede nell’app: accanto al piano, nel timer e nel suo profilo.')}</p>
-      <div role="radiogroup" aria-label={t('Mascotte')} className="grid grid-cols-2 gap-2.5">
-        {ATHLETE_MASCOTS.map((id) => {
-          const active = value === id
+      <p className="text-xs text-muted">{t('Lo sport dell’atleta decide la mascotte che vede nell’app: accanto al piano, nel timer e nel suo profilo.')}</p>
+      <div role="radiogroup" aria-label={t('Ragazzo o ragazza')} className="grid grid-cols-2 gap-2">
+        {ATHLETE_MASCOTS.map((g) => (
+          <button key={g} type="button" role="radio" aria-checked={gender === g} aria-label={mascotLabel(g)} onClick={() => onChange({ sport, mascot: g })} className={`rounded-lg border py-1.5 text-sm font-bold ${gender === g ? 'border-brand bg-brand text-onbrand' : 'border-line bg-bg text-muted'}`}>{mascotLabel(g)}</button>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label={t('Sport')} className="grid grid-cols-2 gap-2.5">
+        {SPORTS.map((sp) => {
+          const active = sport === sp
           return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={mascotLabel(id)}
-              onClick={() => onChange(id)}
-              className={`relative flex flex-col items-center gap-1 rounded-2xl border p-2 transition-all active:scale-95 ${active ? 'border-brand bg-brand/10 shadow-sm' : 'border-line bg-bg hover:border-brand/40'}`}
-            >
-              <img src={`${import.meta.env.BASE_URL}brand/mascot-${id}-bust.webp`} alt="" draggable={false} className="h-24 w-full select-none object-contain object-top" />
-              <span className={`text-xs font-bold ${active ? 'text-brand' : 'text-muted'}`}>{mascotLabel(id)}</span>
+            <button key={sp} type="button" role="radio" aria-checked={active} aria-label={t(SPORT_LABEL[sp])} onClick={() => onChange({ sport: sp, mascot: gender })} className={opt(active)}>
+              <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(sp, gender)}-bust.webp`} alt="" draggable={false} className="h-24 w-full select-none object-contain object-top" />
+              <span className={`text-xs font-bold ${active ? 'text-brand' : 'text-muted'}`}>{t(SPORT_LABEL[sp])}</span>
               {active && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-onbrand"><Check size={12} strokeWidth={3} /></span>}
             </button>
           )
@@ -476,6 +474,8 @@ export function NewAthleteSheet({
   const [slots, setSlots] = useState<ScheduleSlot[]>([])
   const [color, setColor] = useState('blue')
   const [icon, setIcon] = useState('users')
+  const [sport, setSport] = useState<SportId>(DEFAULT_SPORT)
+  const [gender, setGender] = useState<AthleteMascotId>('atleta')
   const [selectedMembers, setSelectedMembers] = useState<string[]>([])
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -542,11 +542,15 @@ export function NewAthleteSheet({
       color,
       icon,
       scheduleSlots: slots,
+      sport,
+      mascot: gender,
     })
     setBusy(false)
     setName('')
     setFocus('')
     setSlots([])
+    setSport(DEFAULT_SPORT)
+    setGender('atleta')
     setColor('blue')
     setIcon('users')
     setSelectedMembers([])
@@ -576,6 +580,10 @@ export function NewAthleteSheet({
             { value: 'individual', label: t('Atleta individuale') },
           ]}
         />
+
+        <Field label={t('Sport')}>
+          <SportPicker sport={sport} gender={gender} onChange={(v) => { setSport(v.sport); setGender(v.mascot) }} />
+        </Field>
 
         {isGroup ? (
           <>
@@ -863,8 +871,8 @@ export function ManageAthleteSheet({
             </Fold>
 
             {/* Mascotte che vedrà l'atleta (o il gruppo) */}
-            <Fold id="ath-mascot" icon={<Smile size={18} />} title={t('Mascotte')} summary={<span className="truncate">{mascotLabel(athleteMascotOf(db.athlete.mascot))}</span>}>
-              <MascotPicker value={athleteMascotOf(db.athlete.mascot)} onChange={(m) => patch({ mascot: m })} />
+            <Fold id="ath-mascot" icon={<Smile size={18} />} title={t('Sport e mascotte')} summary={<span className="truncate">{t(SPORT_LABEL[parseSport(db.athlete.sport) ?? DEFAULT_SPORT])} · {mascotLabel(athleteMascotOf(db.athlete.mascot))}</span>}>
+              <SportPicker sport={parseSport(db.athlete.sport) ?? DEFAULT_SPORT} gender={athleteMascotOf(db.athlete.mascot)} onChange={(v) => patch({ sport: v.sport, mascot: v.mascot })} />
             </Fold>
 
             {/* Test fisici e misurazioni (atleti individuali) con grafico dell'andamento */}

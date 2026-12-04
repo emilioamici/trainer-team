@@ -23,6 +23,7 @@ import { getGroupColor, getGroupIcon } from '../lib/branding'
 import { FEELS } from '../lib/disciplines'
 import { addDays, fmtDay, todayISO, weekStart } from '../lib/dates'
 import { lastCompleted, newMeasurement, periodStats, removeMeasurement, upsertMeasurement } from '../lib/db'
+import { mascotFileOf, SPORT_LABEL } from '../lib/mascots'
 import { useEngine } from '../state/store'
 import type { TrainingPlanDatabase, WorkoutSession } from '../types'
 
@@ -131,15 +132,17 @@ function CoachView({ kind, onOpenPlan }: { kind: 'groups' | 'athletes'; onOpenPl
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${groupColor.bg} ${groupColor.border}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${groupColor.bg} ${groupColor.border}`}
                   >
-                    <GroupIconComp size={18} className={groupColor.text} />
+                    {db.athlete.sport
+                      ? <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(db.athlete.sport, db.athlete.mascot)}-bust.webp`} alt="" draggable={false} data-testid="sport-mascot" className="h-full w-full scale-125 select-none object-cover object-top" />
+                      : <GroupIconComp size={18} className={groupColor.text} />}
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Badge className={`shrink-0 whitespace-nowrap font-bold ${groupColor.bg} ${groupColor.text}`}>
                         <GroupIconComp size={12} />
-                        {isGrp ? t('Gruppo ({n})', { n: db.athlete.members?.length ?? 0 }) : t('Atleta individuale')}
+                        {isGrp ? t('Gruppo ({n})', { n: db.athlete.members?.length ?? 0 }) : t('Atleta individuale')}{db.athlete.sport ? ` · ${t(SPORT_LABEL[db.athlete.sport])}` : ''}
                       </Badge>
                       {db.athlete.schedule && <span className="truncate text-xs text-muted">{db.athlete.schedule}</span>}
                     </div>
