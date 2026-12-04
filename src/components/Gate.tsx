@@ -4,7 +4,7 @@ import { t } from '../i18n'
 import { config } from '../services/googleDriveService'
 import { useEngine } from '../state/store'
 import type { UserRole } from '../types'
-import { Mascot } from './Mascot'
+import { Mascot, SportMascots } from './Mascot'
 import { Background, Field, Notice, OptionRow } from './ui'
 
 const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`
@@ -33,10 +33,9 @@ export function Gate({ mode, onLoggedIn }: { mode: 'login' | 'relogin'; onLogged
       <Background />
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto mb-6 flex flex-col items-center gap-3 text-center" role="img" aria-label="Trainer Team">
-          <Mascot who={role === 'coach' ? 'coach' : 'atleta'} kind="bust" fade className="h-44 drop-shadow-lg" />
+          {role === 'coach' ? <Mascot who="coach-felpa" kind="bust" fade className="h-44 drop-shadow-lg" /> : <SportMascots className="h-[5.5rem]" />}
           <span className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2B2E35] text-sm font-black tracking-tight text-white ring-1 ring-white/15">FM</span>
-            <span className="text-2xl font-black tracking-tight text-ink">Coach</span>
+            <span className="text-2xl font-black tracking-tight text-ink">Trainer Team</span>
           </span>
         </div>
 

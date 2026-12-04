@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.49',
+    date: '2026-12-04',
+    title: { it: 'Nuove mascotte all’accesso', en: 'New mascots on sign-in' },
+    items: [
+      { it: 'Nella schermata d’accesso l’atleta vede le mascotte dei quattro sport (Corsa, Palestra, Hyrox, Spartan), il coach quella con la felpa.', en: 'On the sign-in screen athletes see the four sport mascots (Running, Gym, Hyrox, Spartan), coaches the one in the hoodie.' },
+    ],
+  },
+  {
     version: '1.0.48',
     date: '2026-12-04',
     title: { it: 'Aggiornamenti tecnici', en: 'Technical updates' },

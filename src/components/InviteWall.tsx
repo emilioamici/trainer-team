@@ -3,7 +3,7 @@ import { Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { t } from '../i18n'
 import { clearPendingJoin, pendingJoin } from '../lib/invite'
 import { useEngine } from '../state/store'
-import { Mascot } from './Mascot'
+import { SportMascots } from './Mascot'
 import { Field, Notice } from './ui'
 
 /** Atleta con l'accesso fatto ma senza invito: l'app si apre solo con il piano che il coach gli assegna. */
@@ -26,7 +26,7 @@ export function InviteWall() {
 
   return (
     <div className="mt-6 space-y-4 text-center" data-testid="invite-wall">
-      <Mascot who="atleta" kind="bust" fade className="mx-auto h-36 drop-shadow-lg" />
+      <SportMascots className="h-[5.5rem]" />
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight">{t('Aspetta l’invito del tuo coach')}</h1>
         <p className="text-sm text-muted">{t('L’app si apre solo su invito: è il coach a decidere il tuo piano, il tuo nome e la tua disciplina.')}</p>

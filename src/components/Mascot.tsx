@@ -1,7 +1,7 @@
 import { mascotFileOf } from '../lib/mascots'
 import { useEngine } from '../state/store'
 
-export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | (string & {})
+export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | 'coach-felpa' | (string & {})
 
 /** Le mascotte di Trainer Team. `auto` sceglie in base al ruolo: coach = cappellino e occhiali; atleta = quella che il coach ha scelto per lui nel piano attivo (predefinita: Ragazzo). */
 export function Mascot({
@@ -31,5 +31,15 @@ export function Mascot({
       className={`select-none object-contain ${className}`}
       style={fade && kind === 'bust' ? { WebkitMaskImage: 'linear-gradient(to bottom, #000 72%, transparent)', maskImage: 'linear-gradient(to bottom, #000 72%, transparent)' } : undefined}
     />
+  )
+}
+
+/** Le quattro mascotte degli sport (ragazzo e ragazza alternati), in fila: per le schermate d'accesso dell'atleta. */
+const LOGIN_SPORTS = ['corsa', 'palestra-f', 'hyrox', 'spartan-f']
+export function SportMascots({ className = 'h-28' }: { className?: string }) {
+  return (
+    <div className="flex items-end justify-center" data-testid="sport-mascots">
+      {LOGIN_SPORTS.map((w, i) => <Mascot key={w} who={w} kind="bust" fade className={`${className} w-auto ${i ? '-ml-8' : ''} drop-shadow-lg`} />)}
+    </div>
   )
 }
