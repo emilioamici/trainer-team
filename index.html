@@ -23,7 +23,6 @@
           var c = t === 'dark' ? '#1c1f26' : '#eceef2'
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c })
         }
-        if (localStorage.getItem('trainer:nostalgia') === '1' && localStorage.getItem('trainer:role') === 'coach') document.documentElement.dataset.theme = 'dark'
         var pl = localStorage.getItem('trainer:palette')
         if (pl && /^[a-z]+$/.test(pl)) document.documentElement.dataset.palette = pl
       } catch (e) {}

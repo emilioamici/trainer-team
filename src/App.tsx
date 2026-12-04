@@ -18,8 +18,6 @@ import Plan from './pages/Plan'
 import Team from './pages/Team'
 import Today from './pages/Today'
 import { useEngine } from './state/store'
-import { setNostalgiaCoach, useNostalgia } from './lib/nostalgia'
-import { applyTheme, getTheme } from './lib/theme'
 import { WhatsNew } from './components/WhatsNew'
 import { CHANGELOG, type ChangelogEntry } from './lib/changelog'
 import { markVersionSeen, pendingWhatsNew } from './lib/version'
@@ -40,10 +38,6 @@ export default function App() {
   // «Novità»: una volta dopo ogni aggiornamento (mai alla prima apertura, c'è il tutorial); riapribile da Impostazioni
   const [news, setNews] = useState<ChangelogEntry[]>(pendingWhatsNew)
   const closeNews = () => { markVersionSeen(); setNews([]) }
-  // Modalità Nostalgia: vale solo per il coach e rende il tema scuro
-  const nostalgia = useNostalgia()
-  useEffect(() => { setNostalgiaCoach(e.role === 'coach' && e.canBeCoach()) }, [e.role, e])
-  useEffect(() => { applyTheme(getTheme()) }, [nostalgia])
   const startTour = () => { setSettingsOpen(false); setPlanDate(null); setTab('today'); setTourOpen(true) }
 
   useEffect(() => {

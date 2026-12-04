@@ -216,7 +216,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'Le mascotte degli atleti sono due tennisti con la fascia e la racchetta: un tennista e una tennista.', en: 'The athletes’ mascots are now two tennis players with a headband and a racket: a man and a woman.' },
       { it: 'Il coach può scegliere la mascotte di ogni atleta e di ogni gruppo: dall’icona delle impostazioni sulla scheda, alla voce Mascotte.', en: 'The coach can choose the mascot of each athlete and group: use the settings icon on the card, under Mascot.' },
-      { it: 'La Modalità Nostalgia ha una mascotte nuova, con un’aria di superiorità.', en: 'Nostalgia Mode has a new mascot, with an air of superiority.' },
       { it: 'Il messaggio di benvenuto del tour guidato ora è dedicato al coach.', en: 'The welcome message of the guided tour is now dedicated to the coach.' },
     ],
   },

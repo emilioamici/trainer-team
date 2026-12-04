@@ -125,7 +125,7 @@ describe('segnaposto di un piano che esiste già su Drive', () => {
 describe('mascotte dell’atleta', () => {
   it('parseMascot accetta solo gli id noti; senza scelta vale la predefinita', () => {
     expect(parseMascot('atleta-f')).toBe('atleta-f'); expect(parseMascot('atleta')).toBe('atleta')
-    for (const bad of ['', 'coach', 'nostalgia', 'ATLETA-F', 3, null, undefined, {}]) expect(parseMascot(bad)).toBeUndefined()
+    for (const bad of ['', 'coach', 'ATLETA-F', 3, null, undefined, {}]) expect(parseMascot(bad)).toBeUndefined()
     expect(athleteMascotOf(undefined)).toBe('atleta'); expect(athleteMascotOf('boh')).toBe('atleta'); expect(athleteMascotOf('atleta-f')).toBe('atleta-f')
   })
   it('la scelta del coach sopravvive a salvataggio, rilettura (cache/Drive) e unione', () => {

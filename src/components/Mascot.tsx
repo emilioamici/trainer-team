@@ -1,8 +1,7 @@
 import { mascotFileOf } from '../lib/mascots'
-import { useNostalgia } from '../lib/nostalgia'
 import { useEngine } from '../state/store'
 
-export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | 'nostalgia' | (string & {})
+export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | (string & {})
 
 /** Le mascotte di Trainer Team. `auto` sceglie in base al ruolo: coach = cappellino e occhiali; atleta = quella che il coach ha scelto per lui nel piano attivo (predefinita: Ragazzo). */
 export function Mascot({
@@ -20,9 +19,7 @@ export function Mascot({
   alt?: string
 }) {
   const e = useEngine()
-  const nostalgia = useNostalgia()
   let w: MascotWho = who === 'auto' ? (e.role === 'coach' ? 'coach' : mascotFileOf(e.activeDb()?.athlete.sport, e.activeDb()?.athlete.mascot)) : who
-  if (nostalgia && w === 'coach') w = 'nostalgia' // Modalità Nostalgia: la mascotte del coach cambia
   return (
     <img
       src={`${import.meta.env.BASE_URL}brand/mascot-${w}${kind === 'bust' ? '-bust' : ''}.webp`}
