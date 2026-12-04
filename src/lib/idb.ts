@@ -1,5 +1,5 @@
 // Copia locale in IndexedDB (su iPhone localStorage si riempie): chiave → valore JSON.
-const DB_NAME = 'trainer-team'
+const DB_NAME = 'fm-coach'
 const STORE = 'kv'
 
 let dbp: Promise<IDBDatabase> | null = null

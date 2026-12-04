@@ -1,0 +1,277 @@
+/**
+ * Novità mostrate nello sheet «Novità» quando l'app si aggiorna (come negli aggiornamenti delle app dello store).
+ * REGOLA: a ogni PR la versione diventa 1.0.<numero PR> (controllata dalla CI «Controllo versione»): aggiungi QUI una voce in cima
+ * (la più nuova per prima) e aggiorna "version" in package.json e package-lock.json con lo stesso numero.
+ * Testi bilingui scritti qui, senza t(): non toccano il dizionario inglese.
+ */
+export type Bilingual = { it: string; en: string }
+export type ChangelogEntry = { version: string; date: string; title: Bilingual; items: Bilingual[] }
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.0.33',
+    date: '2026-12-04',
+    title: { it: 'Importa senza doppioni', en: 'Import without duplicates' },
+    items: [
+      { it: 'Nell’importazione c’è il nuovo interruttore «Sovrascrivi il piano esistente»: se è acceso, gli allenamenti già presenti negli stessi giorni del file vengono sostituiti.', en: 'Import has a new “Overwrite the existing plan” switch: when on, workouts already on the same days as the file are replaced.' },
+      { it: 'Così puoi modificare un file e reimportarlo senza ritrovarti gli allenamenti doppi. Spento, tutto funziona come prima.', en: 'So you can edit a file and re-import it without ending up with duplicate workouts. When off, everything works as before.' },
+    ],
+  },
+  {
+    version: '1.0.32',
+    date: '2026-12-04',
+    title: { it: 'Oggi più compatta', en: 'A more compact Today' },
+    items: [
+      { it: 'Il pulsante «Timer rapido» passa accanto al titolo «Oggi»: la pagina guadagna spazio e si vedono più esercizi.', en: 'The “Quick timer” button moves next to the “Today” title: the page gains space and shows more exercises.' },
+      { it: 'Gli allenamenti di «Oggi» si possono comprimere con la freccia: resta il titolo e il numero di esercizi, e l’app ricorda la scelta.', en: 'Workouts in “Today” can be collapsed with the arrow: the title and exercise count stay, and the app remembers your choice.' },
+    ],
+  },
+  {
+    version: '1.0.31',
+    date: '2026-12-04',
+    title: { it: 'Dati in ordine su Google Drive', en: 'Tidy data on Google Drive' },
+    items: [
+      { it: 'I nuovi piani non finiscono più sparsi nel tuo Drive: vengono salvati nella cartella _duoDB/fmcoach, creata in automatico.', en: 'New plans no longer end up scattered in your Drive: they are saved in the _duoDB/fmcoach folder, created automatically.' },
+      { it: 'I piani già esistenti restano dove sono e continuano a funzionare.', en: 'Existing plans stay where they are and keep working.' },
+    ],
+  },
+  {
+    version: '1.0.30',
+    date: '2026-12-04',
+    title: { it: 'Nuovo look «Liquid Glass»', en: 'New “Liquid Glass” look' },
+    items: [
+      { it: 'Schede, pulsanti, barra in basso e fogli ora sono di vetro traslucido, con riflessi di luce e bordi luminosi, come nelle app più recenti di iPhone.', en: 'Cards, buttons, the bottom bar and sheets are now translucent glass with light reflections and glowing edges, like the latest iPhone apps.' },
+      { it: 'Dimensioni e disposizione restano identiche: cambia solo l’aspetto, in chiaro e in scuro.', en: 'Sizes and layout stay exactly the same: only the look changes, in light and dark.' },
+      { it: 'Se su iPhone hai attivato «Riduci trasparenza», l’app torna a superfici piene.', en: 'If you turned on “Reduce Transparency” on iPhone, the app switches back to solid surfaces.' },
+    ],
+  },
+  {
+    version: '1.0.29',
+    date: '2026-12-03',
+    title: { it: 'Barra in alto più pulita su iPhone', en: 'Cleaner top bar on iPhone' },
+    items: [
+      { it: 'Su iPhone la zona sopra l’intestazione (orologio e batteria) si fonde con lo sfondo, senza più la fascia sfocata.', en: 'On iPhone the area above the header (clock and battery) now blends with the background, with no more blurred band.' },
+    ],
+  },
+  {
+    version: '1.0.28',
+    date: '2026-12-03',
+    title: { it: 'Esci dall’account', en: 'Sign out' },
+    items: [
+      { it: 'Nelle Impostazioni c’è ora il pulsante «Esci» per scollegare il tuo account Google da questo dispositivo.', en: 'Settings now has a “Sign out” button to disconnect your Google account from this device.' },
+      { it: 'Prima di uscire ti chiediamo conferma, così non lo fai per errore.', en: 'We ask for confirmation first, so you can’t do it by accident.' },
+    ],
+  },
+  {
+    version: '1.0.27',
+    date: '2026-12-03',
+    title: { it: 'Gli atleti entrano solo su invito', en: 'Athletes join by invitation only' },
+    items: [
+      { it: 'Gli atleti entrano solo su invito del coach: senza invito compare una schermata d’attesa con l’account Google da far invitare.', en: 'Athletes join by their coach’s invitation only: without one, a waiting screen shows the Google account to be invited.' },
+      { it: 'L’atleta vede solo il piano assegnato dal coach: niente piano personale e niente dati demo. Il coach decide se può modificarlo.', en: 'Athletes see only the plan their coach assigned: no personal plan and no demo data. The coach decides whether it can be edited.' },
+      { it: 'Nome e disciplina dell’atleta li decide il coach: nel profilo si leggono ma non si cambiano.', en: 'The athlete’s name and discipline are set by the coach: they can be read in the profile but not changed.' },
+    ],
+  },
+  {
+    version: '1.0.26',
+    date: '2026-12-03',
+    title: { it: 'Il ruolo Coach resta del coach', en: 'The Coach role stays with the coach' },
+    items: [
+      { it: 'Chi entra come atleta, o prova l’app senza account, non può più passare a «Coach» dalle impostazioni: la scelta compare solo per gli account del coach.', en: 'Anyone who enters as an athlete, or tries the app without an account, can no longer switch to “Coach” in Settings: the choice only appears for the coach’s accounts.' },
+      { it: 'Il coach la ritrova dopo aver fatto l’accesso con Google, anche offline.', en: 'The coach gets it back after signing in with Google, even offline.' },
+    ],
+  },
+  {
+    version: '1.0.25',
+    date: '2026-12-03',
+    title: { it: 'Orari dei gruppi: più liberi e più ordinati', en: 'Group times: freer and tidier' },
+    items: [
+      { it: 'Ogni giorno può avere più orari: «Aggiungi orario» sotto il giorno.', en: 'Each day can have several times: “Add time” under the day.' },
+      { it: 'Gli orari sono pillole strette, come i giorni.', en: 'Times are slim pills, like the days.' },
+      { it: 'Corretto un errore: se il gruppo aveva un orario scritto a mano (es. «Lun - Mer - Ven 16:30 - 18:00») restava come riga in più anche dopo aver scelto i giorni; ora diventa un orario per ciascun giorno.', en: 'Fixed a bug: if a group had a hand-written time (e.g. “Mon - Wed - Fri 16:30 - 18:00”) it stayed as an extra row even after choosing the days; it now becomes one time per day.' },
+    ],
+  },
+  {
+    version: '1.0.24',
+    date: '2026-12-03',
+    title: { it: 'Etichetta del gruppo ordinata', en: 'Tidier group label' },
+    items: [
+      { it: 'Il nome del gruppo o dell’atleta può andare su due righe invece di essere tagliato.', en: 'The group or athlete name can wrap onto two lines instead of being cut off.' },
+      { it: 'Nelle schede dei gruppi l’etichetta «Gruppo (6)» sta su una sola riga, senza andare a capo.', en: 'On group cards the “Group (6)” label now stays on a single line instead of wrapping.' },
+    ],
+  },
+  {
+    version: '1.0.23',
+    date: '2026-12-03',
+    title: { it: 'Intestazione più pulita', en: 'A cleaner header' },
+    items: [
+      { it: 'In alto a sinistra la mascotte del coach ora è libera, senza cornice.', en: 'At the top left the coach mascot is now free-standing, without a frame.' },
+      { it: 'Sull’iPhone, con l’app installata, la striscia sotto la barra di stato ha lo stesso colore dello sfondo, così non risulta più sfocata.', en: 'On iPhone, with the app installed, the strip under the status bar now matches the background colour, so it no longer looks blurred.' },
+    ],
+  },
+  {
+    version: '1.0.22',
+    date: '2026-12-03',
+    title: { it: 'Piano a giorni comprimibili e nuova intestazione', en: 'Collapsible plan days and a new header' },
+    items: [
+      { it: 'Nel Piano ogni giorno si può chiudere o aprire con la freccia. I giorni passati partono chiusi.', en: 'In the Plan every day can be closed or opened with the arrow. Past days start closed.' },
+      { it: 'Accanto a ogni giorno un’etichetta dice a che punto sei: verde «Completato» (o «2/3 completati»), gialla «Da fare», rossa se il giorno è passato e manca qualcosa.', en: 'Next to each day a badge tells you where you stand: green “Completed” (or “2/3 completed”), yellow “To do”, red if the day has passed and something is missing.' },
+      { it: 'La barra in basso su telefono ora è solo icone: la sezione attiva si allarga in una pillola colorata.', en: 'On phones the bottom bar is now icons only: the active section widens into a coloured pill.' },
+      { it: 'In alto ora c’è la mascotte del coach con «Coach Francesco Marziali». L’atleta vede l’iniziale del proprio nome al posto della mascotte, e quella del coach è un po’ più piccola.', en: 'The top bar now shows the coach mascot with “Coach Francesco Marziali”. Athletes see the initial of their name instead of the mascot, and the coach’s avatar is a little smaller.' },
+    ],
+  },
+  {
+    version: '1.0.21',
+    date: '2026-12-03',
+    title: { it: 'Anche i feedback si comprimono', en: 'Feedback collapses too' },
+    items: [
+      { it: 'Tocca «Ultimi feedback» per chiudere o riaprire la lista; l’app ricorda la tua scelta.', en: 'Tap “Latest feedback” to close or reopen the list; the app remembers your choice.' },
+    ],
+  },
+  {
+    version: '1.0.20',
+    date: '2026-12-03',
+    title: { it: 'Gruppi e atleti comprimibili', en: 'Collapsible groups and athletes' },
+    items: [
+      { it: 'Nelle schede Gruppi e Atleti ogni scheda si può comprimere con la freccia: resta solo il nome e la barra della settimana. L’app ricorda cosa hai chiuso.', en: 'In the Groups and Athletes tabs every card can be collapsed with the arrow: only the name and the week bar stay. The app remembers what you closed.' },
+      { it: 'Gli «Ultimi feedback» sono più compatti: una lista unica con righe sottili, come gli esercizi.', en: 'The “Latest feedback” list is tighter: a single list with slim rows, like the exercises.' },
+    ],
+  },
+  {
+    version: '1.0.19',
+    date: '2026-12-02',
+    title: { it: 'Schermate più raccolte', en: 'Tighter screens' },
+    items: [
+      { it: 'Il Piano è più compatto: la settimana è un’unica lista, con una fascia per ogni giorno e gli allenamenti in righe sottili. Ne vedi molti di più senza scorrere.', en: 'The Plan is tighter: the week is a single list, with a band for each day and workouts in slim rows. You see a lot more without scrolling.' },
+      { it: 'Anche «Oggi» occupa meno spazio: scheda dell’allenamento, esercizi e striscia della settimana più raccolti.', en: '“Today” also takes less room: the workout card, exercises and week strip are more compact.' },
+    ],
+  },
+  {
+    version: '1.0.18',
+    date: '2026-12-02',
+    title: { it: 'Il Piano mostra il periodo', en: 'The Plan shows the period' },
+    items: [
+      { it: 'Nel Piano, al posto di «Oggi», il pulsante al centro mostra la settimana o il mese che stai guardando.', en: 'In the Plan, instead of “Today”, the middle button shows the week or month you are looking at.' },
+      { it: 'Toccalo per scegliere un’altra settimana (calendario a righe) o un mese (con l’anno); lì dentro c’è anche «Oggi».', en: 'Tap it to pick another week (calendar rows) or a month (with the year); “Today” is in there too.' },
+      { it: 'Il selettore «Settimana / Mese» in alto non serve più e non c’è più.', en: 'The “Week / Month” switch at the top is no longer needed and is gone.' },
+    ],
+  },
+  {
+    version: '1.0.12',
+    date: '2026-12-02',
+    title: { it: 'Più solida e molto più utile', en: 'Sturdier and a lot more useful' },
+    items: [
+      { it: 'Nelle schede degli atleti «Individual Athlete» ora si legge «Atleta individuale».', en: 'On athlete cards, “Individual Athlete” now reads “Individual athlete” in your language.' },
+      { it: 'Se l’app incontra un errore imprevisto non resta più la pagina bianca: compare una schermata con il tasto «Ricarica l’app».', en: 'If the app hits an unexpected error you no longer get a blank page: a screen with a “Reload the app” button appears.' },
+      { it: 'Su Android e iPhone l’app ti propone di aggiungerla alla schermata Home (con il tasto «Installa» o le istruzioni passo passo), anche da Impostazioni.', en: 'On Android and iPhone the app suggests adding itself to your Home Screen (with an “Install” button or step-by-step instructions), also from Settings.' },
+      { it: 'Più PDF da stampare: il piano completo o la sola settimana, con o senza feedback e RPE degli atleti; il registro presenze dei gruppi; il singolo allenamento.', en: 'More PDFs to print: the whole plan or just one week, with or without athletes’ feedback and RPE; the attendance register for groups; a single workout.' },
+      { it: 'Dal dettaglio di un allenamento puoi mandarlo su WhatsApp (o copiarne il testo) con un tocco.', en: 'From a workout’s detail you can send it on WhatsApp (or copy its text) with one tap.' },
+      { it: 'Modelli di allenamento: dal dettaglio di un allenamento «Salva come modello», poi «Da modello» quando ne crei uno nuovo. I modelli ti seguono su tutti i tuoi dispositivi.', en: 'Workout templates: from a workout’s detail choose “Save as template”, then “From template” when you create a new one. Templates follow you across all your devices.' },
+      { it: 'Test fisici e misurazioni: salto, sprint, massimali, peso o misure tue, con ultimo valore, variazione, record e grafico. Il coach li registra nella scheda dell’atleta; l’atleta li vede in Progressi.', en: 'Physical tests and measurements: jump, sprint, maximal lifts, body weight or your own measures, with the latest value, change, best and a chart. The coach logs them in the athlete’s card; the athlete sees them in Progress.' },
+      { it: 'Quando esce una versione nuova compare l’avviso «Nuova versione disponibile»: aggiorni tu, quando vuoi, anche dopo un allenamento.', en: 'When a new version comes out you see “New version available”: you update when you want, even after a workout.' },
+    ],
+  },
+  {
+    version: '1.0.11',
+    date: '2026-12-02',
+    title: { it: 'Rifiniture a «Info sull’app»', en: 'Polish for “About the app”' },
+    items: [
+      { it: 'Aprendo «Novità» le Impostazioni restano aperte dietro, e ci torni subito dopo averle chiuse.', en: 'Opening “What’s new” keeps Settings open behind it, so you are right back there when you close it.' },
+      { it: '«Novità» ha una nuova icona, diversa da quella dell’importazione con l’AI.', en: '“What’s new” has a new icon, different from the AI import one.' },
+      { it: 'In «Info sull’app» restano i collegamenti a LinkedIn e Instagram dell’autore.', en: 'The author’s LinkedIn and Instagram links stay in “About the app”.' },
+    ],
+  },
+  {
+    version: '1.0.10',
+    date: '2026-12-02',
+    title: { it: 'Info sull’app', en: 'About the app' },
+    items: [
+      { it: 'In Impostazioni c’è la nuova sezione «Info sull’app»: versione, novità e i riferimenti di chi l’ha creata.', en: 'Settings now has a new “About the app” section: version, what’s new and details about its creator.' },
+      { it: 'Da lì puoi aprire il profilo dell’autore e la pagina GitHub del progetto.', en: 'From there you can open the author’s profile and the project’s GitHub page.' },
+    ],
+  },
+  {
+    version: '1.0.9',
+    date: '2026-12-02',
+    title: { it: 'Piano in PDF e mascotte Ragazzo e Ragazza', en: 'Plan as a PDF, and Boy and Girl mascots' },
+    items: [
+      { it: 'Nuovo: da Importa / Esporta puoi creare un PDF del piano completo, ordinato per settimane e pronto da stampare.', en: 'New: from Import / Export you can create a PDF of the whole plan, organised by week and ready to print.' },
+      { it: 'Nella scelta della mascotte dell’atleta le due voci ora si chiamano «Ragazzo» e «Ragazza».', en: 'When choosing the athlete’s mascot, the two options are now called “Boy” and “Girl”.' },
+    ],
+  },
+  {
+    version: '1.0.8',
+    date: '2026-12-02',
+    title: { it: 'Scegli la tua lingua', en: 'Choose your language' },
+    items: [
+      { it: 'La prima cosa che vedi, prima ancora dell’accesso, è la scelta della lingua: italiano o inglese.', en: 'The very first thing you see, even before signing in, is the choice of language: Italian or English.' },
+      { it: 'Puoi cambiarla quando vuoi da Impostazioni → Aspetto.', en: 'You can change it any time from Settings → Appearance.' },
+      { it: 'La descrizione dell’app ora è «L’app ufficiale del Coach Francesco Marziali».', en: 'The app description is now “The official app of Coach Francesco Marziali”.' },
+    ],
+  },
+  {
+    version: '1.0.7',
+    date: '2026-12-02',
+    title: { it: 'FM Coach ha il suo indirizzo', en: 'FM Coach has its own address' },
+    items: [
+      { it: 'Ora l’app si apre da fm-coach.it.', en: 'The app now opens at fm-coach.it.' },
+      { it: 'Se l’avevi aggiunta alla schermata Home dal vecchio indirizzo, rimuovila e aggiungila di nuovo da fm-coach.it.', en: 'If you had added it to your Home Screen from the old address, remove it and add it again from fm-coach.it.' },
+    ],
+  },
+  {
+    version: '1.0.6',
+    date: '2026-12-02',
+    title: { it: 'Nuove mascotte per gli atleti', en: 'New mascots for athletes' },
+    items: [
+      { it: 'Le mascotte degli atleti sono due tennisti con la fascia e la racchetta: un tennista e una tennista.', en: 'The athletes’ mascots are now two tennis players with a headband and a racket: a man and a woman.' },
+      { it: 'Il coach può scegliere la mascotte di ogni atleta e di ogni gruppo: dall’icona delle impostazioni sulla scheda, alla voce Mascotte.', en: 'The coach can choose the mascot of each athlete and group: use the settings icon on the card, under Mascot.' },
+      { it: 'La Modalità Nostalgia ha una mascotte nuova, con un’aria di superiorità.', en: 'Nostalgia Mode has a new mascot, with an air of superiority.' },
+      { it: 'Il messaggio di benvenuto del tour guidato ora è dedicato a Francesco Marziali.', en: 'The welcome message of the guided tour is now dedicated to Francesco Marziali.' },
+    ],
+  },
+  {
+    version: '1.0.5',
+    date: '2026-12-02',
+    title: { it: 'Una nuova icona', en: 'A new icon' },
+    items: [
+      { it: 'L’icona di FM Coach ora è il mezzobusto del coach con il cappellino, su sfondo grigio scuro, con la scritta FM Coach.', en: 'The FM Coach icon is now the coach’s bust with the cap on a dark grey background, with the FM Coach name underneath.' },
+      { it: 'Per vederla sulla schermata Home, aggiungi di nuovo l’app: le icone già installate si aggiornano da sole solo in parte.', en: 'To see it on your Home Screen, add the app again: icons that are already installed only partly update on their own.' },
+    ],
+  },
+  {
+    version: '1.0.4',
+    date: '2026-12-01',
+    title: { it: 'Una guida sola, e la Home a portata di mano', en: 'One guide, and the Home Screen at hand' },
+    items: [
+      { it: 'Il tour guidato ora spiega come aggiungere FM Coach alla schermata Home, con istruzioni separate per iPhone/iPad e Android.', en: 'The guided tour now explains how to add FM Coach to your Home Screen, with separate instructions for iPhone/iPad and Android.' },
+      { it: 'Così si apre a schermo intero, anche senza connessione, e su iPhone puoi ricevere le notifiche.', en: 'This way it opens full screen, even offline, and on iPhone you can receive notifications.' },
+      { it: 'Il tutorial iniziale non c’è più: la guida di benvenuto è il tour guidato, che parte da solo alla prima apertura e si rivede da Impostazioni.', en: 'The initial tutorial is gone: the welcome guide is now the guided tour, which starts on its own the first time you open the app and can be replayed from Settings.' },
+    ],
+  },
+  {
+    version: '1.0.3',
+    date: '2026-12-01',
+    title: { it: 'Rifiniture', en: 'Polish' },
+    items: [
+      { it: 'Piccoli aggiustamenti interni per tenere l’app in ordine.', en: 'Small internal tweaks to keep the app tidy.' },
+    ],
+  },
+  {
+    version: '1.0.2',
+    date: '2026-12-01',
+    title: { it: 'Sempre aggiornato', en: 'Always up to date' },
+    items: [
+      { it: 'Da ora, a ogni aggiornamento, qui trovi cosa è cambiato.', en: 'From now on, every update will tell you here what changed.' },
+      { it: 'La versione dell’app si vede in fondo alle Impostazioni.', en: 'The app version is shown at the bottom of Settings.' },
+      { it: 'Il logo ora dice FM Coach in ogni schermata.', en: 'The logo now reads FM Coach on every screen.' },
+    ],
+  },
+  {
+    version: '1.0.1',
+    date: '2026-12-01',
+    title: { it: 'Nasce FM Coach', en: 'Meet FM Coach' },
+    items: [
+      { it: 'Nuovo nome e nuova identità: l’app si chiama FM Coach.', en: 'New name and identity: the app is now called FM Coach.' },
+    ],
+  },
+]

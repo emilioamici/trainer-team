@@ -13,7 +13,7 @@ const canSee = (f, u) => f.owner === u || f.granted.has(u)
 
 async function setup(browser, email, who) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
-  await ctx.addInitScript((email) => {
+  await ctx.addInitScript((email) => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:cfg:clientId', 'cid.apps.googleusercontent.com')
     localStorage.setItem('trainer:cfg:apiKey', 'key'); localStorage.setItem('trainer:cfg:appId', '123')
     localStorage.setItem('trainer:demo', '0'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:cfg:pushUrl', 'https://worker.test')
@@ -103,6 +103,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
   // coach crea atleta, invita, aggiunge un allenamento
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
+  await cp.getByRole('tab', { name: 'Atleta individuale', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Luca Rossi'); await cp.getByLabel('Email Google dell’atleta (facoltativa per invito)').fill('atleta@x.it')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
   await nav(cp, 'Atleti'); await cp.getByRole('button', { name: 'Impostazioni', exact: true }).nth(1).click() // scheda dell'atleta (la creazione apre il suo piano)
@@ -125,7 +126,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await openSettings(ap); await ap.getByRole('button', { name: /Collegati a un Coach/ }).click()
   await ap.getByLabel('Link d’invito o codice').fill(f.id); await ap.getByRole('button', { name: 'Collega', exact: true }).click(); await ap.waitForSelector('text=Collegato!')
   await ap.keyboard.press('Escape'); await nav(ap, 'Oggi'); await ap.waitForSelector('text=Test 10 km')
-  await ap.getByRole('button', { name: 'Completa', exact: true }).click()
+  await ap.getByRole('button', { name: 'Completa & inserisci feedback' }).click()
   await ap.getByRole('button', { name: '8', exact: true }).click(); await ap.getByRole('button', { name: 'Salva', exact: true }).click()
   await sleep(4500)
   const n2 = log.filter((x) => x.startsWith('notify:') && x.includes('Luca Rossi'))

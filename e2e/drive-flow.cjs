@@ -10,7 +10,7 @@ const canSee = (f, u) => f.owner === u || f.granted.has(u)
 
 async function setup(browser, email) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
-  await ctx.addInitScript((email) => {
+  await ctx.addInitScript((email) => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:cfg:clientId', 'cid.apps.googleusercontent.com')
     localStorage.setItem('trainer:cfg:apiKey', 'key'); localStorage.setItem('trainer:cfg:appId', '123')
     localStorage.setItem('trainer:demo', '0'); localStorage.setItem('trainer:tutorial_completed', 'true')
@@ -77,6 +77,7 @@ const today = new Date(); const iso = `${today.getFullYear()}-${String(today.get
   ok(true, 'coach collegato a Google dalla schermata di accesso')
   await nav(cp, 'Atleti')
   await cp.getByRole('button', { name: 'Aggiungi', exact: true }).first().click()
+  await cp.getByRole('tab', { name: 'Atleta individuale', exact: true }).click()
   await cp.getByLabel('Nome atleta').fill('Luca Rossi')
   await cp.getByLabel('Email Google dell’atleta (facoltativa per invito)').fill('atleta@x.it')
   await cp.getByRole('button', { name: 'Crea atleta' }).click()
@@ -110,7 +111,7 @@ const today = new Date(); const iso = `${today.getFullYear()}-${String(today.get
   await new Promise((r) => setTimeout(r, 2000))
   ok([...files.values()].some((f) => f.owner === 'atleta@x.it' && f.name === 'training-plan-personal.json'), 'atleta: il file personale su Drive viene creato subito dopo l’accesso')
   await ap.getByRole('button', { name: /Collegati a un Coach/ }).click()
-  await ap.getByLabel('Link d’invito o codice').fill(`https://x.github.io/trainer-team/#join=${athleteFile.id}`)
+  await ap.getByLabel('Link d’invito o codice').fill(`https://x.github.io/marziali-trainer/#join=${athleteFile.id}`)
   await ap.getByRole('button', { name: 'Collega', exact: true }).click()
   await ap.waitForSelector('text=Collegato!')
   ok(athleteFile.granted.has('atleta@x.it'), 'l’atleta ha aperto il file tramite Picker')
@@ -119,7 +120,7 @@ const today = new Date(); const iso = `${today.getFullYear()}-${String(today.get
   ok(true, 'l’atleta vede il piano del coach in "Oggi"')
   // l'atleta non può modificare (athleteCanEdit = false) ma può registrare il feedback
   ok(await ap.getByRole('button', { name: 'Dettagli' }).count() === 0, 'atleta senza permesso di modifica: nessun pulsante Dettagli/Modifica')
-  await ap.getByRole('button', { name: 'Completa', exact: true }).click()
+  await ap.getByRole('button', { name: 'Completa & inserisci feedback' }).click()
   await ap.getByRole('button', { name: '7', exact: true }).click()
   await ap.getByLabel('Durata (min)').fill('55');
   await ap.getByLabel('Commento per il coach').fill('Gambe pesanti nel finale')

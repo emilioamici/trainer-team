@@ -1,4 +1,4 @@
-# Trainer Team 🏋️
+# FM Coach 🏋️
 
 Web app **mobile-first (PWA)** per gestire e tracciare piani di allenamento — running, Hyrox, fitness funzionale, palestra, tennis — con ruoli **Atleta** e **Coach** e sincronizzazione su **Google Drive**. Nessun backend per i dati: tutto gira nel browser e i dati stanno nel tuo Drive. Un **Worker Cloudflare facoltativo** aggiunge l'accesso persistente e le notifiche push (vedi sotto).
 
@@ -11,19 +11,14 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
 - **Oggi** – l'allenamento del giorno a blocchi (riscaldamento / blocco centrale / defaticamento), note del coach, "Completa & inserisci feedback".
 - **Timer e superset** – dal tasto «Timer» (Oggi) o «Avvia timer» (dettaglio sessione) parte un timer guidato: serie, recuperi, esercizi a tempo (campo *Durata*) o da spuntare con «Fatto», +15 s di recupero, pausa/salta/indietro, suoni e vibrazione, schermo sempre acceso (Wake Lock); a fine allenamento il tempo precompila il feedback. «Timer rapido» in Oggi: lavoro/recupero/giri liberi. Nell'editor «Aggiungi superset» o «Unisci al precedente in superset»: gli esercizi si alternano (A1, B1, recupero, A2, B2…). Nel JSON basta lo stesso `supersetId` su blocchi consecutivi. Limite iPhone: a schermo bloccato il web non può suonare.
 - **Importa con AI** (Coach, serve il Worker con `GEMINI_API_KEY`) – in Importa, «Converti un file con l'AI»: PDF/foto/CSV letti da Gemini (piano gratuito) con tetto mensile; il JSON compare per il controllo prima dell'import. Vedi `worker/README.md`.
-- **Grafica minimal** – come money-duo: superfici piatte con un filo sottile, niente ombre, sfocature, sfumature o macchie di colore; barra di navigazione piena, angoli più sobri.
-- **Interfaccia compatta** – spaziature, angoli, titoli e pulsanti ridotti per vedere più contenuto per schermata.
-- **Strumenti per il coach** –
-  - *Scrivi come in Excel*: nel Piano ogni giorno ha una riga di testo («4 km fondo + 6x1000 @3'45'' rec 2' + 2 km scarico»), che diventa un allenamento a blocchi; stessa cosa nell'editor («Interpreta»). Sposta un allenamento di un giorno (scambia se occupato), incolla righe da Excel (data + allenamento) ed esporta il piano in CSV per Excel.
-  - *Panoramica* in Atleti: per ogni atleta oggi, settimana, km fatti/previsti, sedute da registrare e segnali (fastidi, RPE alto, commenti con «dolore»…), con chi ha più bisogno di attenzione in cima.
-  - *Risultati dall'orologio*: nel feedback di una corsa si carica il file FIT, GPX o TCX (Garmin, Strava…): km, passo, battiti, cadenza, dislivello e parziali si compilano da soli e vengono confrontati con il piano (ritmo previsto/reale per ripetuta). Il file si legge sul dispositivo, non viene caricato altrove.
-  - *Km Q / F / M / D+* di settimana e mese nel Piano, come le colonne del foglio.
-  - *Fastidi fisici* (zona e intensità) con andamento, e *commenti* coach ⇄ atleta su ogni seduta con notifica.
-- **Gare e obiettivi** – una seduta può essere una gara (distanza e tempo obiettivo; «Nome (10km)» nella riga rapida la crea da sola). Oggi mostra la *prossima gara* con il conto alla rovescia; in Piano e Progressi c'è «Gare e primati» (prossime gare, primati per distanza, risultati con lo scarto dall'obiettivo); la panoramica del coach segna la prossima gara di ogni atleta. Il tempo ufficiale si scrive nel feedback (o si legge dal file FIT/GPX/TCX).
-- **Piano** – vista settimanale e mensile, aggiunta/modifica/duplica/elimina sessioni, copia della settimana precedente, **import/export JSON** (con modello di esempio).
+- **Temi colore** – Profilo → Aspetto → Colori: 7 palette (Notte viola, Caffè bordeaux, Foresta, Rubino e blu, Oceano, Pesca e rosa, Junior Tennis Perugia con il suo logo al posto di quello dell'app) oltre al Classico, ognuna con variante chiara e scura. Si rigenerano con `node scripts/gen-palettes.mjs` (modifica i colori lì, non in `src/palettes.css`).
+- **FM Coach, mascotte e icona** – nome «FM Coach»; tre mascotte (coach, «Ragazzo» e «Ragazza» per gli atleti, in `public/brand/mascot-*.webp`, intere e a mezzobusto; il coach sceglie quella di ogni atleta o gruppo dall'icona delle impostazioni sulla scheda → Mascotte) compaiono in accesso, intestazione (avatar in base al ruolo), stati vuoti, timer, tutorial e impostazioni. L'icona è il mezzobusto del coach con il cappellino su grigio antracite, con la scritta «FM Coach» (nelle favicon solo il mezzobusto): si rigenera con `python3 scripts/gen-icons.py` (serve Pillow; la scritta è già disegnata in `scripts/icon-wordmark.png`).
+- **Modalità Nostalgia** (solo coach, Impostazioni → Aspetto) – tema sempre scuro, mascotte e logo «LUCE» in oro al posto di «FM». Per dispositivo; vale solo mentre il ruolo è Coach.
+- **Info sull'app** (Impostazioni): versione, «Novità» e i riferimenti dell'autore con i pulsanti per LinkedIn e Instagram (gli indirizzi sono in `src/lib/about.ts`; un pulsante compare solo se il suo indirizzo è impostato).
+- **Piano** – vista settimanale e mensile, aggiunta/modifica/duplica/elimina sessioni, copia della settimana precedente, **import/export JSON** (con modello di esempio), **PDF del piano completo da stampare** (Importa / Esporta → «Tutto il piano in PDF»: A4, per settimane, con intestazione e numeri di pagina; la libreria jsPDF si carica solo all'uso).
 - **Atleti / Progressi** – *Coach*: elenco atleti, completamento settimanale, feedback recenti, inviti. *Atleta*: sessioni, ore, km, RPE medio, grafici e storico.
 - **Profilo** – ruolo (Atleta/Coach, cambiabile in ogni momento), tema e lingua (italiano/inglese), Client ID, stato di sincronizzazione, collegamento a un coach, backup.
-- **Tutorial e tour guidato**: il tutorial iniziale spiega i concetti; il *tour guidato* (Impostazioni → «Tour guidato», o dall'ultimo passo del tutorial) evidenzia i pulsanti reali dell'app, cambiando scheda da solo, con passi diversi per coach e atleta.
+- **Tour guidato** (è la guida iniziale): parte da solo alla prima apertura, con un benvenuto e poi evidenzia i pulsanti reali dell'app, cambiando scheda da solo, con passi diversi per coach e atleta; spiega anche come aggiungere l'app alla schermata Home (iPhone/iPad e Android). Si rivede da Impostazioni → «Tour guidato». La descrizione del sito e della PWA è «L'app ufficiale del Coach Francesco Marziali» (`index.html` e manifest in `vite.config.ts`). La **prima schermata in assoluto**, prima dell'accesso, è la scelta della lingua (italiano o inglese): compare una volta sola e si cambia da Impostazioni → Aspetto.
 - **Modalità demo**: senza login l'app funziona subito con dati di esempio (Profilo → Backup e dati per nasconderli).
 - **Offline-first**: copia locale in IndexedDB; sincronizzazione ogni 2 minuti, dopo ogni modifica (debounce 2 s), alla riconnessione e col pulsante "Sincronizza ora".
 
@@ -55,14 +50,14 @@ L'app chiede **solo** lo scope `https://www.googleapis.com/auth/drive.file`: ved
 
 ## Configurare Google Cloud (passo per passo)
 
-1. Vai su <https://console.cloud.google.com/> e crea un **progetto** (es. "Trainer Team").
+1. Vai su <https://console.cloud.google.com/> e crea un **progetto** (es. "FM Coach").
 2. **API e servizi → Libreria** → abilita **Google Drive API** e **Google Picker API**.
 3. **API e servizi → Schermata consenso OAuth** (Google Auth Platform): tipo *Esterno*; nome app, email di supporto; in *Accesso ai dati* aggiungi lo scope `.../auth/drive.file` (non sensibile: non richiede verifica). Aggiungi come **utenti di prova** i tuoi account (e quelli di coach/atleti) finché l'app è in modalità *Testing*. **Attenzione:** in modalità *Testing* Google fa scadere il token di rinnovo dopo **7 giorni**, quindi l'accesso persistente del Worker non dura. Per la persistenza vera passa l'app in **Produzione** (*Pubblico → Pubblica app*): con il solo scope `drive.file` non serve nessuna verifica. *Non caricare un logo*: obbligherebbe alla verifica dell'app.
 4. **Credenziali → Crea credenziali → ID client OAuth** → tipo **Applicazione web**. In **Origini JavaScript autorizzate** aggiungi:
-   - `https://<tuo-utente>.github.io` (solo schema + dominio, **senza** percorso)
+   - `https://fm-coach.it` (o `https://<tuo-utente>.github.io`): solo schema + dominio, **senza** percorso
    - `http://localhost:5173` per lo sviluppo.
    Copia il **Client ID** (è pubblico).
-5. **Credenziali → Crea credenziali → Chiave API**: copiala e **limitala** (restrizione per sito web: `https://<tuo-utente>.github.io/*` e `http://localhost:5173/*`; restrizione API: *Google Picker API*).
+5. **Credenziali → Crea credenziali → Chiave API**: copiala e **limitala** (restrizione per sito web: `https://fm-coach.it/*` e `http://localhost:5173/*`; restrizione API: *Google Picker API*).
 6. Il **numero del progetto** (Console → Impostazioni progetto) è l'`APP_ID` del Picker.
 
 > Il Picker (API key + App ID) serve **solo** se non usi il ponte del Worker. Senza, la modalità Solo Atleta e il coach funzionano comunque.
@@ -72,7 +67,7 @@ L'errore viene da Google, non dall'app: la chiave API della build non è accetta
 1. **Variabile giusta**: `VITE_GOOGLE_API_KEY` in GitHub → Settings → Secrets and variables → Actions → **Variables** (non Secrets), senza spazi o a capo, e il deploy rifatto dopo averla salvata. Deve essere la *chiave API* (inizia per `AIza…`), non il Client ID.
 2. **Stesso progetto**: la chiave API, il Client ID e l'App ID (numero del progetto) devono essere dello **stesso** progetto Google Cloud.
 3. **API abilitata**: nel progetto devono essere abilitate **Google Picker API** e **Google Drive API** (API e servizi → Libreria).
-4. **Restrizioni della chiave**: *Restrizioni applicazione* → *Siti web* con `https://<tuo-utente>.github.io/*` (con `/*` finale, senza il nome del repository nell'origine); *Restrizioni API* → *Google Picker API* (provando, anche senza restrizioni per escludere questa causa). Dopo la modifica Google impiega qualche minuto.
+4. **Restrizioni della chiave**: *Restrizioni applicazione* → *Siti web* con `https://fm-coach.it/*` (con `/*` finale); *Restrizioni API* → *Google Picker API* (provando, anche senza restrizioni per escludere questa causa). Dopo la modifica Google impiega qualche minuto.
 5. **Cache dell'app**: dopo un nuovo deploy chiudi e riapri l'app (o aggiorna la pagina) per scaricare la versione nuova.
 Con il ponte del Worker attivo non serve nulla di tutto questo.
 
@@ -89,6 +84,7 @@ Nessun segreto nel repository: sono variabili **pubbliche** della build (hanno l
 | `VITE_GOOGLE_CLIENT_ID` | Client ID OAuth (tipo Web) |
 | `VITE_GOOGLE_API_KEY` | Chiave API ristretta al Picker |
 | `VITE_GOOGLE_APP_ID` | Numero del progetto Google Cloud |
+| `VITE_COACH_EMAILS` | *(facoltativa)* email degli account Google che possono entrare come Coach, separate da virgola. Nell'app finiscono solo gli hash SHA-256, non gli indirizzi. Gli altri account restano atleti (la scelta Coach sparisce dalle impostazioni; sparisce anche a chi non ha fatto l'accesso con Google, e «Prova senza account» vale solo come atleta). Con la variabile impostata l'app è privata: l'atleta entra solo su invito del coach (nessuna demo, niente piano personale), vede solo il piano del coach e nome e disciplina li decide il coach; il coach sceglie se può modificarlo (`athleteCanEdit`). Senza variabile nessuna restrizione. Per bloccare anche l'importazione con AI imposta lo stesso indirizzo in `AI_ALLOWED_EMAILS` sul Worker |
 | `VITE_PUSH_URL` | *(Worker)* indirizzo del Worker, senza `/` finale |
 | `VITE_VAPID_PUBLIC_KEY` | *(Worker)* chiave pubblica VAPID per le push |
 
@@ -109,8 +105,14 @@ I flussi coach → invito → atleta → feedback → offline (`e2e/drive-flow.c
 
 1. Su GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. Imposta le tre variabili (sopra).
-3. Fai push su `main`: `.github/workflows/deploy.yml` esegue test e build (con `BASE_PATH=/<nome-repo>/`, letto da `vite.config.ts`) e pubblica. L'indirizzo sarà `https://<utente>.github.io/<nome-repo>/`.
+3. Fai push su `main`: `.github/workflows/deploy.yml` esegue test e build (con `BASE_PATH=/`, letto da `vite.config.ts`) e pubblica. L'indirizzo è il dominio personalizzato **`https://fm-coach.it/`** (vedi sotto); senza dominio personalizzato sarebbe `https://<utente>.github.io/<nome-repo>/` e `BASE_PATH` andrebbe impostato a `/<nome-repo>/` nel workflow.
 4. Su iPhone: Safari → Condividi → **Aggiungi alla schermata Home**.
+
+### Dominio personalizzato (fm-coach.it, registrato su Register.it)
+1. **DNS su Register.it** (zona DNS del dominio, TTL basso): quattro record `A` su `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; quattro `AAAA` su `@` → `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`; un `CNAME` `www` → `<utente>.github.io`. Elimina record `A`/`AAAA` preesistenti e reindirizzamenti web di Register.it.
+2. **GitHub → Settings → Pages → Custom domain**: `fm-coach.it`, poi **Enforce HTTPS** quando il certificato è pronto. Con il deploy da GitHub Actions non serve il file `CNAME`.
+3. **Google Cloud**: aggiungi `https://fm-coach.it` alle *Origini JavaScript autorizzate* del client OAuth (e alle restrizioni della chiave API, se la usi). Con il Worker: `ALLOWED_ORIGINS` deve includere `https://fm-coach.it` (poi `npx wrangler deploy`).
+4. Chi aveva aggiunto l'app alla schermata Home dal vecchio indirizzo `github.io` deve rimuoverla e riaggiungerla.
 
 ## Import / export del piano
 
@@ -120,6 +122,15 @@ I flussi coach → invito → atleta → feedback → offline (`e2e/drive-flow.c
 { "day": 1, "title": "Ripetute 6×800 m", "discipline": "run_quality",
   "blocks": [ { "phase": "main", "title": "Ripetute", "sets": "6", "distance": "800 m", "pace": "4:05 /km", "rest": "90'' trotando" } ] }
 ```
+
+## Versioni e novità
+
+La versione è `1.0.<numero della PR>` (fonte: `package.json`, mostrata in Impostazioni). A ogni aggiornamento l'app mostra una volta lo sheet **Novità** con le modifiche (voci in `src/lib/changelog.ts`); si riapre da Impostazioni → Novità. Una verifica automatica sulle PR controlla che versione (in `package.json` e `package-lock.json`) e voce di changelog in `src/lib/changelog.ts` siano aggiornate: a ogni PR si imposta la versione a `1.0.<numero PR>` e si aggiunge la voce in cima.
+
+### Release e aggiornamenti automatici
+- **CI** (`.github/workflows/ci.yml`): su ogni PR esegue tipi, test, build, un audit delle dipendenze (solo avviso) e gli e2e nel browser.
+- **Release** (`.github/workflows/release.yml`): a ogni merge su `main`, se la versione è nuova crea il tag `v<versione>` e la GitHub Release con le note del changelog (`scripts/release-notes.mjs`); se esiste già non fa nulla.
+- **Dependabot** (`.github/dependabot.yml`): ogni lunedì apre una PR con gli aggiornamenti minori e patch delle dipendenze (e ogni mese quelli delle GitHub Actions); gli aggiornamenti maggiori arrivano a parte. Le sue PR non seguono la regola della versione `1.0.<PR>`.
 
 ## Privacy
 
@@ -137,6 +148,7 @@ public/push-sw.js                  gestione push nel service worker (mostra semp
   state/engine.ts                  piani, registro coach, sincronizzazione (pull→merge→push), inviti
   lib/db.ts                        schema, parseDb, merge per record, mutazioni, statistiche
   lib/planIO.ts                    import/export JSON e modello
+  lib/planPdf.ts                   PDF del piano (jsPDF, caricata a richiesta)
   pages/                           Oggi · Piano · Atleti/Progressi · Profilo
   components/                      UI (vetro, fogli, accordion…), editor allenamento, feedback
   i18n/                            italiano (chiavi) + inglese, con test-guardia

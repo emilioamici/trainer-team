@@ -37,11 +37,6 @@ export interface WorkoutBlock {
   supersetId?: string // blocchi consecutivi con lo stesso id formano un superset
 }
 
-/** Parziale (lap) di un'attività: distanza in metri, tempo in secondi, battiti medi. */
-export interface LapSummary { d: number; t: number; hr?: number }
-/** Fastidio fisico: zona del corpo e intensità 0-10. */
-export interface PainEntry { zone: string; level: number }
-
 export interface WorkoutFeedback {
   durationMin?: number
   distanceKm?: number
@@ -49,21 +44,8 @@ export interface WorkoutFeedback {
   rpe?: number // 1-10
   feel?: Feel
   comment?: string
-  // dati letti da un file dell'attività (Garmin/Strava: FIT, GPX, TCX)
-  elevGain?: number // dislivello positivo in metri
-  avgHr?: number
-  maxHr?: number
-  cadence?: number // passi/min
-  laps?: LapSummary[]
-  pain?: PainEntry[]
-  timeSec?: number // tempo ufficiale di una gara, in secondi
   loggedAt: string
 }
-
-/** Una seduta che è una gara. */
-export interface RaceInfo { distanceKm: number; goalSec?: number }
-
-export interface SessionComment { id: string; by: 'coach' | 'athlete'; name?: string; text: string; at: string }
 
 export interface WorkoutSession {
   id: string
@@ -82,10 +64,6 @@ export interface WorkoutSession {
   updatedAt: string
   // Registro presenze per gruppi scuola tennis:
   attendance?: string[]
-  // filo di commenti coach ⇄ atleta sulla seduta
-  comments?: SessionComment[]
-  // gara: distanza e tempo obiettivo (il tempo reale sta nel feedback)
-  race?: RaceInfo
 }
 
 export interface ScheduleSlot {
@@ -94,6 +72,9 @@ export interface ScheduleSlot {
   startTime: string // "15:30"
   endTime: string // "17:00"
 }
+
+/** Mascotte dell'atleta scelta dal coach (vedi lib/mascots.ts). */
+export type AthleteMascotId = 'atleta' | 'atleta-f'
 
 export interface AthleteProfile {
   id: string
@@ -109,6 +90,7 @@ export interface AthleteProfile {
   color?: string // id colore tema (es. 'blue', 'yellow', 'emerald', ecc.)
   icon?: string // id icona (es. 'users', 'trophy', 'flame', ecc.)
   scheduleSlots?: ScheduleSlot[] // slot strutturati giorno/orario
+  mascot?: AthleteMascotId // mascotte che l'atleta vede nell'app, scelta dal coach
 }
 
 export interface DbMeta {
@@ -119,11 +101,26 @@ export interface DbMeta {
   revision: number
 }
 
+/** Una misurazione/test fisico (salto, sprint, massimale…): un valore a una data, per costruire lo storico e il grafico. */
+export interface Measurement {
+  id: string
+  date: string // AAAA-MM-GG
+  /** id di una misura predefinita (cmj, squat…) oppure «custom» con `label` e `unit` scelti dal coach */
+  metric: string
+  label?: string
+  unit?: string
+  value: number
+  note?: string
+  updatedAt: string
+}
+
 export interface TrainingPlanDatabase {
   schemaVersion: number
   meta: DbMeta
   athlete: AthleteProfile
   sessions: WorkoutSession[]
+  /** test e misurazioni (campo facoltativo: i file e i client più vecchi non lo conoscono e lo ignorano) */
+  measurements?: Measurement[]
   deleted: Record<string, string> // lapidi: id → data di eliminazione
 }
 
@@ -144,12 +141,24 @@ export interface RegistryEntry {
   color?: string
   icon?: string
   scheduleSlots?: ScheduleSlot[]
+  mascot?: AthleteMascotId
+}
+
+/** Modello di allenamento riutilizzabile (sta nel registro del coach, quindi si ritrova su ogni suo dispositivo): una sessione senza data né registro. */
+export interface WorkoutTemplate {
+  id: string
+  name: string
+  discipline: Discipline
+  coachNotes: string
+  blocks: WorkoutBlock[]
+  updatedAt: string
 }
 
 export interface CoachRegistry {
   schemaVersion: number
   coachName: string
   athletes: RegistryEntry[]
+  templates: WorkoutTemplate[]
   deleted: Record<string, string>
   updatedAt: string
 }

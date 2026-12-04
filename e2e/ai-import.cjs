@@ -6,7 +6,7 @@ const W = 'https://worker.test'
 ;(async () => {
   const b = await chromium.launch()
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', colorScheme: 'dark' })
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', 'coach')
     localStorage.setItem('trainer:cfg:pushUrl', 'https://worker.test')
     sessionStorage.setItem('trainer:token', JSON.stringify({ token: 'tok-fake', exp: Date.now() + 3600_000 }))
@@ -27,7 +27,7 @@ const W = 'https://worker.test'
   })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
   await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
-  await p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).click()
+  await p.getByRole('navigation').getByRole('button', { name: 'Gruppi', exact: true }).click()
   await p.getByRole('button', { name: 'Importa / Esporta' }).click(); await p.getByRole('tab', { name: 'Importa' }).click()
   const fold = p.getByRole('button', { name: /Hai già un piano in un file/ })
   if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()

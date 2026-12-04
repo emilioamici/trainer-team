@@ -1,0 +1,41 @@
+// E2E (demo): Impostazioni → «Info sull'app»: versione, Novità, autore e collegamenti (si aprono in una nuova scheda).
+// Uso: npm run build && npx vite preview --port 4173 &  poi  node e2e/about.cjs [cartella-screenshot]
+const { chromium } = require('playwright')
+const fs = require('node:fs')
+const BASE = 'http://localhost:4173/'
+const SHOTS = process.argv[2]
+const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.exitCode = 1 }
+;(async () => {
+  const version = JSON.parse(fs.readFileSync(__dirname + '/../package.json', 'utf8')).version
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
+  await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
+  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
+  const sheet = p.getByRole('dialog').last()
+  const head = sheet.getByRole('button', { name: /Info sull’app/ })
+  ok(await head.count() === 1, 'Impostazioni: c’è la sezione «Info sull’app»')
+  ok((await head.innerText()).includes(`Versione ${version}`), `sezione chiusa: riepilogo «Versione ${version}»`)
+  ok(await sheet.getByText(/FM Coach · versione/).count() === 0, 'la vecchia riga della versione in fondo non c’è più')
+  await head.click()
+  ok(await sheet.getByText(`Versione ${version}`).count() >= 1, 'aperta: mostra la versione dell’app (da package.json)')
+  ok(await sheet.getByText('L’app ufficiale del Coach Francesco Marziali').count() === 1, 'aperta: la descrizione dell’app')
+  ok(await sheet.getByText('Emilio Amici', { exact: true }).count() === 1, 'aperta: «Creata da Emilio Amici»')
+  ok(await sheet.getByRole('link', { name: /GitHub/ }).count() === 0, 'niente GitHub tra i collegamenti')
+  const li = sheet.getByRole('link', { name: /LinkedIn/ }), ig = sheet.getByRole('link', { name: /Instagram/ })
+  ok(await li.getAttribute('href') === 'https://www.linkedin.com/in/emilioamici' && await li.getAttribute('target') === '_blank', 'LinkedIn: indirizzo giusto, nuova scheda')
+  ok(await ig.getAttribute('href') === 'https://www.instagram.com/emilioamici' && await ig.getAttribute('target') === '_blank', 'Instagram: indirizzo giusto, nuova scheda')
+  ok(await sheet.locator('a[href^="https://"][target="_blank"]').count() === 2, 'due collegamenti esterni in tutto (LinkedIn e Instagram)')
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/about.png` })
+  await sheet.getByRole('button', { name: /Novità/ }).click()
+  await p.getByRole('dialog', { name: 'Novità' }).waitFor({ timeout: 5000 })
+  ok(true, '«Novità» si apre da Info sull’app')
+  ok(await p.getByRole('dialog', { name: 'Impostazioni' }).count() === 1, '«Novità» si apre sopra le Impostazioni, che restano aperte dietro')
+  ok(await p.getByRole('dialog', { name: 'Novità' }).locator('svg.lucide-sparkles').count() === 0 && await sheet.locator('svg.lucide-sparkles').count() === 0, '«Novità» non usa più l’icona delle scintille (quella dell’AI)')
+  ok(await p.getByRole('dialog', { name: 'Novità' }).getByText(`Versione ${version}`).count() >= 1, '«Novità» mostra la versione corrente in cima')
+  await p.getByRole('dialog', { name: 'Novità' }).getByRole('button', { name: 'Ho capito' }).click()
+  await p.getByRole('dialog', { name: 'Novità' }).waitFor({ state: 'detached' })
+  ok(await p.getByRole('dialog', { name: 'Impostazioni' }).count() === 1, 'chiusa «Novità», le Impostazioni sono ancora lì')
+  ok(errs.length === 0, 'nessun errore in console ' + errs.join(' | '))
+  await b.close()
+})().catch((e) => { console.error('ERRORE', e); process.exit(1) })

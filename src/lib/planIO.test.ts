@@ -9,8 +9,21 @@ import {
   parsePlanFile,
   templatePlan,
 } from './planIO'
-import { addSessions, blankSession, newAthlete, newDb } from './db'
+import { addSessions, blankSession, newAthlete, newDb, replaceSessions } from './db'
 import type { Source } from '../types'
+
+describe('importazione con sovrascrittura', () => {
+  const mk = (date: string, title: string) => ({ ...blankSession(date, 'coach'), title })
+  it('senza sovrascrittura una reimportazione crea doppioni, con sovrascrittura no', () => {
+    let db = newDb(newAthlete('T'), 'x')
+    db = addSessions(db, [mk('2026-03-02', 'A'), mk('2026-03-09', 'Altra settimana')], 'x')
+    const file = [mk('2026-03-02', 'A modificato')]
+    expect(addSessions(db, file, 'x').sessions.filter((s) => s.date === '2026-03-02')).toHaveLength(2)
+    const out = replaceSessions(db, file, 'x')
+    expect(out.sessions.filter((s) => s.date === '2026-03-02').map((s) => s.title)).toEqual(['A modificato'])
+    expect(out.sessions.some((s) => s.title === 'Altra settimana')).toBe(true) // i giorni fuori dal file non si toccano
+  })
+})
 
 describe('import/export piano', () => {
   it('il modello si importa partendo dal lunedì scelto', () => {

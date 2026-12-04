@@ -197,35 +197,23 @@ export function formatSchedule(slots: ScheduleSlot[]): string {
     .join(', ')
 }
 
+const fullDayOf = (raw: string): string | undefined =>
+  Object.keys(WEEK_DAYS_SHORT).find(
+    (d) => d.toLowerCase().startsWith(raw.toLowerCase()) || WEEK_DAYS_SHORT[d]?.toLowerCase() === raw.toLowerCase(),
+  )
+
+/** Legge un orario scritto a mano. Accetta «Lun 15:30-17:00», «Lunedì 15:30 - 17:00» e anche più giorni con un solo orario
+ *  («Lun - Mer - Ven 16:30 - 18:00» diventa tre fasce). Il testo che non è un giorno della settimana si scarta. */
 export function parseScheduleToSlots(scheduleStr?: string): ScheduleSlot[] {
   if (!scheduleStr) return []
-  const parts = scheduleStr.split(',').map((p) => p.trim()).filter(Boolean)
   const slots: ScheduleSlot[] = []
-
-  for (const p of parts) {
-    // E.g. "Lun 15:30-17:00" or "Lunedì 15:30 - 17:00"
-    const match = p.match(/^([a-zA-ZÀ-ÿ0-9-]+)\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/i)
-    if (match) {
-      const rawDay = match[1]
-      const fullDay =
-        Object.keys(WEEK_DAYS_SHORT).find(
-          (d) =>
-            d.toLowerCase().startsWith(rawDay.toLowerCase()) ||
-            WEEK_DAYS_SHORT[d]?.toLowerCase() === rawDay.toLowerCase()
-        ) || rawDay
-      slots.push({
-        id: uid('slot-'),
-        day: fullDay,
-        startTime: match[2],
-        endTime: match[3],
-      })
-    } else {
-      slots.push({
-        id: uid('slot-'),
-        day: p,
-        startTime: '15:30',
-        endTime: '17:00',
-      })
+  for (const part of scheduleStr.split(',').map((p) => p.trim()).filter(Boolean)) {
+    const m = part.match(/^(.*?)\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})\s*$/)
+    const dayText = m ? m[1] : part
+    const days = dayText.split(/\s*(?:[-–/&·+]|\be\b)\s*|\s+/i).map((d) => d.trim()).filter(Boolean).map(fullDayOf)
+    if (!days.length || days.some((d) => !d)) continue
+    for (const day of days as string[]) {
+      slots.push({ id: uid('slot-'), day, startTime: m ? m[2] : '15:30', endTime: m ? m[3] : '17:00' })
     }
   }
   return slots

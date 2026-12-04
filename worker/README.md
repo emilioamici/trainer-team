@@ -34,8 +34,8 @@ Serve Node 18+ e un account Cloudflare gratuito. Dalla cartella `worker`:
    npx wrangler secret put SESSION_KEY            # output di gen-keys
    npx wrangler secret put VAPID_PRIVATE_KEY      # output di gen-keys
    ```
-5. **Deploy**: `npx wrangler deploy`. Stampa l'indirizzo, es. `https://trainer-team.tuo-account.workers.dev`. Aprendo `…/health` nel browser vedi `{"ok":true,"auth":true,"push":true}`.
-6. **Google Cloud** → Credenziali → il tuo ID client OAuth (tipo *Applicazione web*) → **URI di reindirizzamento autorizzati**: aggiungi `https://trainer-team.tuo-account.workers.dev/auth/callback`.
+5. **Deploy**: `npx wrangler deploy`. Stampa l'indirizzo, es. `https://fm-coach.tuo-account.workers.dev`. Aprendo `…/health` nel browser vedi `{"ok":true,"auth":true,"push":true}`.
+6. **Google Cloud** → Credenziali → il tuo ID client OAuth (tipo *Applicazione web*) → **URI di reindirizzamento autorizzati**: aggiungi `https://fm-coach.tuo-account.workers.dev/auth/callback`.
 7. **GitHub** → Settings → Secrets and variables → Actions → **Variables**:
    - `VITE_PUSH_URL` = indirizzo del Worker (senza `/` finale)
    - `VITE_VAPID_PUBLIC_KEY` = la chiave pubblica VAPID

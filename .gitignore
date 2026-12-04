@@ -6,6 +6,10 @@ dev-dist
 *.log
 .DS_Store
 
+# Istruzioni locali di Claude Code: restano solo sul computer, non nel repository
+CLAUDE.md
+.claude/
+
 worker/wrangler.toml
 worker/.wrangler
 worker/.dev.vars

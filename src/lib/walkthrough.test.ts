@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isWalkthroughDone, markWalkthroughDone, placeTooltip, resetWalkthrough, stepsFor } from './walkthrough'
+import { detectPlatform, installStep, isWalkthroughDone, markWalkthroughDone, placeTooltip, resetWalkthrough, shouldAutoStartTour, stepsFor } from './walkthrough'
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(p) ? [p] : [] })
 const anchors = new Set<string>()
@@ -57,5 +57,51 @@ describe('stato del tour', () => {
     expect(isWalkthroughDone()).toBe(false)
     markWalkthroughDone(); expect(isWalkthroughDone()).toBe(true)
     resetWalkthrough(); expect(isWalkthroughDone()).toBe(false)
+  })
+})
+
+describe('installazione come app (PWA)', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+  const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15'
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
+  const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+  it('riconosce iPhone, iPad (anche in modalità desktop), Android e computer', () => {
+    expect(detectPlatform(IPHONE, 5)).toBe('ios')
+    expect(detectPlatform(IPAD, 5)).toBe('ios')
+    expect(detectPlatform(IPAD, 0)).toBe('other') // un vero Mac non ha schermo touch
+    expect(detectPlatform(ANDROID, 5)).toBe('android')
+    expect(detectPlatform(WIN, 0)).toBe('other')
+  })
+  it('le istruzioni sono separate per iOS e Android e partono dal dispositivo in uso', () => {
+    const s = installStep('android')
+    expect(s.tabs?.map((x) => x.id)).toEqual(['ios', 'android'])
+    for (const x of s.tabs ?? []) { expect(x.steps.length).toBeGreaterThanOrEqual(3); expect(new Set(x.steps).size).toBe(x.steps.length) }
+    expect(s.defaultTab).toBe('android')
+    expect(installStep('ios').defaultTab).toBe('ios')
+    expect(installStep('other').defaultTab).toBe('ios')
+    expect(s.tabs?.[0].steps.join(' ')).toMatch(/Safari/); expect(s.tabs?.[1].steps.join(' ')).toMatch(/Chrome/)
+  })
+  it('il passo c’è per coach e atleta, prima delle impostazioni, e sparisce se l’app è già installata', () => {
+    for (const r of ['coach', 'athlete'] as const) {
+      const ids = stepsFor(r, { standalone: false }).map((s) => s.id)
+      expect(ids.at(-1)).toBe('settings'); expect(ids.at(-2)).toBe('install')
+      expect(stepsFor(r, { standalone: true }).some((s) => s.id === 'install')).toBe(false)
+    }
+  })
+})
+
+describe('tour come guida iniziale', () => {
+  beforeEach(() => resetWalkthrough())
+  it('parte da solo alla prima apertura e non più dopo il completamento', () => {
+    expect(shouldAutoStartTour({ legacyDone: false })).toBe(true)
+    markWalkthroughDone()
+    expect(shouldAutoStartTour({ legacyDone: false })).toBe(false)
+  })
+  it('chi aveva già completato il vecchio tutorial non rivede il tour da solo', () => {
+    expect(shouldAutoStartTour({ legacyDone: true })).toBe(false)
+  })
+  it('inizia con un benvenuto con mascotte, senza elemento evidenziato, diverso per coach e atleta', () => {
+    for (const r of ['coach', 'athlete'] as const) { const s = stepsFor(r)[0]; expect(s.id).toBe('welcome'); expect(s.mascot).toBe(true); expect(s.target).toBeUndefined() }
+    expect(stepsFor('coach')[0].title).not.toBe(stepsFor('athlete')[0].title)
   })
 })

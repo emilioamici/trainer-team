@@ -58,7 +58,7 @@ export const buildImportPrompt = ({ lang, athleteName, today }: PromptOptions): 
   const multi = JSON.stringify({ format: 'trainer-team-coach-export', version: 1, athletes: [{ athleteName: lang === 'it' ? 'Atleta 1' : 'Athlete 1', plan: { format: 'trainer-team-plan', version: 1, athlete: lang === 'it' ? 'Atleta 1' : 'Athlete 1', sessions: ['…'] } }] })
 
   if (lang === 'en') {
-    return `You convert a training plan into a JSON file for the app "Trainer Team". I am attaching a file (PDF, Excel, Word, photo, text…) that contains a ready-made training plan${athleteName ? ` for ${name}` : ''}.
+    return `You convert a training plan into a JSON file for the app "FM Coach". I am attaching a file (PDF, Excel, Word, photo, text…) that contains a ready-made training plan${athleteName ? ` for ${name}` : ''}.
 
 GOAL: read the WHOLE file and reply with ONLY valid JSON (no text before or after, no comments, no markdown), in the format below.
 
@@ -66,7 +66,7 @@ FORMAT
 ${example}
 
 FIELDS
-- Session: date ("YYYY-MM-DD") OR day (1 = Monday … 7 = Sunday) with optional week (0 = first week); title; discipline; coachNotes; blocks; status; feedback; race (only for races: { "distanceKm": 10, "goalSec": 2400 } with the goal time in seconds, optional; the official time goes in feedback.timeSec, in seconds).
+- Session: date ("YYYY-MM-DD") OR day (1 = Monday … 7 = Sunday) with optional week (0 = first week); title; discipline; coachNotes; blocks; status; feedback.
 - Block: phase ("warmup" | "main" | "cooldown"), title, and only if present in the file (all as text): sets, reps, distance, duration, pace, zone, load, rest, equipment, notes, supersetId (same short text, e.g. "A", on consecutive exercises performed as a superset).
 - status: "planned" | "done" | "partial" | "skipped". feedback: comment (text), rpe (number 1-10), durationMin (number), distanceKm (number), avgPace (text), feel ("great" | "good" | "ok" | "tired" | "bad").
 - discipline must be one of these ids (if unsure use "other"):
@@ -84,7 +84,7 @@ RULES
 
 BEFORE REPLYING, CHECK: valid JSON, no trailing commas, valid dates, disciplines from the list, nothing invented.`
   }
-  return `Converti un piano di allenamento in un file JSON per l'app «Trainer Team». Ti allego un file (PDF, Excel, Word, foto, testo…) che contiene un piano di allenamento già fatto${athleteName ? ` per ${name}` : ''}.
+  return `Converti un piano di allenamento in un file JSON per l'app «FM Coach». Ti allego un file (PDF, Excel, Word, foto, testo…) che contiene un piano di allenamento già fatto${athleteName ? ` per ${name}` : ''}.
 
 OBIETTIVO: leggi TUTTO il file e rispondi con SOLO un JSON valido (nessun testo prima o dopo, nessun commento, niente markdown), nel formato qui sotto.
 
@@ -92,7 +92,7 @@ FORMATO
 ${example}
 
 CAMPI
-- Sessione: date ("AAAA-MM-GG") OPPURE day (1 = lunedì … 7 = domenica) con week facoltativo (0 = prima settimana); title; discipline; coachNotes; blocks; status; feedback; race (solo per le gare: { "distanceKm": 10, "goalSec": 2400 } con il tempo obiettivo in secondi, facoltativo; il tempo ufficiale va in feedback.timeSec, in secondi).
+- Sessione: date ("AAAA-MM-GG") OPPURE day (1 = lunedì … 7 = domenica) con week facoltativo (0 = prima settimana); title; discipline; coachNotes; blocks; status; feedback.
 - Blocco: phase ("warmup" | "main" | "cooldown"), title e, solo se presenti nel file (tutti come testo): sets, reps, distance, duration, pace, zone, load, rest, equipment, notes, supersetId (stesso testo breve, es. "A", su esercizi consecutivi eseguiti in superset).
 - status: "planned" | "done" | "partial" | "skipped". feedback: comment (testo), rpe (numero 1-10), durationMin (numero), distanceKm (numero), avgPace (testo), feel ("great" | "good" | "ok" | "tired" | "bad").
 - discipline deve essere uno di questi id (se non sei sicuro usa "other"):

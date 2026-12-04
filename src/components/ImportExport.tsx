@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Download, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { Copy, Download, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { lang, t } from '../i18n'
 import { buildImportPrompt } from '../lib/aiPrompt'
-import { copyText, downloadJSON, downloadText, readFileText } from '../lib/files'
-import { planToCsv } from '../lib/csv'
-import { uid } from '../lib/ids'
-import { parseRows, parseWorkoutText } from '../lib/workoutText'
+import { copyText, downloadJSON, readFileText } from '../lib/files'
+import { buildAttendancePdf } from '../lib/attendancePdf'
+import { loadLogoDataUrl } from '../lib/logo'
+import { buildPlanPdf, planPdfFileName, sessionsForPdf } from '../lib/planPdf'
+import { usePdfExport } from '../lib/usePdfExport'
 import { addDays, todayISO, weekStart } from '../lib/dates'
-import { addSessions, blankSession } from '../lib/db'
+import { addSessions, replaceSessions } from '../lib/db'
 import {
   cloneSessionsWithNewIds,
   exportAllAthletes,
@@ -23,7 +24,7 @@ import { getToken } from '../services/googleDriveService'
 import { WorkerError } from '../services/workerService'
 import { useEngine } from '../state/store'
 import type { Source, TrainingPlanDatabase } from '../types'
-import { Field, Fold, Notice, Segmented, Sheet } from './ui'
+import { Field, Fold, Notice, Segmented, Sheet, Toggle } from './ui'
 
 export function ImportExportSheet({
   open,
@@ -52,15 +53,18 @@ export function ImportExportSheet({
   const [selectedSourceId, setSelectedSourceId] = useState<string>(
     initialAthleteSourceId ?? initialSrc?.id ?? e.active()?.id ?? allSources[0]?.id ?? 'personal',
   )
+  const [overwrite, setOverwrite] = useState(false)
   const [importScope, setImportScope] = useState<'selected' | 'all'>('selected')
   const [text, setText] = useState('')
   const [start, setStart] = useState(defaultWeek)
   const [err, setErr] = useState('')
-  const [rows, setRows] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const aiFile = useRef<HTMLInputElement>(null)
   const [aiOn, setAiOn] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
+  const [pdfScope, setPdfScope] = useState<'week' | 'all'>('all')
+  const [pdfFb, setPdfFb] = useState(false)
+  const pdf = usePdfExport()
   const [aiLeft, setAiLeft] = useState<string>('')
   useEffect(() => { if (open && e.role === 'coach') void aiAvailable().then(setAiOn) }, [open, e.role])
 
@@ -98,6 +102,7 @@ export function ImportExportSheet({
   const currentDb = currentSrc ? e.dbOf(currentSrc.id) : (initialDb ?? null)
   const canEdit = currentSrc ? e.canEditPlan(currentSrc) : (initialCanEdit ?? true)
   const base = `trainer-${slug(currentDb?.athlete.name ?? 'piano')}`
+
   const exportWeek = week ?? weekStart(today)
 
   const isMulti = isMultiAthletePlan(text)
@@ -111,30 +116,16 @@ export function ImportExportSheet({
       })()
     : null
 
-  const doRows = () => {
-    if (!currentSrc) return
-    const parsed = parseRows(rows, new Date().getFullYear())
-    const sessions = parsed
-      .map((r) => ({ r, w: parseWorkoutText(r.text) }))
-      .filter((x) => !x.w.rest && (x.w.blocks.length || x.w.race))
-      .map(({ r, w }) => ({ ...blankSession(r.date, currentSrc.kind === 'linked' ? 'athlete' : e.role), title: w.title, discipline: w.discipline, blocks: w.blocks.map((b) => ({ ...b, id: uid('b-') })), ...(w.race ? { race: w.race } : {}) }))
-    if (!sessions.length) { setErr(t('Nessuna riga valida: ogni riga deve iniziare con la data (es. 19/01) seguita dall’allenamento.')); return }
-    e.mutate(currentSrc.id, (d) => addSessions(d, sessions, e.by()))
-    e.announce(currentSrc.id, { type: 'plan' })
-    e.notify(t('Importate {n} sessioni', { n: sessions.length }))
-    setRows('')
-    onClose()
-  }
-
   const doExportAll = () => {
     const athletesData = coachAthleteSources
       .map((s) => ({ source: s, db: e.dbOf(s.id)! }))
       .filter((x) => !!x.db)
-    downloadJSON('trainer-team-tutti-gli-atleti.json', exportAllAthletes(athletesData))
+    downloadJSON('fm-coach-tutti-gli-atleti.json', exportAllAthletes(athletesData))
   }
 
   const doImport = () => {
     setErr('')
+    const put = overwrite ? replaceSessions : addSessions
     try {
       const monday = weekStart(start)
       const byRole = e.role === 'coach' && currentSrc?.kind !== 'linked' ? 'coach' : 'athlete'
@@ -159,7 +150,7 @@ export function ImportExportSheet({
           })
 
           if (match) {
-            e.mutate(match.id, (d) => addSessions(d, item.sessions, e.by()))
+            e.mutate(match.id, (d) => put(d, item.sessions, e.by()))
             e.announce(match.id, { type: 'plan' })
             totalSessions += item.sessions.length
             matchedCount++
@@ -175,7 +166,7 @@ export function ImportExportSheet({
 
         if (currentSrc && parsedMulti.athletes[0]?.sessions.length) {
           const first = parsedMulti.athletes[0]
-          e.mutate(currentSrc.id, (d) => addSessions(d, first.sessions, e.by()))
+          e.mutate(currentSrc.id, (d) => put(d, first.sessions, e.by()))
           e.announce(currentSrc.id, { type: 'plan' })
           e.notify(
             t('Nessun atleta corrispondente trovato: importate {n} sessioni in {name}', {
@@ -201,7 +192,7 @@ export function ImportExportSheet({
       if (e.role === 'coach' && importScope === 'all' && coachAthleteSources.length > 0) {
         for (const s of coachAthleteSources) {
           const sessions = cloneSessionsWithNewIds(r.sessions)
-          e.mutate(s.id, (d) => addSessions(d, sessions, e.by()))
+          e.mutate(s.id, (d) => put(d, sessions, e.by()))
           e.announce(s.id, { type: 'plan' })
         }
         e.notify(t('Importate {n} sessioni per {k} atleti', { n: r.sessions.length, k: coachAthleteSources.length }))
@@ -215,7 +206,7 @@ export function ImportExportSheet({
         return
       }
 
-      e.mutate(currentSrc.id, (d) => addSessions(d, r.sessions, e.by()))
+      e.mutate(currentSrc.id, (d) => put(d, r.sessions, e.by()))
       e.announce(currentSrc.id, { type: 'plan' })
       e.notify(
         r.skipped
@@ -229,9 +220,51 @@ export function ImportExportSheet({
     }
   }
 
+  // --- PDF da stampare: settimana o piano intero, con o senza feedback; per i gruppi anche il registro presenze ---
+  const isGroupDb = currentDb?.athlete.targetKind === 'group'
+  const pdfRange = pdfScope === 'week' ? { from: exportWeek, to: addDays(exportWeek, 6) } : {}
+  const pdfCount = currentDb ? sessionsForPdf(currentDb, pdfRange).length : 0
+  const runPdf = (key: 'plan' | 'attendance') => {
+    if (!currentDb) return
+    void pdf.make(key, async () => {
+      const opts = { ...pdfRange, withFeedback: pdfFb, logoDataUrl: await loadLogoDataUrl() }
+      const scope = pdfScope === 'week' ? `-${exportWeek}` : ''
+      return key === 'attendance'
+        ? { blob: await buildAttendancePdf(currentDb, opts), name: planPdfFileName(currentDb, `presenze${scope}`) }
+        : { blob: await buildPlanPdf(currentDb, opts), name: planPdfFileName(currentDb, pdfScope === 'week' ? `settimana${scope}` : 'piano') }
+    })
+  }
+  const pdfCard = currentDb ? (
+    <div className="space-y-2.5 rounded-2xl border border-line bg-surface p-3">
+      <p className="label !mb-0 flex items-center gap-1.5"><FileText size={14} />{t('PDF da stampare')}</p>
+      <Segmented id="pdfscope" value={pdfScope} onChange={setPdfScope} options={[{ value: 'all', label: t('Tutto il piano') }, { value: 'week', label: t('Questa settimana') }]} />
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-bg p-2.5">
+        <span className="text-sm font-semibold">{t('Includi feedback e RPE')}</span>
+        <Toggle checked={pdfFb} onChange={setPdfFb} label={t('Includi feedback e RPE')} />
+      </div>
+      <button className="btn btn-primary w-full" disabled={!!pdf.busy || pdfCount === 0} onClick={() => runPdf('plan')}>
+        {pdf.busy === 'plan' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+        {pdf.busy === 'plan' ? t('Preparo il PDF…') : t('Crea il PDF del piano')}
+      </button>
+      {isGroupDb && (
+        <button className="btn btn-soft w-full" disabled={!!pdf.busy || pdfCount === 0} onClick={() => runPdf('attendance')}>
+          {pdf.busy === 'attendance' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+          {pdf.busy === 'attendance' ? t('Preparo il PDF…') : t('Crea il registro presenze')}
+        </button>
+      )}
+      {pdfCount === 0 && <p className="text-xs text-muted">{t('Non c’è ancora nessun allenamento da stampare.')}</p>}
+      {pdf.ready && (
+        <button className="btn btn-soft w-full" onClick={pdf.save}>
+          <Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}
+        </button>
+      )}
+      {pdf.error && <Notice kind="warn">{pdf.error}</Notice>}
+    </div>
+  ) : null
+
   return (
     <Sheet open={open} onClose={onClose} title={t('Importa / Esporta')}>
-      <div className="space-y-3 pb-2">
+      <div className="space-y-4 pb-2">
         {e.role === 'coach' && allSources.length > 1 && (
           <Field label={t('Atleta')}>
             <select
@@ -262,6 +295,8 @@ export function ImportExportSheet({
           <div className="space-y-2">
             {currentDb && (
               <>
+                {pdfCard}
+                <p className="label !mb-0 pt-1">{t('File JSON, per importare altrove')}</p>
                 <button
                   className="btn btn-soft w-full"
                   onClick={() =>
@@ -298,12 +333,6 @@ export function ImportExportSheet({
               </div>
             )}
 
-            {currentDb && (
-              <button className="btn btn-soft w-full" onClick={() => downloadText(`${base}-piano.csv`, planToCsv(currentDb))}>
-                <Download size={16} />
-                {t('Esporta per Excel (CSV)')}
-              </button>
-            )}
             <button className="btn btn-soft w-full" onClick={() => downloadJSON('trainer-modello-piano.json', templatePlan())}>
               <Download size={16} />
               {t('Scarica il modello (settimana tipo)')}
@@ -315,7 +344,7 @@ export function ImportExportSheet({
         ) : !canEdit ? (
           <Notice kind="warn">{t('Il tuo coach non ti ha abilitato a modificare il piano.')}</Notice>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {e.role === 'coach' && coachAthleteSources.length > 0 && !isMulti && (
               <Field label={t('Destinazione')}>
                 <Segmented
@@ -333,7 +362,7 @@ export function ImportExportSheet({
             {/* Prompt per qualsiasi AI: da un file con un piano già fatto al JSON importabile */}
             <Fold id="import-ai" icon={<Sparkles size={18} />} title={t('Hai già un piano in un file? Fallo convertire da un’AI')} summary={t('Copia un prompt da incollare nella tua AI')}>
               {aiOn && (
-                <div className="space-y-2 rounded-lg bg-brand/10 p-2.5">
+                <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
                   <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.md,.html,image/*,application/pdf"
                     onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
                   <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
@@ -373,14 +402,6 @@ export function ImportExportSheet({
               <p className="text-xs text-muted">{t('L’AI vede il contenuto del file: se contiene dati personali, usa un servizio di cui ti fidi.')}</p>
             </Fold>
 
-            <Fold id="import-rows" icon={<FileUp size={18} />} title={t('Incolla righe da Excel')} summary={t('Data + allenamento, una riga per giorno')}>
-              <p className="text-xs text-muted">
-                {t("Copia da Excel le colonne data e allenamento e incollale qui. Esempio: 19/01 → 4 km fondo + 6x1000 @3'45'' rec 2' + 2 km scarico. «Riposo» viene saltato.")}
-              </p>
-              <textarea className="input min-h-24 font-mono text-xs" aria-label={t('Righe da Excel')} value={rows} onChange={(ev) => setRows(ev.target.value)} />
-              <button type="button" className="btn btn-primary w-full" disabled={!rows.trim()} onClick={doRows}>{t('Aggiungi righe al piano')}</button>
-            </Fold>
-
             <input
               ref={file}
               type="file"
@@ -417,6 +438,17 @@ export function ImportExportSheet({
                 'Le sessioni con "day" (1-7) partono da questa settimana; quelle con "date" restano alla loro data. Le sessioni vengono aggiunte al piano esistente.',
               )}
             </p>
+            <div className="rounded-2xl bg-bg p-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold">{t('Sovrascrivi il piano esistente')}</span>
+                <Toggle checked={overwrite} onChange={setOverwrite} label={t('Sovrascrivi il piano esistente')} />
+              </div>
+              <p className="mt-1.5 text-xs text-muted">
+                {overwrite
+                  ? t('Gli allenamenti già presenti nei giorni del file vengono sostituiti (feedback compresi): niente doppioni se reimporti.')
+                  : t('Spento: gli allenamenti del file vengono aggiunti a quelli esistenti. Se reimporti lo stesso file, compaiono doppi.')}
+              </p>
+            </div>
             {err && <Notice kind="exp">{err}</Notice>}
             <button className="btn btn-primary w-full" disabled={!text.trim()} onClick={doImport}>
               {t('Importa nel piano')}

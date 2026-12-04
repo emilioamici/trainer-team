@@ -98,6 +98,7 @@ export const signIn = async (interactive: boolean): Promise<string> => {
 }
 
 export const signOut = () => {
+  dbFolderId = null
   const stored = readToken()
   try { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(CONNECTED_KEY) } catch { /* ignora */ }
   if (stored && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(stored.token, () => undefined)
@@ -184,9 +185,40 @@ const multipart = (metadata: unknown, content: string) => {
   }
 }
 
+const FOLDER_MIME = 'application/vnd.google-apps.folder'
+let dbFolderId: string | null = null
+
+/** Trova (tra le cartelle visibili all'app) la cartella `name` dentro `parent`, oppure la crea. */
+const ensureFolder = async (name: string, parent: string): Promise<string> => {
+  const q = encodeURIComponent(`name='${name}' and mimeType='${FOLDER_MIME}' and '${parent}' in parents and trashed=false`)
+  const j = await (await call(`${API}/files?q=${q}&orderBy=createdTime&pageSize=1&fields=files(id)`)).json()
+  if (j.files?.[0]?.id) return j.files[0].id as string
+  const res = await call(`${API}/files?fields=id`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parent] }),
+  })
+  return (await res.json()).id as string
+}
+
+/** Cartella dei database dell'app sul Drive dell'utente: _duoDB/fmcoach (creata se manca). */
+export const ensureDbFolder = async (): Promise<string> => {
+  if (dbFolderId) return dbFolderId
+  const root = await ensureFolder('_duoDB', 'root')
+  dbFolderId = await ensureFolder('fmcoach', root)
+  return dbFolderId
+}
+
 export const createFile = async (name: string, json: unknown, kind: 'athlete' | 'registry'): Promise<FileMeta> => {
-  const { type, body } = multipart({ name, mimeType: 'application/json', appProperties: { trainerteam: kind }, writersCanShare: false }, JSON.stringify(json))
-  const res = await call(`${UPLOAD}/files?uploadType=multipart&fields=${META_FIELDS}`, { method: 'POST', headers: { 'Content-Type': type }, body })
+  const make = async () => {
+    const parent = await ensureDbFolder()
+    const { type, body } = multipart({ name, mimeType: 'application/json', parents: [parent], appProperties: { trainerteam: kind }, writersCanShare: false }, JSON.stringify(json))
+    return call(`${UPLOAD}/files?uploadType=multipart&fields=${META_FIELDS}`, { method: 'POST', headers: { 'Content-Type': type }, body })
+  }
+  let res: Response
+  try { res = await make() }
+  catch (e) {
+    // cartella messa nel cestino o eliminata nel frattempo: si ricrea e si riprova una volta
+    if (e instanceof DriveError && e.status === 404) { dbFolderId = null; res = await make() } else throw e
+  }
   return toMeta(await res.json())
 }
 
