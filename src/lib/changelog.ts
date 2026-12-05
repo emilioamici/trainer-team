@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.51',
+    date: '2026-12-05',
+    title: { it: 'Miniature centrate', en: 'Centered avatars' },
+    items: [
+      { it: 'Nelle schede degli atleti e nell’intestazione la mascotte ora è centrata sul viso.', en: 'In athlete cards and in the header the mascot is now centered on the face.' },
+    ],
+  },
+  {
     version: '1.0.50',
     date: '2026-12-05',
     title: { it: 'Mascotte più pulite', en: 'Cleaner mascots' },

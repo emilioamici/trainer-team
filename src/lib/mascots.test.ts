@@ -10,8 +10,8 @@ describe('sport e mascotte', () => {
     expect(mascotFileOf(undefined, 'atleta-f')).toBe('atleta-f')
     expect(mascotFileOf('calcio', undefined)).toBe('atleta') // sport sconosciuto
   })
-  it('ogni sport ha le immagini intere e a mezzobusto, ragazzo e ragazza', () => {
-    for (const s of SPORTS) for (const f of ['', '-f']) for (const k of ['', '-bust']) expect(existsSync(`public/brand/mascot-${s}${f}${k}.webp`)).toBe(true)
+  it('ogni sport ha le immagini intere, a mezzobusto e il viso (miniatura), ragazzo e ragazza', () => {
+    for (const s of SPORTS) for (const f of ['', '-f']) for (const k of ['', '-bust', '-face']) expect(existsSync(`public/brand/mascot-${s}${f}${k}.webp`)).toBe(true)
   })
   it('lo sport si salva e si rilegge; i valori sconosciuti sono scartati', () => {
     const a = newAthlete('Sara', '', null, null, 'individual', [], '', undefined, undefined, undefined, 'atleta-f', 'spartan')

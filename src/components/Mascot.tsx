@@ -12,7 +12,7 @@ export function Mascot({
   alt = '',
 }: {
   who?: MascotWho | 'auto'
-  kind?: 'full' | 'bust'
+  kind?: 'full' | 'bust' | 'face'
   className?: string
   /** solo mezzobusto: sfuma il taglio in basso */
   fade?: boolean
@@ -22,7 +22,7 @@ export function Mascot({
   let w: MascotWho = who === 'auto' ? (e.role === 'coach' ? 'coach' : mascotFileOf(e.activeDb()?.athlete.sport, e.activeDb()?.athlete.mascot)) : who
   return (
     <img
-      src={`${import.meta.env.BASE_URL}brand/mascot-${w}${kind === 'bust' ? '-bust' : ''}.webp`}
+      src={`${import.meta.env.BASE_URL}brand/mascot-${w}${kind === 'bust' ? '-bust' : kind === 'face' ? '-face' : ''}.webp`}
       alt={alt}
       aria-hidden={alt ? undefined : true}
       draggable={false}

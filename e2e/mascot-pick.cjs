@@ -12,7 +12,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
   const avatarSrc = () => p.locator('[data-tour="settings"] img').getAttribute('src')
   await p.goto(BASE); await p.waitForSelector('text=Oggi')
-  ok(/mascot-coach-bust/.test(await avatarSrc()), 'coach: l’avatar in alto è la mascotte del coach')
+  ok(/mascot-coach-face/.test(await avatarSrc()), 'coach: l’avatar in alto è la mascotte del coach')
   await p.getByRole('tab', { name: 'Atleti' }).or(p.getByRole('button', { name: 'Atleti' })).first().click()
   await p.waitForSelector('[data-tour="team-card"]')
   const card = p.locator('[data-tour="team-card"]', { hasText: 'Giulia Bianchi' }).first()
