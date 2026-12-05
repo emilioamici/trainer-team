@@ -766,4 +766,9 @@ export const en: Record<string, string> = {
   "Le schede condivise dal tuo coach": "Sheets shared by your coach",
   "Nessuna scheda per ora": "No sheets yet",
   "Quando il tuo coach condivide una scheda di potenziamento la trovi qui.": "When your coach shares a strength sheet you will find it here.",
+  "File .fit per l’orologio": ".fit files for your watch",
+  "Scarica .fit": "Download .fit",
+  "Warm up .fit": "Warm up .fit",
+  "Main set .fit": "Main set .fit",
+  "Cool down .fit": "Cool down .fit",
 }

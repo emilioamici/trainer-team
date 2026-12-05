@@ -32,6 +32,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await p.locator('main').getByText('Fondo del giovedì').first().click(); await p.waitForTimeout(400)
   let det = p.getByRole('dialog').last()
   ok(/12 km/.test(await det.innerText()) && /Passo 5:45 \/km/.test(await det.innerText()), 'dettaglio: l’obiettivo del fondo si vede')
+  ok(await det.getByTestId('fit-files').getByRole('button', { name: 'Scarica .fit' }).count() === 1, 'fondo: un solo file .fit')
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
 
   // ---- corsa intervalli: warm up / main set / cool down ----
@@ -50,6 +51,11 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await p.locator('main').getByText('Ripetute del martedì').first().click(); await p.waitForTimeout(400)
   det = p.getByRole('dialog').last(); const dt = await det.innerText()
   ok(/6 × 800 m/.test(dt) && /4:20 \/km/.test(dt) && /MAIN SET/i.test(dt) && /WARM UP/i.test(dt), 'dettaglio: 6 × 800 m a 4:20 /km nel Main set')
+  // file .fit: uno per Warm up, Main set, Cool down
+  ok(await det.getByTestId('fit-files').getByRole('button').count() === 3, 'intervalli: tre file .fit (Warm up · Main set · Cool down)')
+  const [dl] = await Promise.all([p.waitForEvent('download'), det.getByRole('button', { name: 'Main set .fit' }).click()])
+  const fs = require('fs'); const fp = await dl.path(); const bytes = fs.readFileSync(fp)
+  ok(dl.suggestedFilename() === 'ripetute-del-martedi-main-set.fit' && bytes.toString('latin1', 8, 12) === '.FIT', 'il file scaricato è un .fit valido: ' + dl.suggestedFilename())
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
 
   // ---- feedback di un fondo: passo medio ----

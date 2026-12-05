@@ -3,7 +3,8 @@ import { BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, 
 import { t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
-import { parseNum } from '../lib/files'
+import { parseNum, saveFile } from '../lib/files'
+import { fitFilesFor } from '../lib/fit'
 import { uid } from '../lib/ids'
 import { applyTemplate, parseTarget } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
@@ -210,6 +211,7 @@ export function WorkoutDetail({
   const [ask, setAsk] = useState(false)
   const d = s ? DISCIPLINES[s.discipline] : null
   const Icon = d?.icon
+  const fitFiles = s ? fitFilesFor(s, { fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') }) : []
   const sheet = s?.sheet ? sheets?.find((x) => x.slot === s.sheet) : undefined
 
   return (
@@ -273,6 +275,19 @@ export function WorkoutDetail({
             ) : null}
 
             <FeedbackSummary fb={s.feedback} status={s.status} />
+
+            {fitFiles.length > 0 && (
+              <div className="space-y-1.5" data-testid="fit-files">
+                <span className="label">{t('File .fit per l’orologio')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {fitFiles.map((f) => (
+                    <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')}>
+                      <Download size={14} />{f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {share && (
               <div className="space-y-2">

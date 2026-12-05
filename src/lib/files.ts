@@ -9,11 +9,12 @@ export const downloadBlob = (name: string, blob: Blob) => {
   setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 /** Su telefono/tablet apre il foglio di condivisione (Stampa, Salva su File…), dove il download di un blob è inaffidabile; altrove scarica. */
-export const savePdf = async (name: string, blob: Blob): Promise<void> => {
+export const savePdf = (name: string, blob: Blob): Promise<void> => saveFile(name, blob, 'application/pdf')
+export const saveFile = async (name: string, blob: Blob, type: string): Promise<void> => {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   if (detectPlatform() !== 'other') {
     try {
-      const file = new File([blob], name, { type: 'application/pdf' })
+      const file = new File([blob], name, { type })
       if (nav.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return }
     } catch (e) {
       if ((e as DOMException)?.name === 'AbortError') return // l'utente ha chiuso il foglio di condivisione
