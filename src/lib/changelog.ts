@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.54',
+    date: '2026-12-05',
+    title: { it: 'Cartella dei dati su Drive', en: 'Data folder on Drive' },
+    items: [
+      { it: 'I nuovi file dei piani si salvano nella cartella _duoDB/trainer-plans del tuo Drive. I file già creati restano dove sono e continuano a funzionare.', en: 'New plan files are saved in the _duoDB/trainer-plans folder of your Drive. Files already created stay where they are and keep working.' },
+    ],
+  },
+  {
     version: '1.0.53',
     date: '2026-12-05',
     title: { it: 'Riepilogo mensile', en: 'Monthly summary' },

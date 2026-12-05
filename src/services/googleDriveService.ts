@@ -199,11 +199,11 @@ const ensureFolder = async (name: string, parent: string): Promise<string> => {
   return (await res.json()).id as string
 }
 
-/** Cartella dei database dell'app sul Drive dell'utente: _duoDB/fmcoach (creata se manca). */
+/** Cartella dei database dell'app sul Drive dell'utente: _duoDB/trainer-plans (creata se manca). */
 export const ensureDbFolder = async (): Promise<string> => {
   if (dbFolderId) return dbFolderId
   const root = await ensureFolder('_duoDB', 'root')
-  dbFolderId = await ensureFolder('fmcoach', root)
+  dbFolderId = await ensureFolder('trainer-plans', root)
   return dbFolderId
 }
 
