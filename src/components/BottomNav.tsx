@@ -1,15 +1,16 @@
 import { m } from 'framer-motion'
-import { CalendarCheck, CalendarDays, ChartNoAxesColumn, User } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChartNoAxesColumn, Dumbbell, User } from 'lucide-react'
 import { t } from '../i18n'
 import type { UserRole } from '../types'
 
 /** 'team' = Progressi dell'atleta; 'athletes' = la scheda del coach */
-export type Tab = 'today' | 'plan' | 'team' | 'athletes'
+export type Tab = 'today' | 'plan' | 'strength' | 'team' | 'athletes'
 
 export function BottomNav({ tab, onChange, role }: { tab: Tab; onChange: (t: Tab) => void; role: UserRole }) {
   const items: { id: Tab; label: string; icon: typeof CalendarCheck }[] = [
     { id: 'today', label: t('Oggi'), icon: CalendarCheck },
     { id: 'plan', label: t('Piano'), icon: CalendarDays },
+    { id: 'strength', label: t('Potenziamento'), icon: Dumbbell },
     ...(role === 'coach'
       ? [{ id: 'athletes' as Tab, label: t('Atleti'), icon: User }]
       : [{ id: 'team' as Tab, label: t('Progressi'), icon: ChartNoAxesColumn }]),

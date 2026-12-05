@@ -11,8 +11,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.0.51',
     date: '2026-12-05',
-    title: { it: 'Miniature centrate', en: 'Centered avatars' },
+    title: { it: 'Discipline di corsa e sezione Potenziamento', en: 'Running disciplines and Strength section' },
     items: [
+      { it: 'La disciplina si sceglie da una tendina: Fondo Lento, Fondo Veloce, Fondo Progressivo, Corsa Intervalli, Potenziamento.', en: 'The discipline is picked from a dropdown: Easy Run, Fast Run, Progressive Run, Interval Run, Strength.' },
+      { it: 'Fondi: il coach imposta un obiettivo (distanza, durata, passo) e l’atleta registra distanza e passo medio al km.', en: 'Steady runs: the coach sets a target (distance, duration, pace) and the athlete logs distance and average pace per km.' },
+      { it: 'Corsa Intervalli: Warm up, uno o più Main set (ripetute, distanza, passo, recupero) e Cool down.', en: 'Interval Run: Warm up, one or more Main sets (repeats, distance, pace, recovery) and Cool down.' },
+      { it: 'Nuova sezione Potenziamento: il coach ha la libreria delle schede e le condivide con gli atleti come scheda 1, 2 o 3 (e le può affinare per ognuno); l’atleta le trova lì.', en: 'New Strength section: the coach keeps a library of sheets and shares them with athletes as sheet 1, 2 or 3 (and can refine each copy); athletes find them there.' },
+      { it: 'Le vecchie discipline si convertono da sole nelle nuove.', en: 'Old disciplines are converted automatically to the new ones.' },
       { it: 'Nelle schede degli atleti e nell’intestazione la mascotte ora è centrata sul viso.', en: 'In athlete cards and in the header the mascot is now centered on the face.' },
     ],
   },

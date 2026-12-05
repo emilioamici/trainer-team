@@ -7,17 +7,11 @@ import { DISCIPLINES_LIST } from './db'
  */
 
 const DISC: Record<string, { it: string; en: string }> = {
-  strength: { it: 'forza, palestra, pesi, potenziamento, crossfit, calisthenics', en: 'strength, gym, weights, conditioning, crossfit, calisthenics' },
-  power_plyo: { it: 'potenza, pliometria, salti, lanci', en: 'power, plyometrics, jumps, throws' },
-  agility_footwork: { it: 'agilità, footwork, scaletta, coni, coordinazione', en: 'agility, footwork, ladder, cones, coordination' },
-  tennis_conditioning: { it: 'condizionamento, circuiti, metabolico specifico per lo sport', en: 'conditioning, circuits, sport-specific metabolic work' },
-  mobility_prehab: { it: 'mobilità, stretching, prevenzione, riabilitazione, core stability', en: 'mobility, stretching, prehab, rehab, core stability' },
-  ergo: { it: 'cardio e ergometri: bike, remoergometro, skierg, nuoto, ellittica', en: 'cardio and ergometers: bike, rower, skierg, swimming, elliptical' },
-  recovery: { it: 'recupero, scarico, corsa lenta di scarico, riposo attivo', en: 'recovery, easy/shake-out sessions, active rest' },
-  other: { it: 'tutto il resto (tennis, padel, partite, gare non di corsa, sport vari) e ciò che non rientra altrove', en: 'everything else (tennis, padel, matches, non-running races, other sports) and anything that fits nowhere else' },
-  run_quality: { it: 'corsa di qualità: ripetute, soglia, ritmi gara, progressivi, gare di corsa', en: 'quality running: intervals, tempo/threshold, race pace, progressions, running races' },
-  run_long: { it: 'corsa continua o lunga: fondo, lungo', en: 'steady or long running' },
-  hyrox: { it: 'Hyrox, metcon, functional fitness, circuiti con stazioni', en: 'Hyrox, metcon, functional fitness, station circuits' },
+  fondo_lento: { it: 'corsa continua lenta: fondo lento, rigenerante, recupero, lungo lento', en: 'slow steady running: easy run, recovery run, long slow run' },
+  fondo_veloce: { it: 'corsa continua veloce: fondo medio, soglia, ritmo gara continuo', en: 'fast steady running: tempo, threshold, continuous race pace' },
+  fondo_progressivo: { it: 'corsa continua a ritmo crescente: progressivo, fartlek crescente', en: 'steady running with increasing pace: progression run' },
+  corsa_intervalli: { it: 'ripetute e intervalli di corsa: warm up, uno o più main set (ripetute × distanza a un passo, con recupero), cool down', en: 'running intervals: warm up, one or more main sets (reps × distance at a pace, with recovery), cool down' },
+  potenziamento: { it: 'palestra e potenziamento: schede di forza, pesi, core, pliometria, mobilità', en: 'gym and strengthening: strength sheets, weights, core, plyometrics, mobility' },
 }
 export const disciplineHint = (id: string, lang: 'it' | 'en') => DISC[id]?.[lang]
 

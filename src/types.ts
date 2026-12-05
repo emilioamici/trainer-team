@@ -2,18 +2,7 @@ export type UserRole = 'athlete' | 'coach'
 
 export type TargetKind = 'individual' | 'group'
 
-export type Discipline =
-  | 'strength'
-  | 'power_plyo'
-  | 'agility_footwork'
-  | 'tennis_conditioning'
-  | 'mobility_prehab'
-  | 'ergo'
-  | 'recovery'
-  | 'other'
-  | 'run_quality'
-  | 'run_long'
-  | 'hyrox'
+export type Discipline = 'fondo_lento' | 'fondo_veloce' | 'fondo_progressivo' | 'corsa_intervalli' | 'potenziamento'
 
 export type Phase = 'warmup' | 'main' | 'cooldown'
 export type SessionStatus = 'planned' | 'done' | 'partial' | 'skipped'
@@ -47,12 +36,35 @@ export interface WorkoutFeedback {
   loggedAt: string
 }
 
+/** Obiettivo di una corsa continua (i «fondi»): testi liberi, tutti facoltativi. */
+export interface RunTarget {
+  distance?: string // es. "12 km"
+  duration?: string // es. "60'"
+  pace?: string // es. "5:30 /km"
+}
+
+export type SheetSlot = 1 | 2 | 3
+
+/** Scheda di potenziamento condivisa dal coach con un atleta: 3 posti (scheda 1, 2, 3), nel file dell'atleta. */
+export interface StrengthSheet {
+  id: string // "sheet-1" … "sheet-3"
+  slot: SheetSlot
+  name: string
+  notes: string
+  blocks: WorkoutBlock[]
+  updatedAt: string
+}
+
 export interface WorkoutSession {
   id: string
   date: string // YYYY-MM-DD (data locale)
   title: string
   discipline: Discipline
   blocks: WorkoutBlock[]
+  /** obiettivo dei fondi (corsa continua) */
+  target?: RunTarget
+  /** potenziamento: quale scheda (1, 2, 3) condivisa con l'atleta */
+  sheet?: SheetSlot
   coachNotes: string
   createdBy: UserRole
   // parte "piano" (coach/autore) e parte "log" (atleta) hanno marche temporali separate:
@@ -125,6 +137,8 @@ export interface TrainingPlanDatabase {
   sessions: WorkoutSession[]
   /** test e misurazioni (campo facoltativo: i file e i client più vecchi non lo conoscono e lo ignorano) */
   measurements?: Measurement[]
+  /** schede di potenziamento condivise dal coach (facoltativo: i client più vecchi lo ignorano) */
+  strengthSheets?: StrengthSheet[]
   deleted: Record<string, string> // lapidi: id → data di eliminazione
 }
 

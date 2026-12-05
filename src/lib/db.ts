@@ -1,6 +1,6 @@
 import type {
   AthleteProfile, CoachRegistry, DbMeta, RegistryEntry, ScheduleSlot, SessionStatus, TargetKind, TrainingPlanDatabase,
-  SportId, UserRole, WorkoutBlock, WorkoutFeedback, WorkoutSession, AthleteMascotId, WorkoutTemplate, Measurement } from '../types'
+  Discipline, SportId, UserRole, RunTarget, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, AthleteMascotId, WorkoutTemplate, Measurement } from '../types'
 import { CUSTOM_METRIC, isIsoDate, MAX_MEASUREMENTS, METRICS } from './measurements'
 import { parseMascot, parseSport } from './mascots'
 import { T } from '../i18n'
@@ -16,10 +16,11 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export const PHASES_LIST = ['warmup', 'main', 'cooldown'] as const
-export const DISCIPLINES_LIST = [
-  'strength', 'power_plyo', 'agility_footwork', 'tennis_conditioning', 'mobility_prehab', 'ergo', 'recovery', 'other',
-  'run_quality', 'run_long', 'hyrox',
-] as const
+export const DISCIPLINES_LIST = ['fondo_lento', 'fondo_veloce', 'fondo_progressivo', 'corsa_intervalli', 'potenziamento'] as const
+/** Le vecchie discipline (file già salvati, import) si traducono nelle cinque attuali. */
+const LEGACY_DISCIPLINE: Record<string, Discipline> = { run_long: 'fondo_lento', run_quality: 'corsa_intervalli' }
+export const parseDiscipline = (v: unknown, fallback: Discipline = 'potenziamento'): Discipline =>
+  (DISCIPLINES_LIST as readonly string[]).includes(v as string) ? (v as Discipline) : typeof v === 'string' ? (LEGACY_DISCIPLINE[v] ?? (v === 'ergo' || v === 'recovery' ? 'fondo_lento' : fallback)) : fallback
 const STATUSES: SessionStatus[] = ['planned', 'done', 'partial', 'skipped']
 const FEELS = ['great', 'good', 'ok', 'tired', 'bad']
 
@@ -122,17 +123,37 @@ export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   }
 }
 
+export const parseTarget = (raw: unknown): RunTarget | undefined => {
+  if (!isObj(raw)) return undefined
+  const tr = (v: unknown) => opt(v)?.trim() || undefined
+  const distance = tr(raw.distance), duration = tr(raw.duration), pace = tr(raw.pace)
+  return distance || duration || pace ? { ...(distance ? { distance } : {}), ...(duration ? { duration } : {}), ...(pace ? { pace } : {}) } : undefined
+}
+export const parseSlot = (v: unknown): SheetSlot | undefined => (v === 1 || v === 2 || v === 3 ? v : undefined)
+
+export const parseSheet = (raw: unknown): StrengthSheet | null => {
+  if (!isObj(raw)) return null
+  const slot = parseSlot(raw.slot)
+  if (!slot) return null
+  const blocks = Array.isArray(raw.blocks) ? raw.blocks.slice(0, MAX_TEMPLATE_BLOCKS).map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
+  return { id: `sheet-${slot}`, slot, name: str(raw.name).trim().slice(0, 80) || `Scheda ${slot}`, notes: str(raw.notes), blocks, updatedAt: str(raw.updatedAt) || nowISO() }
+}
+
 export const parseSession = (raw: unknown): WorkoutSession | null => {
   if (!isObj(raw) || !/^\d{4}-\d{2}-\d{2}$/.test(str(raw.date))) return null
   const base = str(raw.updatedAt) || nowISO()
   const blocks = Array.isArray(raw.blocks) ? raw.blocks.map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
   const attendance = Array.isArray(raw.attendance) ? raw.attendance.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : undefined
+  const target = parseTarget(raw.target)
+  const sheet = parseSlot(raw.sheet)
   return {
     id: str(raw.id) || uid('s-'),
     date: str(raw.date),
     title: str(raw.title, 'Allenamento'),
-    discipline: (DISCIPLINES_LIST as readonly string[]).includes(raw.discipline as string) ? (raw.discipline as WorkoutSession['discipline']) : 'strength',
+    discipline: parseDiscipline(raw.discipline),
     blocks,
+    ...(target ? { target } : {}),
+    ...(sheet ? { sheet } : {}),
     coachNotes: str(raw.coachNotes),
     createdBy: raw.createdBy === 'athlete' ? 'athlete' : 'coach',
     planUpdatedAt: str(raw.planUpdatedAt) || base,
@@ -200,7 +221,8 @@ export const parseDb = (raw: unknown): TrainingPlanDatabase => {
   }
   const sessions = (Array.isArray(raw.sessions) ? raw.sessions : []).map(parseSession).filter((s): s is WorkoutSession => !!s)
   const measurements = (Array.isArray(raw.measurements) ? raw.measurements : []).map(parseMeasurement).filter((x): x is Measurement => !!x)
-  return { schemaVersion: SCHEMA_VERSION, meta, athlete: parseAthlete(raw.athlete), sessions, ...(measurements.length ? { measurements: capMeasurements(measurements) } : {}), deleted: parseDeleted(raw.deleted) }
+  const strengthSheets = (Array.isArray(raw.strengthSheets) ? raw.strengthSheets : []).map(parseSheet).filter((x): x is StrengthSheet => !!x)
+  return { schemaVersion: SCHEMA_VERSION, meta, athlete: parseAthlete(raw.athlete), sessions, ...(measurements.length ? { measurements: capMeasurements(measurements) } : {}), ...(strengthSheets.length ? { strengthSheets } : {}), deleted: parseDeleted(raw.deleted) }
 }
 
 export const parseRegistry = (raw: unknown): CoachRegistry => {
@@ -271,6 +293,11 @@ export const mergeDb = (local: TrainingPlanDatabase, remote: TrainingPlanDatabas
   const measurements = capMeasurements(
     mergeById(local.measurements ?? [], remote.measurements ?? [], (x) => x.id, (x, y) => (x.updatedAt >= y.updatedAt ? x : y)).filter((x) => !deleted[x.id] || x.updatedAt > deleted[x.id]),
   ).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+  // schede di potenziamento: unione per id (= posto 1-3), vince l'ultima modifica; le lapidi valgono come sopra
+  const strengthSheets = mergeById(local.strengthSheets ?? [], remote.strengthSheets ?? [], (x) => x.id, (x, y) => (x.updatedAt >= y.updatedAt ? x : y))
+    .filter((x) => !deleted[x.id] || x.updatedAt > deleted[x.id])
+    .sort((a, b) => a.slot - b.slot)
+  for (const x of strengthSheets) if (deleted[x.id] && x.updatedAt > deleted[x.id]) delete deleted[x.id]
   const metaNew = local.meta.updatedAt >= remote.meta.updatedAt ? local.meta : remote.meta
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -278,6 +305,7 @@ export const mergeDb = (local: TrainingPlanDatabase, remote: TrainingPlanDatabas
     athlete: local.athlete.updatedAt >= remote.athlete.updatedAt ? local.athlete : remote.athlete,
     sessions: sessions.sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id)),
     ...(measurements.length ? { measurements } : {}),
+    ...(strengthSheets.length ? { strengthSheets } : {}),
     deleted,
   }
 }
@@ -365,7 +393,7 @@ export const replaceSessions = (db: TrainingPlanDatabase, list: WorkoutSession[]
 export const blankSession = (date: string, createdBy: UserRole): WorkoutSession => {
   const now = nowISO()
   return {
-    id: uid('s-'), date, title: '', discipline: 'strength', blocks: [], coachNotes: '', createdBy,
+    id: uid('s-'), date, title: '', discipline: 'potenziamento', blocks: [], coachNotes: '', createdBy,
     planUpdatedAt: now, status: 'planned', feedback: null, logUpdatedAt: now, updatedAt: now,
   }
 }
@@ -404,7 +432,7 @@ export const parseTemplate = (raw: unknown): WorkoutTemplate | null => {
   const blocks = Array.isArray(raw.blocks) ? raw.blocks.slice(0, MAX_TEMPLATE_BLOCKS).map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
   return {
     id: str(raw.id), name,
-    discipline: (DISCIPLINES_LIST as readonly string[]).includes(raw.discipline as string) ? (raw.discipline as WorkoutTemplate['discipline']) : 'strength',
+    discipline: parseDiscipline(raw.discipline),
     coachNotes: str(raw.coachNotes), blocks, updatedAt: str(raw.updatedAt) || nowISO(),
   }
 }
@@ -424,6 +452,21 @@ export const templateFromSession = (s: WorkoutSession, name: string): WorkoutTem
 /** Applica un modello a un allenamento nuovo: titolo, disciplina, note e blocchi (con id nuovi); data e autore restano. */
 export const applyTemplate = (s: WorkoutSession, tpl: WorkoutTemplate): WorkoutSession => ({
   ...s, title: tpl.name, discipline: tpl.discipline, coachNotes: tpl.coachNotes, blocks: cloneBlocks(tpl.blocks),
+})
+
+/** Scheda condivisa con un atleta (posto 1-3) a partire da un modello del coach: blocchi copiati con id nuovi, poi il coach la può affinare. */
+export const sheetFromTemplate = (tpl: WorkoutTemplate, slot: SheetSlot): StrengthSheet => ({
+  id: `sheet-${slot}`, slot, name: tpl.name, notes: tpl.coachNotes, blocks: cloneBlocks(tpl.blocks), updatedAt: nowISO(),
+})
+/** Inserisce/sostituisce la scheda nel posto indicato (una lapide precedente non conta più). */
+export const putSheet = (db: TrainingPlanDatabase, sheet: StrengthSheet, by: string): TrainingPlanDatabase => {
+  const entry = { ...sheet, id: `sheet-${sheet.slot}`, updatedAt: nowISO() }
+  const deleted = { ...db.deleted }; delete deleted[entry.id]
+  const rest = (db.strengthSheets ?? []).filter((x) => x.id !== entry.id)
+  return { ...db, strengthSheets: [...rest, entry].sort((a, b) => a.slot - b.slot), deleted, meta: touch(db, by) }
+}
+export const dropSheet = (db: TrainingPlanDatabase, slot: SheetSlot, by: string): TrainingPlanDatabase => ({
+  ...db, strengthSheets: (db.strengthSheets ?? []).filter((x) => x.slot !== slot), deleted: { ...db.deleted, [`sheet-${slot}`]: nowISO() }, meta: touch(db, by),
 })
 
 export const upsertTemplate = (r: CoachRegistry, tpl: WorkoutTemplate): CoachRegistry => {

@@ -65,6 +65,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           onEdit={(s) => { setDetailId(null); setEditing(s) }}
           onFeedback={(s) => { setDetailId(null); setFbMin(undefined); setFbId(s.id) }}
           share={share}
+          sheets={db?.strengthSheets}
           onSaveTemplate={canEdit ? (s) => setTplFor(s) : undefined}
           onStartTimer={canLog || canEdit ? (s, ids) => { setDetailId(null); setTimerBlocks(ids ?? null); setTimerId(s.id) } : undefined}
           onDuplicate={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, duplicateSession(s, addDays(s.date, 7)), e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Duplicato alla settimana successiva')) } setDetailId(null) }}
@@ -77,6 +78,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           suggestions={suggestions}
           templates={e.templates()}
           onDeleteTemplate={(id) => e.removeTemplate(id)}
+          sheets={db?.strengthSheets}
           onSave={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Allenamento salvato')) } }}
         />
         <FeedbackSheet s={fb} defaultDurationMin={fbMin} onClose={() => setFbId(null)}

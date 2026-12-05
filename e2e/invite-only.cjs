@@ -41,7 +41,7 @@ const newCtx = async (b, { signedIn }) => {
   await p.getByPlaceholder('https://…#join=…').fill(FILE); await p.getByRole('button', { name: 'Collega', exact: true }).last().click()
   await p.waitForSelector('nav'); await p.waitForTimeout(600)
   ok(await p.locator('[data-testid="invite-wall"]').count() === 0, 'collegato: la schermata d’attesa sparisce')
-  ok((await p.getByRole('navigation').getByRole('button').allInnerTexts().then((a) => a.map((x) => x.trim()).join('|'))) === 'Oggi|Piano|Progressi', 'collegato: barra Oggi · Piano · Progressi')
+  ok((await p.getByRole('navigation').getByRole('button').allInnerTexts().then((a) => a.map((x) => x.trim()).join('|'))) === 'Oggi|Piano|Potenziamento|Progressi', 'collegato: barra Oggi · Piano · Potenziamento · Progressi')
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.waitForTimeout(900)
   const sheet = p.getByRole('dialog').last()
   ok(await sheet.getByRole('tab', { name: 'Coach' }).count() === 0 && await sheet.getByRole('tab', { name: 'Atleta', exact: true }).count() === 0, 'Impostazioni: nessuna scelta del ruolo')

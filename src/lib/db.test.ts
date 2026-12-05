@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate } from './db'
+import { blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
 import { sampleDb } from './sample'
 import { athleteMascotOf, parseMascot } from './mascots'
 
@@ -151,7 +151,7 @@ describe('mascotte dell’atleta', () => {
 describe('modelli di allenamento', () => {
   const sess = () => {
     const base = blankSession('2026-03-02', 'coach')
-    return { ...base, title: 'Forza & Core', discipline: 'strength' as const, coachNotes: 'Controllo', status: 'done' as const, attendance: ['A'],
+    return { ...base, title: 'Forza & Core', discipline: 'potenziamento' as const, coachNotes: 'Controllo', status: 'done' as const, attendance: ['A'],
       feedback: { rpe: 7, loggedAt: 'x' },
       blocks: [
         { id: 'b1', phase: 'main' as const, title: 'Squat', sets: '4', reps: '6', supersetId: 'ss1' },
@@ -170,7 +170,7 @@ describe('modelli di allenamento', () => {
     const tpl = templateFromSession(sess(), 'Forza standard')
     const fresh = blankSession('2026-04-10', 'coach')
     const a = applyTemplate(fresh, tpl); const b = applyTemplate(fresh, tpl)
-    expect(a.date).toBe('2026-04-10'); expect(a.id).toBe(fresh.id); expect(a.title).toBe('Forza standard'); expect(a.discipline).toBe('strength'); expect(a.coachNotes).toBe('Controllo')
+    expect(a.date).toBe('2026-04-10'); expect(a.id).toBe(fresh.id); expect(a.title).toBe('Forza standard'); expect(a.discipline).toBe('potenziamento'); expect(a.coachNotes).toBe('Controllo')
     expect(a.blocks.map((x) => x.title)).toEqual(['Squat', 'Trazioni', 'Stretching'])
     expect(a.blocks.map((x) => x.id)).not.toEqual(b.blocks.map((x) => x.id)) // ogni applicazione ha id propri
     expect(a.blocks[0].supersetId).toBe(a.blocks[1].supersetId); expect(a.blocks[0].supersetId).not.toBe(b.blocks[0].supersetId)
@@ -183,7 +183,7 @@ describe('modelli di allenamento', () => {
     expect(parseTemplate({ id: 't1', name: '  ', blocks: [] })).toBeNull()
     expect(parseTemplate({ name: 'x' })).toBeNull(); expect(parseTemplate('x')).toBeNull()
     const t = parseTemplate({ id: 't1', name: 'A'.repeat(200), discipline: 'drago', blocks: [{ title: 'ok', phase: 'main' }, 7, null] })!
-    expect(t.name.length).toBe(80); expect(t.discipline).toBe('strength'); expect(t.blocks.length).toBe(1)
+    expect(t.name.length).toBe(80); expect(t.discipline).toBe('potenziamento'); expect(t.blocks.length).toBe(1)
   })
   it('sopravvive al salvataggio/rilettura del registro; un registro vecchio senza modelli si legge come vuoto', () => {
     const r = upsertTemplate(emptyRegistry(), templateFromSession(sess(), 'M1'))
@@ -214,5 +214,35 @@ describe('modelli di allenamento', () => {
     expect(upsertTemplate(upsertTemplate(emptyRegistry(), t), { ...t, name: 'M1b' }).templates.map((x) => x.name)).toEqual(['M1b'])
     let r = emptyRegistry(); for (let i = 0; i < 105; i++) r = upsertTemplate(r, { ...t, id: 'tpl-' + i, name: 'M' + i })
     expect(r.templates.length).toBe(100)
+  })
+})
+
+describe('discipline, obiettivo dei fondi e schede di potenziamento', () => {
+  const raw = (o: object) => ({ id: 's1', date: '2026-03-02', title: 'X', blocks: [], ...o })
+  it('le vecchie discipline si traducono nelle cinque attuali', () => {
+    const d = (x: unknown) => parseSession(raw({ discipline: x }))!.discipline
+    expect(d('fondo_veloce')).toBe('fondo_veloce'); expect(d('corsa_intervalli')).toBe('corsa_intervalli')
+    expect(d('run_long')).toBe('fondo_lento'); expect(d('run_quality')).toBe('corsa_intervalli'); expect(d('recovery')).toBe('fondo_lento')
+    expect(d('strength')).toBe('potenziamento'); expect(d('hyrox')).toBe('potenziamento'); expect(d(undefined)).toBe('potenziamento')
+  })
+  it('obiettivo e scheda della sessione si leggono e si ripuliscono', () => {
+    const s = parseSession(raw({ discipline: 'fondo_lento', target: { distance: ' 10 km ', pace: '6:00 /km', x: 1 }, sheet: 2 }))!
+    expect(s.target).toEqual({ distance: '10 km', pace: '6:00 /km' }); expect(s.sheet).toBe(2)
+    const t = parseSession(raw({ target: { distance: '' }, sheet: 7 }))!
+    expect(t.target).toBeUndefined(); expect(t.sheet).toBeUndefined()
+  })
+  it('le schede condivise: poste, sostituite, tolte con lapide, unite tra copie', () => {
+    const tpl = { id: 'tpl-1', name: 'Gambe', discipline: 'potenziamento' as const, coachNotes: 'n', blocks: [{ id: 'b1', phase: 'main' as const, title: 'Squat', sets: '4' }], updatedAt: '' }
+    let db = putSheet(mk(), sheetFromTemplate(tpl, 1), 'c')
+    expect(db.strengthSheets).toHaveLength(1); expect(db.strengthSheets![0]).toMatchObject({ id: 'sheet-1', slot: 1, name: 'Gambe', notes: 'n' })
+    expect(db.strengthSheets![0].blocks[0].id).not.toBe('b1') // blocchi copiati con id nuovi
+    db = putSheet(db, sheetFromTemplate({ ...tpl, name: 'Spalle' }, 1), 'c'); expect(db.strengthSheets).toHaveLength(1); expect(db.strengthSheets![0].name).toBe('Spalle')
+    db = putSheet(db, sheetFromTemplate(tpl, 3), 'c'); expect(db.strengthSheets!.map((x) => x.slot)).toEqual([1, 3])
+    expect(parseDb(JSON.parse(JSON.stringify(db))).strengthSheets).toHaveLength(2)
+    const gone = dropSheet(db, 1, 'c'); expect(gone.strengthSheets!.map((x) => x.slot)).toEqual([3]); expect(gone.deleted['sheet-1']).toBeTruthy()
+    // una copia vecchia che ha ancora la scheda 1 non la fa tornare
+    expect(mergeDb(gone, db).strengthSheets!.map((x) => x.slot)).toEqual([3])
+    // rimessa dopo la lapide, vince
+    expect(mergeDb(putSheet(gone, sheetFromTemplate(tpl, 1), 'c'), db).strengthSheets!.map((x) => x.slot)).toEqual([1, 3])
   })
 })

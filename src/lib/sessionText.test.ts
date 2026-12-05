@@ -6,7 +6,7 @@ import type { WorkoutBlock, WorkoutSession } from '../types'
 beforeAll(() => setLangPref('it'))
 const b = (o: Partial<WorkoutBlock>): WorkoutBlock => ({ id: 'b' + Math.random(), phase: 'main', title: 'x', ...o })
 const session = (blocks: WorkoutBlock[], extra: Partial<WorkoutSession> = {}): WorkoutSession => ({
-  id: 's1', date: '2026-03-02', title: 'Forza & Core', discipline: 'strength', blocks, coachNotes: '', createdBy: 'coach',
+  id: 's1', date: '2026-03-02', title: 'Forza & Core', discipline: 'potenziamento', blocks, coachNotes: '', createdBy: 'coach',
   planUpdatedAt: '', status: 'planned', feedback: null, logUpdatedAt: '', updatedAt: '', ...extra,
 })
 
@@ -19,7 +19,7 @@ describe('testo dell’allenamento per WhatsApp', () => {
     ], { coachNotes: 'Profondità e controllo' }), 'Anna Rossi')
     const lines = txt.split('\n')
     expect(lines[0]).toBe('*Forza & Core*')
-    expect(lines[1]).toMatch(/2 marzo/); expect(lines[1]).toMatch(/Forza & Carichi/)
+    expect(lines[1]).toMatch(/2 marzo/); expect(lines[1]).toMatch(/Potenziamento/)
     expect(lines[2]).toBe('Anna Rossi')
     expect(txt).toContain('*RISCALDAMENTO*\n• Mobilità — 8\'')
     expect(txt).toContain("• Back Squat — 4 × 6 · 45 kg · Rec 2'")

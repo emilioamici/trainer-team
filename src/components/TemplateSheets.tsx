@@ -34,7 +34,7 @@ export function TemplatePickerSheet({ open, templates, onPick, onDelete, onClose
           {sorted.length === 0 && <p className="text-sm text-muted">{t('Nessun modello salvato: apri un allenamento e scegli «Salva come modello».')}</p>}
           <ul className="space-y-2">
             {sorted.map((tpl) => {
-              const d = DISCIPLINES[tpl.discipline] ?? DISCIPLINES.other
+              const d = DISCIPLINES[tpl.discipline] ?? DISCIPLINES.potenziamento
               const Icon = d.icon
               return (
                 <li key={tpl.id} className="flex items-center gap-2">

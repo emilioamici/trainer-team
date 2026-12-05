@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { CalendarOff, Check, ChevronDown, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
-import { BlockList, FeedbackSummary } from '../components/Workout'
+import { BlockList, FeedbackSummary, RunTargetView } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
-import { DISCIPLINES, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { DISCIPLINES, isFondo, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
 import type { WorkoutSession } from '../types'
 
@@ -49,10 +49,12 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
             </button>
           </div>
         </div>
-        {!open && <p className="text-xs text-muted">{s.blocks.length === 1 ? t('1 esercizio') : t('{n} esercizi', { n: s.blocks.length })}</p>}
+        {!open && s.blocks.length > 0 && <p className="text-xs text-muted">{s.blocks.length === 1 ? t('1 esercizio') : t('{n} esercizi', { n: s.blocks.length })}</p>}
         {open && <>
         {s.coachNotes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{s.coachNotes}</p>}
-        <BlockList blocks={s.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} />
+        {isFondo(s.discipline) && <RunTargetView target={s.target} />}
+        {s.discipline === 'potenziamento' && s.sheet && <p className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold" data-testid="sheet-ref">{t('Scheda {n}', { n: s.sheet })}{db.strengthSheets?.find((x) => x.slot === s.sheet) ? ` · ${db.strengthSheets.find((x) => x.slot === s.sheet)!.name}` : ''}</p>}
+        <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} />
         <FeedbackSummary fb={s.feedback} status={s.status} />
         <div className="flex gap-2">
           {(canLog || canEdit) && s.blocks.length > 0 && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}

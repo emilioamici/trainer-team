@@ -14,6 +14,8 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
 - **Temi colore** – Profilo → Aspetto → Colori: 6 palette (Notte viola, Caffè bordeaux, Foresta, Rubino e blu, Oceano, Pesca e rosa) oltre al Classico, ognuna con variante chiara e scura. Si rigenerano con `node scripts/gen-palettes.mjs` (modifica i colori lì, non in `src/palettes.css`).
 - **Trainer Team, mascotte e icona** – nome «Trainer Team»; tre mascotte (coach, «Ragazzo» e «Ragazza» per gli atleti, in `public/brand/mascot-*.webp`, intere e a mezzobusto; il coach sceglie quella di ogni atleta dall'icona delle impostazioni sulla scheda → Mascotte) compaiono in accesso, intestazione (avatar in base al ruolo), stati vuoti, timer, tutorial e impostazioni. L'icona è il mezzobusto del coach con la felpa su grigio antracite, con la scritta «Trainer Team» (nelle favicon solo il mezzobusto): si rigenera con `python3 scripts/gen-icons.py` (serve Pillow; la scritta è già disegnata in `scripts/icon-wordmark.png`).
 - **Info sull'app** (Impostazioni): versione, «Novità» e i riferimenti dell'autore con i pulsanti per LinkedIn e Instagram (gli indirizzi sono in `src/lib/about.ts`; un pulsante compare solo se il suo indirizzo è impostato).
+- **Discipline** – nel workout la disciplina si sceglie da una tendina: *Fondo Lento*, *Fondo Veloce*, *Fondo Progressivo* (il coach imposta un obiettivo di distanza/durata/passo; nel feedback l'atleta indica distanza e passo medio al km), *Corsa Intervalli* (Warm up con i suoi target, uno o più Main set con ripetute · distanza · passo · recupero, Cool down come il warm up) e *Potenziamento* (il coach indica la scheda 1, 2 o 3 condivisa con quell'atleta). I piani con le vecchie discipline si convertono da soli alla lettura.
+- **Potenziamento** (scheda per coach e atleta) – il coach ha la libreria delle schede modello (crea/modifica/elimina; sono i modelli del registro con disciplina `potenziamento`) e le condivide con un atleta come scheda 1, 2 o 3: l'atleta riceve una *copia* (`strengthSheets` nel suo file, uno slot per scheda) che il coach può affinare senza toccare il modello; l'atleta le legge in sola lettura.
 - **Piano** – vista settimanale e mensile, aggiunta/modifica/duplica/elimina sessioni, copia della settimana precedente, **import/export JSON** (con modello di esempio), **PDF del piano completo da stampare** (Importa / Esporta → «Tutto il piano in PDF»: A4, per settimane, con intestazione e numeri di pagina; la libreria jsPDF si carica solo all'uso).
 - **Atleti / Progressi** – *Coach*: elenco atleti, completamento settimanale, feedback recenti, inviti. *Atleta*: sessioni, ore, km, RPE medio, grafici e storico.
 - **Profilo** – ruolo (Atleta/Coach, cambiabile in ogni momento), tema e lingua (italiano/inglese), Client ID, stato di sincronizzazione, collegamento a un coach, backup.
@@ -118,10 +120,10 @@ I flussi coach → invito → atleta → feedback → offline (`e2e/drive-flow.c
 
 ## Import / export del piano
 
-**Piano → icona ⇅**: esporta la settimana, tutto il piano (con o senza feedback) o scarica il **modello** (`public/esempio-piano.json`). Nel file ogni sessione ha `date` (`AAAA-MM-GG`) **oppure** `day` (1 = lunedì … 7 = domenica, con `week` facoltativo): all'importazione scegli il lunedì di partenza e le sessioni vengono **aggiunte** al piano. Discipline: `run_quality`, `run_long`, `hyrox`, `strength`, `ergo`, `other`, `recovery`; fasi: `warmup`, `main`, `cooldown`.
+**Piano → icona ⇅**: esporta la settimana, tutto il piano (con o senza feedback) o scarica il **modello** (`public/esempio-piano.json`). Nel file ogni sessione ha `date` (`AAAA-MM-GG`) **oppure** `day` (1 = lunedì … 7 = domenica, con `week` facoltativo): all'importazione scegli il lunedì di partenza e le sessioni vengono **aggiunte** al piano. Discipline: `fondo_lento`, `fondo_veloce`, `fondo_progressivo`, `corsa_intervalli`, `potenziamento` (i vecchi nomi si convertono da soli); per i fondi `"target": {"distance","duration","pace"}`, per il potenziamento `"sheet": 1|2|3`; fasi: `warmup`, `main`, `cooldown`.
 
 ```json
-{ "day": 1, "title": "Ripetute 6×800 m", "discipline": "run_quality",
+{ "day": 1, "title": "Ripetute 6×800 m", "discipline": "corsa_intervalli",
   "blocks": [ { "phase": "main", "title": "Ripetute", "sets": "6", "distance": "800 m", "pace": "4:05 /km", "rest": "90'' trotando" } ] }
 ```
 

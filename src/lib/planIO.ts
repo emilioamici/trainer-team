@@ -1,6 +1,6 @@
-import type { Discipline, Source, TrainingPlanDatabase, WorkoutSession } from '../types'
+import type { Source, TrainingPlanDatabase, WorkoutSession } from '../types'
 import { addDays, nowISO } from './dates'
-import { DISCIPLINES_LIST, parseBlock, parseFeedback } from './db'
+import { parseDiscipline, parseBlock, parseFeedback, parseSlot, parseTarget } from './db'
 import { T } from '../i18n'
 import { uid } from './ids'
 
@@ -33,7 +33,7 @@ export const exportPlan = (db: TrainingPlanDatabase, opts: { from?: string; to?:
     exportedAt: nowISO(),
     athlete: db.athlete.name,
     sessions: list.map((s) => ({
-      date: s.date, title: s.title, discipline: s.discipline, coachNotes: s.coachNotes, blocks: s.blocks.map((b) => ({ ...b, id: undefined })),
+      date: s.date, title: s.title, discipline: s.discipline, ...(s.target ? { target: s.target } : {}), ...(s.sheet ? { sheet: s.sheet } : {}), coachNotes: s.coachNotes, blocks: s.blocks.map((b) => ({ ...b, id: undefined })),
       ...(opts.withLog ? { status: s.status, feedback: s.feedback } : {}),
     })),
   }
@@ -137,11 +137,13 @@ export const parsePlanFile = (text: string, startMonday: string, by: 'coach' | '
     }
     if (!date) { skipped++; continue }
     const blocks = (Array.isArray(item.blocks) ? item.blocks : []).map(parseBlock).filter((b) => !!b).map((b) => ({ ...b!, id: uid('b-') }))
+    const target = parseTarget(item.target), sheet = parseSlot(item.sheet)
     const withLog = item.status === 'done' || item.status === 'partial' || item.status === 'skipped'
     out.push({
       id: uid('s-'), date,
       title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Allenamento',
-      discipline: (DISCIPLINES_LIST as readonly string[]).includes(item.discipline as string) ? (item.discipline as Discipline) : 'other',
+      discipline: parseDiscipline(item.discipline),
+      ...(target ? { target } : {}), ...(sheet ? { sheet } : {}),
       blocks, coachNotes: typeof item.coachNotes === 'string' ? item.coachNotes : '', createdBy: by,
       planUpdatedAt: now, status: withLog ? (item.status as WorkoutSession['status']) : 'planned',
       feedback: withLog ? parseFeedback(item.feedback) : null, logUpdatedAt: now, updatedAt: now,
@@ -154,10 +156,10 @@ export const parsePlanFile = (text: string, startMonday: string, by: 'coach' | '
 export const templatePlan = () => ({
   format: PLAN_FORMAT,
   version: 1,
-  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: strength, power_plyo, agility_footwork, tennis_conditioning, mobility_prehab, ergo, recovery, other. Fasi: warmup, main, cooldown.',
+  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: fondo_lento, fondo_veloce, fondo_progressivo, corsa_intervalli, potenziamento. Fondi: "target": {"distance","duration","pace"}. Potenziamento: "sheet": 1, 2 o 3. Fasi: warmup, main, cooldown.',
   sessions: [
     {
-      day: 1, title: 'Forza funzionale & Core tennis', discipline: 'strength',
+      day: 1, title: 'Potenziamento: scheda 1', discipline: 'potenziamento', sheet: 1,
       coachNotes: 'Cura la profondità dello squat e la stabilità.',
       blocks: [
         { phase: 'warmup', title: 'Mobilità anche 90-90 e caviglie', duration: "8'" },
@@ -166,26 +168,20 @@ export const templatePlan = () => ({
       ],
     },
     {
-      day: 3, title: 'Agilità & Footwork tennis', discipline: 'agility_footwork',
+      day: 3, title: 'Fondo lento', discipline: 'fondo_lento', target: { distance: '10 km', pace: '6:00 /km' },
+      blocks: [],
+    },
+    {
+      day: 4, title: 'Ripetute 6 × 800 m', discipline: 'corsa_intervalli',
       blocks: [
-        { phase: 'warmup', title: 'Scaletta coordinazione: Icky Shuffle', sets: '4', reps: '1 passaggio', rest: "45''" },
-        { phase: 'main', title: 'Spider Drill con coni', sets: '3', reps: '1 giro', rest: "2'" },
-        { phase: 'main', title: 'Navette 5-10-5 m con frenata decisa', sets: '4', reps: '1 navetta', rest: "75''" },
+        { phase: 'warmup', title: 'Corsa lenta + andature', duration: "15'", pace: '6:00 /km' },
+        { phase: 'main', title: 'Ripetute', sets: '6', distance: '800 m', pace: '4:20 /km', rest: "2' trotando" },
+        { phase: 'cooldown', title: 'Corsa lenta', duration: "10'", pace: '6:15 /km' },
       ],
     },
     {
-      day: 4, title: 'Potenza rotazionale & Pliometria', discipline: 'power_plyo',
-      blocks: [
-        { phase: 'warmup', title: 'Extrarotatori spalla con elastico', sets: '3', reps: '12+12', load: 'Elastico rosso', rest: "30''" },
-        { phase: 'main', title: 'Lanci palla medica rotazionali', sets: '4', reps: '6+6', load: 'Palla medica 3 kg', rest: "60''" },
-        { phase: 'main', title: 'Box Jump con atterraggio morbido', sets: '4', reps: '5', load: 'Box 50 cm', rest: "90''" },
-      ],
-    },
-    {
-      day: 6, title: 'Mobilità & Prevenzione Cuffia Rotatori', discipline: 'mobility_prehab',
-      blocks: [
-        { phase: 'main', title: 'Extrarotatori ed intrarotatori con elastico', sets: '3', reps: '15+15', load: 'Elastico medio', rest: "30''" },
-      ],
+      day: 6, title: 'Fondo progressivo', discipline: 'fondo_progressivo', target: { duration: "60'", pace: '5:30 /km' },
+      blocks: [],
     },
   ],
 })
