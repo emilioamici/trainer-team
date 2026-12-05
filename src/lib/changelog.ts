@@ -14,7 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: { it: 'Corse: .fit e Condividi', en: 'Runs: .fit and Share' },
     items: [
       { it: 'Nella corsa a intervalli l’icona di download del file .fit sta al posto del timer in Warm up, Main set e Cool down; per i fondi c’è un tasto dedicato.', en: 'In interval runs the .fit download icon replaces the timer in Warm up, Main set and Cool down; steady runs get a dedicated button.' },
-      { it: 'Nelle corse un solo tasto Condividi (WhatsApp, copia testo, PDF) al posto del timer.', en: 'Runs have a single Share button (WhatsApp, copy text, PDF) in place of the timer.' },
+      { it: 'Nelle corse un solo tasto Condividi (WhatsApp, copia testo, PDF) al posto del timer; WhatsApp ha il suo logo.', en: 'Runs have a single Share button (WhatsApp, copy text, PDF) in place of the timer; WhatsApp shows its own logo.' },
     ],
   },
   {

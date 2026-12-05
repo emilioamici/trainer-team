@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageCircle, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
+import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
@@ -227,7 +227,7 @@ export function WorkoutDetail({
   const shareBlock = share && s ? (
               <div className="space-y-2">
                 <div className="grid grid-cols-3 gap-2">
-                  <button className="btn btn-soft !px-2" onClick={() => share.whatsapp(s)}><MessageCircle size={16} />WhatsApp</button>
+                  <button className="btn btn-soft !px-2" onClick={() => share.whatsapp(s)}><img src={`${import.meta.env.BASE_URL}brand/whatsapp.webp`} alt="" draggable={false} className="h-5 w-5" />WhatsApp</button>
                   <button className="btn btn-soft !px-2" onClick={() => share.copy(s)}><Copy size={16} />{t('Copia testo')}</button>
                   <button className="btn btn-soft !px-2" disabled={share.pdfBusy} onClick={() => share.pdf(s)}>
                     {share.pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}PDF
