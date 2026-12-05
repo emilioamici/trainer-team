@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageCircle, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
-import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
-import { parseNum } from '../lib/files'
+import { parseNum, saveFile } from '../lib/files'
+import { fitFilesFor } from '../lib/fit'
 import { uid } from '../lib/ids'
-import { applyTemplate } from '../lib/db'
+import { applyTemplate, parseTarget } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
-import type { SessionStatus, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
+import type { Discipline, RunTarget, SessionStatus, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
 import { TemplatePickerSheet } from './TemplateSheets'
 import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
 
@@ -16,8 +17,11 @@ import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
 const detailPills = (b: WorkoutBlock): string[] => {
   const out: string[] = []
   if (b.sets && b.reps) out.push(`${b.sets} × ${b.reps}`)
+  else if (b.sets && b.distance) out.push(`${b.sets} × ${b.distance}`)
   else if (b.sets) out.push(t('{n} serie', { n: b.sets }))
   else if (b.reps) out.push(t('{n} rip.', { n: b.reps }))
+  if (b.distance && !(b.sets && !b.reps)) out.push(b.distance)
+  if (b.pace) out.push(b.pace)
   if (b.load) out.push(b.load)
   if (b.rest) out.push(t('Rec {v}', { v: b.rest }))
   if (b.duration) out.push(b.duration)
@@ -58,7 +62,19 @@ function BlockItem({ b, tag, onTimer }: { b: WorkoutBlock; tag?: string; onTimer
 }
 
 /** `onTimer` (facoltativo): mostra un timer per ogni esercizio e per ogni superset; riceve gli id dei blocchi da cronometrare. */
-export function BlockList({ blocks, onTimer }: { blocks: WorkoutBlock[]; onTimer?: (blockIds: string[]) => void }) {
+/** Obiettivo dei fondi: distanza, durata, passo. */
+export function RunTargetView({ target }: { target?: RunTarget }) {
+  const bits = [target?.distance, target?.duration, target?.pace ? t('Passo {v}', { v: target.pace }) : ''].filter(Boolean)
+  if (!bits.length) return null
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-brand/10 p-3 text-sm" data-testid="run-target-view">
+      <span className="font-semibold text-brand">{t('Obiettivo')}:</span>
+      {bits.map((b, i) => <span key={i} className="rounded-full border border-line bg-surface px-2 py-px text-xs font-semibold">{b}</span>)}
+    </p>
+  )
+}
+
+export function BlockList({ blocks, onTimer, interval = false }: { blocks: WorkoutBlock[]; onTimer?: (blockIds: string[]) => void; interval?: boolean }) {
   return (
     <div className="space-y-2">
       {PHASE_ORDER.map((ph) => {
@@ -66,7 +82,7 @@ export function BlockList({ blocks, onTimer }: { blocks: WorkoutBlock[]; onTimer
         if (!list.length) return null
         return (
           <div key={ph}>
-            <p className="label">{t(PHASES[ph])}</p>
+            <p className="label">{t((interval ? INTERVAL_PHASES : PHASES)[ph])}</p>
             <ul className="space-y-1.5">
               {groupBlocks(list).map((g, gi) =>
                 g.length === 1 ? (
@@ -97,7 +113,9 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
   if (status === 'planned') return null
   const feel = FEELS.find((f) => f.id === fb?.feel)
   const bits = [
+    fb?.distanceKm ? `${fb.distanceKm} km` : '',
     fb?.durationMin ? `${fb.durationMin}'` : '',
+    fb?.avgPace ? t('Passo {v}', { v: fb.avgPace }) : '',
     fb?.rpe ? `RPE ${fb.rpe}/10` : '',
   ].filter(Boolean)
   return (
@@ -172,6 +190,7 @@ interface DetailProps {
   /** coach: salva l'allenamento come modello riutilizzabile */
   onSaveTemplate?: (s: WorkoutSession) => void
   /** condivisione dell'allenamento: testo per WhatsApp, copia del testo, PDF da stampare */
+  sheets?: StrengthSheet[]
   share?: { whatsapp: (s: WorkoutSession) => void; copy: (s: WorkoutSession) => void; pdf: (s: WorkoutSession) => void; pdfBusy: boolean; pdfReady: boolean; pdfSave: () => void }
 }
 
@@ -187,10 +206,13 @@ export function WorkoutDetail({
   onStartTimer,
   onSaveTemplate,
   share,
+  sheets,
 }: DetailProps) {
   const [ask, setAsk] = useState(false)
   const d = s ? DISCIPLINES[s.discipline] : null
   const Icon = d?.icon
+  const fitFiles = s ? fitFilesFor(s, { fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') }) : []
+  const sheet = s?.sheet ? sheets?.find((x) => x.slot === s.sheet) : undefined
 
   return (
     <>
@@ -233,13 +255,39 @@ export function WorkoutDetail({
               </p>
             )}
 
-            {s.blocks.length ? (
-              <BlockList blocks={s.blocks} onTimer={onStartTimer && ((ids) => onStartTimer(s, ids))} />
-            ) : (
-              <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
+            {isFondo(s.discipline) && <RunTargetView target={s.target} />}
+            {s.discipline === 'potenziamento' && s.sheet && (
+              <div className="rounded-2xl border border-line bg-surface p-3" data-testid="sheet-ref">
+                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warn" />{t('Scheda {n}', { n: s.sheet })}{sheet ? ` · ${sheet.name}` : ''}</p>
+                {sheet ? (
+                  <div className="mt-2 space-y-2">
+                    {sheet.notes && <p className="text-xs text-muted whitespace-pre-wrap">{sheet.notes}</p>}
+                    <BlockList blocks={sheet.blocks} />
+                  </div>
+                ) : <p className="mt-1 text-xs text-muted">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
+              </div>
             )}
 
+            {s.blocks.length ? (
+              <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} onTimer={onStartTimer && ((ids) => onStartTimer(s, ids))} />
+            ) : !isFondo(s.discipline) && !(s.discipline === 'potenziamento' && s.sheet) ? (
+              <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
+            ) : null}
+
             <FeedbackSummary fb={s.feedback} status={s.status} />
+
+            {fitFiles.length > 0 && (
+              <div className="space-y-1.5" data-testid="fit-files">
+                <span className="label">{t('File .fit per l’orologio')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {fitFiles.map((f) => (
+                    <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')}>
+                      <Download size={14} />{f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {share && (
               <div className="space-y-2">
@@ -407,9 +455,10 @@ interface EditorProps {
   suggestions: string[]
   templates?: WorkoutTemplate[]
   onDeleteTemplate?: (id: string) => void
+  sheets?: StrengthSheet[]
 }
 
-export function WorkoutEditor({ open, initial, onClose, onSave, suggestions, templates, onDeleteTemplate }: EditorProps) {
+export function WorkoutEditor({ open, initial, onClose, onSave, suggestions, templates, onDeleteTemplate, sheets }: EditorProps) {
   return (
     <Sheet
       open={open}
@@ -425,6 +474,7 @@ export function WorkoutEditor({ open, initial, onClose, onSave, suggestions, tem
           suggestions={suggestions}
           templates={templates}
           onDeleteTemplate={onDeleteTemplate}
+          sheets={sheets}
         />
       )}
     </Sheet>
@@ -440,37 +490,16 @@ const cleanSupersets = (blocks: WorkoutBlock[]): WorkoutBlock[] => {
   return blocks.map((b) => (b.supersetId && !keep.has(b.id) ? { ...b, supersetId: undefined } : b))
 }
 
-function EditorForm({
-  initial,
-  onSave,
-  onClose,
-  suggestions,
-  templates,
-  onDeleteTemplate,
-}: {
-  initial: WorkoutSession
-  onSave: (s: WorkoutSession) => void
-  onClose: () => void
-  suggestions: string[]
-  templates?: WorkoutTemplate[]
-  onDeleteTemplate?: (id: string) => void
-}) {
-  const [s, setS] = useState<WorkoutSession>(initial)
-  const [tplOpen, setTplOpen] = useState(false)
-  const [showSug, setShowSug] = useState(false)
+/** Editor dei blocchi per fase. `interval`: corsa a intervalli (Warm up · Main set · Cool down con ripetute, distanza, passo, recupero). */
+export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: WorkoutBlock[]; onChange: (b: WorkoutBlock[]) => void; interval?: boolean }) {
   const [pickerPhase, setPickerPhase] = useState<WorkoutBlock['phase'] | null>(null)
 
-  const sug = useMemo(() => {
-    const q = s.title.trim().toLowerCase()
-    return suggestions.filter((x) => x.toLowerCase().includes(q) && x.toLowerCase() !== q).slice(0, 5)
-  }, [s.title, suggestions])
-
   const patchBlock = (id: string, p: Partial<WorkoutBlock>) =>
-    setS({ ...s, blocks: s.blocks.map((b) => (b.id === id ? { ...b, ...p } : b)) })
+    onChange(blocks.map((b) => (b.id === id ? { ...b, ...p } : b)))
 
   const addBlock = (phase: WorkoutBlock['phase']) => {
     const newId = uid('b-')
-    setS({ ...s, blocks: [...s.blocks, { id: newId, phase, title: '' }] })
+    onChange([...blocks, { id: newId, phase, title: interval ? t(INTERVAL_PHASES[phase]) : '' }])
     setTimeout(() => {
       const el = document.getElementById(`block-${newId}`)
       if (el) {
@@ -484,31 +513,29 @@ function EditorForm({
   const addSuperset = (phase: WorkoutBlock['phase']) => {
     const id = uid('ss-')
     const a = { id: uid('b-'), phase, title: '', supersetId: id }
-    setS({ ...s, blocks: [...s.blocks, a, { id: uid('b-'), phase, title: '', supersetId: id }] })
+    onChange([...blocks, a, { id: uid('b-'), phase, title: '', supersetId: id }])
     setTimeout(() => document.getElementById(`block-${a.id}`)?.querySelector<HTMLInputElement>('input')?.focus(), 150)
   }
 
   /** Unisce il blocco al precedente (della stessa fase) in un superset, oppure lo separa. */
   const toggleSuperset = (phase: WorkoutBlock['phase'], blockId: string) => {
-    const list = s.blocks.filter((b) => b.phase === phase)
+    const list = blocks.filter((b) => b.phase === phase)
     const i = list.findIndex((b) => b.id === blockId)
     if (i < 1) return
     const cur = list[i]
     const prev = list[i - 1]
     if (cur.supersetId && cur.supersetId === prev.supersetId) {
-      setS({ ...s, blocks: s.blocks.map((b) => (b.id === cur.id ? { ...b, supersetId: undefined } : b)) })
+      onChange(blocks.map((b) => (b.id === cur.id ? { ...b, supersetId: undefined } : b)))
       return
     }
     const id = prev.supersetId ?? uid('ss-')
-    setS({ ...s, blocks: s.blocks.map((b) => (b.id === prev.id || b.id === cur.id ? { ...b, supersetId: id } : b)) })
+    onChange(blocks.map((b) => (b.id === prev.id || b.id === cur.id ? { ...b, supersetId: id } : b)))
   }
 
   const addFromLibrary = (phase: WorkoutBlock['phase'], item: ExerciseItem) => {
     const newId = uid('b-')
-    setS({
-      ...s,
-      blocks: [
-        ...s.blocks,
+    onChange([
+      ...blocks,
         {
           id: newId,
           phase,
@@ -520,8 +547,7 @@ function EditorForm({
           notes: item.notes,
           equipment: item.equipment,
         },
-      ],
-    })
+    ])
     setTimeout(() => {
       const el = document.getElementById(`block-${newId}`)
       if (el) {
@@ -529,6 +555,233 @@ function EditorForm({
       }
     }, 200)
   }
+
+  return (
+    <>
+      {PHASE_ORDER.map((ph) => (
+        <div key={ph} className="space-y-2">
+          <p className="label">{t((interval ? INTERVAL_PHASES : PHASES)[ph])}</p>
+          {blocks
+            .filter((b) => b.phase === ph)
+            .map((b, bi, arr) => (
+              <div
+                key={b.id}
+                id={`block-${b.id}`}
+                className={`space-y-2.5 rounded-2xl border bg-surface p-3 transition-colors focus-within:border-brand/60 ${b.supersetId ? 'border-brand/40 border-l-4' : 'border-line'}`}
+              >
+                {!interval && bi > 0 && (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-brand"
+                    onClick={() => toggleSuperset(ph, b.id)}
+                  >
+                    {b.supersetId && b.supersetId === arr[bi - 1].supersetId ? <Link2Off size={13} /> : <Link2 size={13} />}
+                    {b.supersetId && b.supersetId === arr[bi - 1].supersetId ? t('Separa dal superset') : t('Unisci al precedente in superset')}
+                  </button>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    className="input font-medium min-w-0"
+                    value={b.title}
+                    placeholder={interval ? t('es. Ripetute') : t('Nome esercizio')}
+                    aria-label={interval ? t('Nome della serie') : t('Nome esercizio')}
+                    onChange={(e) => patchBlock(b.id, { title: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn !text-exp shrink-0"
+                    aria-label={t('Rimuovi blocco')}
+                    onClick={() => onChange(blocks.filter((x) => x.id !== b.id))}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+
+                {interval ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Ripetute')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.sets ?? ''}
+                      placeholder="6"
+                      onChange={(e) => patchBlock(b.id, { sets: e.target.value })}
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Distanza')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.distance ?? ''}
+                      placeholder="800 m"
+                      onChange={(e) => patchBlock(b.id, { distance: e.target.value })}
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Passo')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.pace ?? ''}
+                      placeholder="4:20 /km"
+                      onChange={(e) => patchBlock(b.id, { pace: e.target.value })}
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Recupero')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.rest ?? ''}
+                      placeholder="2' trotando"
+                      onChange={(e) => patchBlock(b.id, { rest: e.target.value })}
+                    />
+                  </label>
+                  <label className="col-span-2 block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Durata')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.duration ?? ''}
+                      placeholder="15'"
+                      onChange={(e) => patchBlock(b.id, { duration: e.target.value })}
+                    />
+                  </label>
+                </div>
+
+                ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Serie')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.sets ?? ''}
+                      placeholder="4"
+                      onChange={(e) => patchBlock(b.id, { sets: e.target.value })}
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Ripetizioni')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.reps ?? ''}
+                      placeholder="6"
+                      onChange={(e) => patchBlock(b.id, { reps: e.target.value })}
+                    />
+                  </label>
+
+                  <label className="col-span-2 block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Carico / Impostazioni')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.load ?? ''}
+                      placeholder={t('es. Manubri da 12 kg, Bilanciere 40 kg')}
+                      onChange={(e) => patchBlock(b.id, { load: e.target.value })}
+                    />
+                  </label>
+
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Recupero')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.rest ?? ''}
+                      placeholder="90''"
+                      onChange={(e) => patchBlock(b.id, { rest: e.target.value })}
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Durata')}</span>
+                    <input
+                      className="input !py-2 min-w-0"
+                      value={b.duration ?? ''}
+                      placeholder="20'"
+                      onChange={(e) => patchBlock(b.id, { duration: e.target.value })}
+                    />
+                  </label>
+                </div>
+
+                )}
+
+                <label className="block min-w-0">
+                  <span className="text-[11px] font-semibold text-muted block truncate">{t('Note tecniche esercizio')}</span>
+                  <textarea
+                    className="input min-h-[58px] resize-none !py-2 !text-xs leading-relaxed min-w-0"
+                    rows={2}
+                    value={b.notes ?? ''}
+                    placeholder={t('Note tecniche esercizio (es. postura, traiettoria, gomiti alti, spinta...)')}
+                    aria-label={t('Note tecniche esercizio')}
+                    onChange={(e) => patchBlock(b.id, { notes: e.target.value })}
+                  />
+                </label>
+              </div>
+            ))}
+          {interval ? (
+            <button type="button" className="btn btn-soft w-full !py-2.5 !text-xs" onClick={() => addBlock(ph)}>
+              <CirclePlus size={15} />
+              {ph === 'main' ? t('Aggiungi un main set') : ph === 'warmup' ? t('Aggiungi al warm up') : t('Aggiungi al cool down')}
+            </button>
+          ) : (
+            <>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn btn-primary flex-1 !py-2.5 !text-xs"
+              onClick={() => setPickerPhase(ph)}
+            >
+              <Dumbbell size={15} />
+              {t('Scegli da libreria esercizi')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft flex-1 !py-2.5 !text-xs"
+              onClick={() => addBlock(ph)}
+            >
+              <CirclePlus size={15} />
+              {t('Esercizio personalizzato')}
+            </button>
+          </div>
+          <button type="button" className="btn btn-soft w-full !py-2 !text-xs" onClick={() => addSuperset(ph)}>
+            <Link2 size={15} />
+            {t('Aggiungi superset')}
+          </button>
+            </>
+          )}
+        </div>
+      ))}
+
+
+      {!interval && <ExercisePickerSheet
+        open={pickerPhase !== null}
+        onClose={() => setPickerPhase(null)}
+        onSelect={(item) => {
+          if (pickerPhase) addFromLibrary(pickerPhase, item)
+        }}
+      />}
+    </>
+  )
+}
+
+function EditorForm({
+  initial,
+  onSave,
+  onClose,
+  suggestions,
+  templates,
+  onDeleteTemplate,
+  sheets,
+}: {
+  initial: WorkoutSession
+  onSave: (s: WorkoutSession) => void
+  onClose: () => void
+  suggestions: string[]
+  templates?: WorkoutTemplate[]
+  onDeleteTemplate?: (id: string) => void
+  sheets?: StrengthSheet[]
+}) {
+  const [s, setS] = useState<WorkoutSession>(initial)
+  const [tplOpen, setTplOpen] = useState(false)
+  const [showSug, setShowSug] = useState(false)
+  const sug = useMemo(() => {
+    const q = s.title.trim().toLowerCase()
+    return suggestions.filter((x) => x.toLowerCase().includes(q) && x.toLowerCase() !== q).slice(0, 5)
+  }, [s.title, suggestions])
 
   const valid = s.title.trim().length > 0
 
@@ -582,163 +835,52 @@ function EditorForm({
         />
       </Field>
 
-      <div>
-        <span className="label">{t('Disciplina')}</span>
-        <div className="flex flex-wrap gap-2">
-          {DISCIPLINE_ORDER.map((k) => {
-            const Icon = DISCIPLINES[k].icon
-            return (
-              <button
-                key={k}
-                type="button"
-                className={`chip ${s.discipline === k ? 'chip-on' : ''}`}
-                onClick={() => {
-                  const currentTitle = s.title.trim()
-                  const isGenericTitle =
-                    !currentTitle ||
-                    Object.values(DISCIPLINES).some((d) => currentTitle === t(d.label) || currentTitle === d.label)
-                  setS({
-                    ...s,
-                    discipline: k,
-                    title: isGenericTitle ? t(DISCIPLINES[k].label) : s.title,
-                  })
-                }}
-              >
-                <Icon size={14} />
-                {t(DISCIPLINES[k].label)}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      <Field label={t('Disciplina')}>
+        <select
+          className="input"
+          value={s.discipline}
+          aria-label={t('Disciplina')}
+          onChange={(e) => {
+            const k = e.target.value as Discipline
+            const currentTitle = s.title.trim()
+            const isGenericTitle = !currentTitle || Object.values(DISCIPLINES).some((d) => currentTitle === t(d.label) || currentTitle === d.label)
+            setS({ ...s, discipline: k, title: isGenericTitle ? t(DISCIPLINES[k].label) : s.title })
+          }}
+        >
+          {DISCIPLINE_ORDER.map((k) => <option key={k} value={k}>{t(DISCIPLINES[k].label)}</option>)}
+        </select>
+      </Field>
 
-      {PHASE_ORDER.map((ph) => (
-        <div key={ph} className="space-y-2">
-          <p className="label">{t(PHASES[ph])}</p>
-          {s.blocks
-            .filter((b) => b.phase === ph)
-            .map((b, bi, arr) => (
-              <div
-                key={b.id}
-                id={`block-${b.id}`}
-                className={`space-y-2.5 rounded-2xl border bg-surface p-3 transition-colors focus-within:border-brand/60 ${b.supersetId ? 'border-brand/40 border-l-4' : 'border-line'}`}
-              >
-                {bi > 0 && (
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 text-[11px] font-semibold text-brand"
-                    onClick={() => toggleSuperset(ph, b.id)}
-                  >
-                    {b.supersetId && b.supersetId === arr[bi - 1].supersetId ? <Link2Off size={13} /> : <Link2 size={13} />}
-                    {b.supersetId && b.supersetId === arr[bi - 1].supersetId ? t('Separa dal superset') : t('Unisci al precedente in superset')}
-                  </button>
-                )}
-                <div className="flex items-center gap-2">
-                  <input
-                    className="input font-medium min-w-0"
-                    value={b.title}
-                    placeholder={t('Nome esercizio')}
-                    aria-label={t('Nome esercizio')}
-                    onChange={(e) => patchBlock(b.id, { title: e.target.value })}
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn !text-exp shrink-0"
-                    aria-label={t('Rimuovi blocco')}
-                    onClick={() => setS({ ...s, blocks: s.blocks.filter((x) => x.id !== b.id) })}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Serie')}</span>
-                    <input
-                      className="input !py-2 min-w-0"
-                      value={b.sets ?? ''}
-                      placeholder="4"
-                      onChange={(e) => patchBlock(b.id, { sets: e.target.value })}
-                    />
-                  </label>
-                  <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Ripetizioni')}</span>
-                    <input
-                      className="input !py-2 min-w-0"
-                      value={b.reps ?? ''}
-                      placeholder="6"
-                      onChange={(e) => patchBlock(b.id, { reps: e.target.value })}
-                    />
-                  </label>
-
-                  <label className="col-span-2 block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Carico / Impostazioni')}</span>
-                    <input
-                      className="input !py-2 min-w-0"
-                      value={b.load ?? ''}
-                      placeholder={t('es. Manubri da 12 kg, Bilanciere 40 kg')}
-                      onChange={(e) => patchBlock(b.id, { load: e.target.value })}
-                    />
-                  </label>
-
-                  <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Recupero')}</span>
-                    <input
-                      className="input !py-2 min-w-0"
-                      value={b.rest ?? ''}
-                      placeholder="90''"
-                      onChange={(e) => patchBlock(b.id, { rest: e.target.value })}
-                    />
-                  </label>
-                  <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Durata')}</span>
-                    <input
-                      className="input !py-2 min-w-0"
-                      value={b.duration ?? ''}
-                      placeholder="20'"
-                      onChange={(e) => patchBlock(b.id, { duration: e.target.value })}
-                    />
-                  </label>
-                </div>
-
-                <label className="block min-w-0">
-                  <span className="text-[11px] font-semibold text-muted block truncate">{t('Note tecniche esercizio')}</span>
-                  <textarea
-                    className="input min-h-[58px] resize-none !py-2 !text-xs leading-relaxed min-w-0"
-                    rows={2}
-                    value={b.notes ?? ''}
-                    placeholder={t('Note tecniche esercizio (es. postura, traiettoria, gomiti alti, spinta...)')}
-                    aria-label={t('Note tecniche esercizio')}
-                    onChange={(e) => patchBlock(b.id, { notes: e.target.value })}
-                  />
-                </label>
-              </div>
+      {isFondo(s.discipline) && (
+        <div className="space-y-2" data-testid="run-target">
+          <span className="label">{t('Obiettivo (facoltativo)')}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {([['distance', 'Distanza', '12 km'], ['duration', 'Durata', "60'"], ['pace', 'Passo', '5:30 /km']] as const).map(([k, label, ph]) => (
+              <label key={k} className="block min-w-0">
+                <span className="block truncate text-[11px] font-semibold text-muted">{t(label)}</span>
+                <input className="input !py-2 min-w-0" value={s.target?.[k] ?? ''} placeholder={ph} aria-label={t(label)}
+                  onChange={(e) => setS({ ...s, target: { ...s.target, [k]: e.target.value } })} />
+              </label>
             ))}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="btn btn-primary flex-1 !py-2.5 !text-xs"
-              onClick={() => setPickerPhase(ph)}
-            >
-              <Dumbbell size={15} />
-              {t('Scegli da libreria esercizi')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-soft flex-1 !py-2.5 !text-xs"
-              onClick={() => addBlock(ph)}
-            >
-              <CirclePlus size={15} />
-              {t('Esercizio personalizzato')}
-            </button>
           </div>
-          <button type="button" className="btn btn-soft w-full !py-2 !text-xs" onClick={() => addSuperset(ph)}>
-            <Link2 size={15} />
-            {t('Aggiungi superset')}
-          </button>
         </div>
-      ))}
+      )}
 
+      {s.discipline === 'potenziamento' && (
+        <Field label={t('Scheda')}>
+          <select className="input" value={s.sheet ?? ''} aria-label={t('Scheda')}
+            onChange={(e) => setS({ ...s, sheet: e.target.value ? (Number(e.target.value) as SheetSlot) : undefined })}>
+            <option value="">{t('Nessuna scheda')}</option>
+            {([1, 2, 3] as SheetSlot[]).map((n) => {
+              const sh = sheets?.find((x) => x.slot === n)
+              return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
+            })}
+          </select>
+        </Field>
+      )}
+
+      {s.discipline === 'corsa_intervalli' && <BlocksEditor blocks={s.blocks} onChange={(blocks) => setS({ ...s, blocks })} interval />}
+      {s.discipline === 'potenziamento' && <BlocksEditor blocks={s.blocks} onChange={(blocks) => setS({ ...s, blocks })} />}
       <Field label={t('Note tecniche del coach')}>
         <textarea
           className="input min-h-20"
@@ -760,7 +902,9 @@ function EditorForm({
             onSave({
               ...s,
               title: s.title.trim(),
-              blocks: cleanSupersets(s.blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load)),
+              blocks: s.discipline === 'fondo_lento' || s.discipline === 'fondo_veloce' || s.discipline === 'fondo_progressivo' ? [] : cleanSupersets(s.blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load || b.distance || b.pace || b.sets)),
+              target: isFondo(s.discipline) ? parseTarget(s.target) : undefined,
+              sheet: s.discipline === 'potenziamento' ? s.sheet : undefined,
             })
             onClose()
           }}
@@ -769,13 +913,6 @@ function EditorForm({
         </button>
       </div>
 
-      <ExercisePickerSheet
-        open={pickerPhase !== null}
-        onClose={() => setPickerPhase(null)}
-        onSelect={(item) => {
-          if (pickerPhase) addFromLibrary(pickerPhase, item)
-        }}
-      />
     </div>
   )
 }
@@ -816,13 +953,16 @@ function FeedbackForm({
   const [rpe, setRpe] = useState<number | undefined>(fb?.rpe)
   const [feel, setFeel] = useState(fb?.feel)
   const [comment, setComment] = useState(fb?.comment ?? '')
+  const run = isRun(s.discipline)
+  const [km, setKm] = useState(fb?.distanceKm?.toString() ?? '')
+  const [pace, setPace] = useState(fb?.avgPace ?? '')
   const skipped = status === 'skipped'
 
   const save = () => {
     onSave(status, {
       durationMin: skipped ? undefined : parseNum(dur),
-      distanceKm: fb?.distanceKm,
-      avgPace: fb?.avgPace,
+      distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
+      avgPace: skipped ? undefined : run ? pace.trim() || undefined : fb?.avgPace,
       rpe: skipped ? undefined : rpe,
       feel,
       comment: comment.trim() || undefined,
@@ -845,6 +985,19 @@ function FeedbackForm({
       />
       {!skipped && (
         <>
+          {run && (
+            <div className="space-y-2" data-testid="run-feedback">
+              {(s.target?.distance || s.target?.duration || s.target?.pace) && <RunTargetView target={s.target} />}
+              <div className="grid grid-cols-2 gap-2">
+                <Field label={t('Distanza (km)')}>
+                  <input className="input" inputMode="decimal" value={km} placeholder="10" onChange={(e) => setKm(e.target.value)} />
+                </Field>
+                <Field label={t('Passo medio al km')}>
+                  <input className="input" value={pace} placeholder="5:30 /km" onChange={(e) => setPace(e.target.value)} />
+                </Field>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Field label={t('Durata (min)')}>
               <input className="input" inputMode="decimal" value={dur} onChange={(e) => setDur(e.target.value)} />

@@ -50,7 +50,7 @@ const tabs = (p) => p.getByRole('navigation').getByRole('button').allInnerTexts(
   ok(A.errs.length === 0, 'nessun errore ' + A.errs.join('|')); await A.ctx.close()
   // account abilitato (maiuscole diverse): resta coach
   const C = await page(b, 'Coach@Example.com', 'coach')
-  ok((await tabs(C.p)) === 'Oggi|Piano|Atleti', 'account abilitato: resta coach')
+  ok((await tabs(C.p)) === 'Oggi|Piano|Potenziamento|Atleti', 'account abilitato: resta coach')
   await C.p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await C.p.waitForTimeout(900)
   ok(await C.p.getByRole('tab', { name: 'Coach' }).count() === 1, 'account abilitato: in Impostazioni c’è la scelta Coach')
   ok(C.errs.length === 0, 'nessun errore ' + C.errs.join('|')); await C.ctx.close()

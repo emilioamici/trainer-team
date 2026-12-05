@@ -1,0 +1,196 @@
+import { useState } from 'react'
+import { Dumbbell, Pencil, Plus, Send, Trash2 } from 'lucide-react'
+import { t } from '../i18n'
+import { BlockList, BlocksEditor } from '../components/Workout'
+import { Badge, Confirm, EmptyState, Field, PageHeader, Sheet } from '../components/ui'
+import { dropSheet, putSheet, sheetFromTemplate } from '../lib/db'
+import { uid } from '../lib/ids'
+import { useEngine } from '../state/store'
+import type { SheetSlot, Source, StrengthSheet, WorkoutBlock, WorkoutTemplate } from '../types'
+
+const SLOTS: SheetSlot[] = [1, 2, 3]
+const cleanBlocks = (blocks: WorkoutBlock[]) => blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load || b.sets)
+
+interface Draft { name: string; notes: string; blocks: WorkoutBlock[] }
+
+/** Editor di una scheda: serve sia per i modelli del coach sia per la copia di un atleta («affinare»). */
+function SheetEditor({ open, title, initial, onSave, onClose }: { open: boolean; title: string; initial: Draft | null; onSave: (d: Draft) => void; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} zIndex={60} title={title}>
+      {open && initial && <SheetEditorForm key={initial.name + initial.blocks.length} initial={initial} onSave={onSave} onClose={onClose} />}
+    </Sheet>
+  )
+}
+function SheetEditorForm({ initial, onSave, onClose }: { initial: Draft; onSave: (d: Draft) => void; onClose: () => void }) {
+  const [d, setD] = useState<Draft>(initial)
+  const valid = d.name.trim().length > 0
+  return (
+    <div className="space-y-4 pb-2">
+      <Field label={t('Nome della scheda')}>
+        <input className="input" value={d.name} maxLength={80} placeholder={t('es. Scheda gambe & core')} onChange={(e) => setD({ ...d, name: e.target.value })} />
+      </Field>
+      <BlocksEditor blocks={d.blocks} onChange={(blocks) => setD({ ...d, blocks })} />
+      <Field label={t('Note tecniche del coach')}>
+        <textarea className="input min-h-20" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
+      </Field>
+      <div className="flex gap-2">
+        <button type="button" className="btn btn-soft flex-1" onClick={onClose}>{t('Annulla')}</button>
+        <button type="button" className="btn btn-primary flex-1" disabled={!valid} onClick={() => { onSave({ ...d, name: d.name.trim(), blocks: cleanBlocks(d.blocks) }); onClose() }}>{t('Salva')}</button>
+      </div>
+    </div>
+  )
+}
+
+function SheetCard({ sheet, actions }: { sheet: { name: string; notes: string; blocks: WorkoutBlock[] }; actions?: React.ReactNode }) {
+  return (
+    <article className="card space-y-2 p-3" data-testid="strength-sheet">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 text-lg font-extrabold tracking-tight">{sheet.name}</h3>
+        {actions}
+      </div>
+      {sheet.notes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{sheet.notes}</p>}
+      {sheet.blocks.length ? <BlockList blocks={sheet.blocks} /> : <p className="text-sm text-muted">{t('Nessun esercizio nella scheda.')}</p>}
+    </article>
+  )
+}
+
+function CoachStrength() {
+  const e = useEngine()
+  const library = e.templates().filter((x) => x.discipline === 'potenziamento').sort((a, b) => a.name.localeCompare(b.name))
+  const athletes: Source[] = e.sources().filter((s) => s.kind === 'coach-athlete' || s.kind === 'demo')
+  const [editTpl, setEditTpl] = useState<{ id: string | null; draft: Draft } | null>(null)
+  const [delTpl, setDelTpl] = useState<WorkoutTemplate | null>(null)
+  const [shareTpl, setShareTpl] = useState<WorkoutTemplate | null>(null)
+  const [shareTo, setShareTo] = useState('')
+  const [shareSlot, setShareSlot] = useState<SheetSlot>(1)
+  const [editCopy, setEditCopy] = useState<{ src: Source; sheet: StrengthSheet } | null>(null)
+  const [delCopy, setDelCopy] = useState<{ src: Source; sheet: StrengthSheet } | null>(null)
+  const [openAthlete, setOpenAthlete] = useState<string | null>(null)
+
+  const target = athletes.find((a) => a.id === shareTo) ?? athletes[0]
+  const targetDb = target ? e.dbOf(target.id) : null
+  const occupied = targetDb?.strengthSheets?.find((x) => x.slot === shareSlot)
+
+  return (
+    <>
+      <PageHeader title={t('Potenziamento')} sub={t('Schede di palestra da condividere con gli atleti')} />
+      <button className="btn btn-primary mb-4 w-full !py-3" onClick={() => setEditTpl({ id: null, draft: { name: '', notes: '', blocks: [] } })}><Plus size={18} />{t('Nuova scheda')}</button>
+
+      <section className="space-y-2" aria-label={t('Modelli di scheda')}>
+        <h2 className="label">{t('Le tue schede modello')}</h2>
+        {library.length === 0 && <EmptyState title={t('Nessuna scheda modello')} text={t('Crea una scheda di potenziamento: poi la condividi come scheda 1, 2 o 3 con gli atleti.')} />}
+        {library.map((tpl) => (
+          <SheetCard key={tpl.id} sheet={{ name: tpl.name, notes: tpl.coachNotes, blocks: tpl.blocks }} actions={
+            <div className="flex shrink-0 gap-1">
+              <button className="icon-btn" aria-label={`${t('Condividi con un atleta')}: ${tpl.name}`} onClick={() => { setShareTpl(tpl); setShareTo(athletes[0]?.id ?? ''); setShareSlot(1) }}><Send size={16} /></button>
+              <button className="icon-btn" aria-label={`${t('Modifica')}: ${tpl.name}`} onClick={() => setEditTpl({ id: tpl.id, draft: { name: tpl.name, notes: tpl.coachNotes, blocks: tpl.blocks } })}><Pencil size={16} /></button>
+              <button className="icon-btn !text-exp" aria-label={`${t('Elimina')}: ${tpl.name}`} onClick={() => setDelTpl(tpl)}><Trash2 size={16} /></button>
+            </div>
+          } />
+        ))}
+      </section>
+
+      {athletes.length > 0 && (
+        <section className="mt-6 space-y-2" aria-label={t('Schede degli atleti')}>
+          <h2 className="label">{t('Schede condivise con gli atleti')}</h2>
+          {athletes.map((a) => {
+            const db = e.dbOf(a.id)
+            const sheets = db?.strengthSheets ?? []
+            const open = openAthlete === a.id
+            return (
+              <div key={a.id} className="card p-3">
+                <button className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={open} onClick={() => setOpenAthlete(open ? null : a.id)}>
+                  <span className="font-bold">{db?.athlete.name || a.name}</span>
+                  <Badge className="bg-warn/15 text-warn">{sheets.length === 1 ? t('1 scheda') : t('{n} schede', { n: sheets.length })}</Badge>
+                </button>
+                {open && (
+                  <div className="mt-2 space-y-2">
+                    {SLOTS.map((n) => {
+                      const sh = sheets.find((x) => x.slot === n)
+                      return sh ? (
+                        <SheetCard key={n} sheet={{ ...sh, name: `${t('Scheda {n}', { n })} · ${sh.name}` }} actions={
+                          <div className="flex shrink-0 gap-1">
+                            <button className="icon-btn" aria-label={`${t('Affina')}: ${sh.name}`} onClick={() => setEditCopy({ src: a, sheet: sh })}><Pencil size={16} /></button>
+                            <button className="icon-btn !text-exp" aria-label={`${t('Rimuovi')}: ${sh.name}`} onClick={() => setDelCopy({ src: a, sheet: sh })}><Trash2 size={16} /></button>
+                          </div>
+                        } />
+                      ) : <p key={n} className="rounded-xl bg-bg px-3 py-2 text-sm text-muted">{t('Scheda {n}', { n })}: {t('vuota')}</p>
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      {/* nuovo / modifica modello */}
+      <SheetEditor open={!!editTpl} title={editTpl?.id ? t('Modifica scheda') : t('Nuova scheda')} initial={editTpl?.draft ?? null} onClose={() => setEditTpl(null)}
+        onSave={(d) => { if (editTpl) { e.saveTemplateRaw({ id: editTpl.id ?? uid('tpl-'), name: d.name, discipline: 'potenziamento', coachNotes: d.notes, blocks: d.blocks, updatedAt: '' }); e.notify(t('Scheda salvata')) } }} />
+      <Confirm open={!!delTpl} title={t('Eliminare la scheda modello?')} text={t('Le schede già condivise con gli atleti restano com’erano.')} confirmLabel={t('Elimina')} onConfirm={() => { if (delTpl) e.removeTemplate(delTpl.id) }} onClose={() => setDelTpl(null)} />
+
+      {/* condividi con un atleta */}
+      <Sheet open={!!shareTpl} onClose={() => setShareTpl(null)} zIndex={60} title={t('Condividi con un atleta')}
+        footer={<button className="btn btn-primary w-full !py-3" disabled={!target || !shareTpl} onClick={() => {
+          if (!shareTpl || !target) return
+          const sheet = sheetFromTemplate(shareTpl, shareSlot)
+          e.mutate(target.id, (d) => putSheet(d, sheet, e.by()))
+          e.announce(target.id, { type: 'plan', title: sheet.name })
+          e.notify(t('Scheda condivisa'))
+          setShareTpl(null)
+        }}><Send size={18} />{t('Condividi')}</button>}>
+        <div className="space-y-3 px-5 pb-3">
+          {athletes.length === 0 ? <p className="text-sm text-muted">{t('Aggiungi prima un atleta.')}</p> : (
+            <>
+              <Field label={t('Atleta')}>
+                <select className="input" value={target?.id ?? ''} aria-label={t('Atleta')} onChange={(ev) => setShareTo(ev.target.value)}>
+                  {athletes.map((a) => <option key={a.id} value={a.id}>{e.dbOf(a.id)?.athlete.name || a.name}</option>)}
+                </select>
+              </Field>
+              <Field label={t('Come')}>
+                <select className="input" value={shareSlot} aria-label={t('Come')} onChange={(ev) => setShareSlot(Number(ev.target.value) as SheetSlot)}>
+                  {SLOTS.map((n) => <option key={n} value={n}>{t('Scheda {n}', { n })}</option>)}
+                </select>
+              </Field>
+              {occupied && <p className="rounded-xl bg-warn/15 px-3 py-2 text-sm text-warn">{t('Sostituisce la scheda {n} attuale: «{name}».', { n: shareSlot, name: occupied.name })}</p>}
+              <p className="text-xs text-muted">{t('L’atleta riceve una copia: puoi affinarla per lui senza cambiare la scheda modello.')}</p>
+            </>
+          )}
+        </div>
+      </Sheet>
+
+      {/* affina la copia dell'atleta */}
+      <SheetEditor open={!!editCopy} title={t('Affina la scheda')} initial={editCopy ? { name: editCopy.sheet.name, notes: editCopy.sheet.notes, blocks: editCopy.sheet.blocks } : null} onClose={() => setEditCopy(null)}
+        onSave={(d) => { if (editCopy) { const { src, sheet } = editCopy; e.mutate(src.id, (db) => putSheet(db, { ...sheet, name: d.name, notes: d.notes, blocks: d.blocks }, e.by())); e.announce(src.id, { type: 'plan', title: d.name }); e.notify(t('Scheda aggiornata')) } }} />
+      <Confirm open={!!delCopy} title={t('Togliere la scheda all’atleta?')} text={t('L’atleta non la vedrà più. La scheda modello resta nella tua libreria.')} confirmLabel={t('Rimuovi')} onConfirm={() => { if (delCopy) e.mutate(delCopy.src.id, (db) => dropSheet(db, delCopy.sheet.slot, e.by())) }} onClose={() => setDelCopy(null)} />
+    </>
+  )
+}
+
+function AthleteStrength() {
+  const e = useEngine()
+  const groups = e.sources()
+    .map((s) => ({ s, sheets: e.dbOf(s.id)?.strengthSheets ?? [] }))
+    .filter((g) => g.sheets.length > 0)
+  const multi = groups.length > 1
+  return (
+    <>
+      <PageHeader title={t('Potenziamento')} sub={t('Le schede condivise dal tuo coach')} />
+      {groups.length === 0 ? (
+        <EmptyState title={t('Nessuna scheda per ora')} text={t('Quando il tuo coach condivide una scheda di potenziamento la trovi qui.')} />
+      ) : groups.map(({ s, sheets }) => (
+        <section key={s.id} className="mb-4 space-y-2">
+          {multi && <h2 className="label">{e.dbOf(s.id)?.athlete.coachName?.trim() || s.name}</h2>}
+          {sheets.map((sh) => (
+            <SheetCard key={sh.id} sheet={{ ...sh, name: `${t('Scheda {n}', { n: sh.slot })} · ${sh.name}` }} actions={<Dumbbell size={18} className="mt-1 shrink-0 text-warn" aria-hidden />} />
+          ))}
+        </section>
+      ))}
+    </>
+  )
+}
+
+export default function Strength() {
+  const e = useEngine()
+  return e.role === 'coach' ? <CoachStrength /> : <AthleteStrength />
+}

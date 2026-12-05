@@ -14,7 +14,7 @@ const mk = async (b, role, w = 390, h = 844) => {
   // ---- coach ----
   const C = await mk(b, 'coach'); const p = C.p
   const nav = () => p.getByRole('navigation').getByRole('button')
-  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Atleti', 'coach: la barra ha Oggi · Piano · Atleti (niente Gruppi né Team)')
+  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Potenziamento|Atleti', 'coach: la barra ha Oggi · Piano · Potenziamento · Atleti (niente Gruppi né Team)')
   await p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).click(); await p.waitForSelector('h1:has-text("Atleti")')
   const aTitles = await p.locator('article h2').allInnerTexts()
   ok(aTitles.length >= 1, `scheda Atleti: ci sono atleti (${aTitles.join(' / ')})`)
@@ -37,11 +37,11 @@ const mk = async (b, role, w = 390, h = 844) => {
   // cambiando ruolo la scheda si adegua senza schermate vuote
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
   await p.getByRole('tab', { name: 'Atleta', exact: true }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(600)
-  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Progressi' && await p.getByRole('heading', { level: 1, name: 'Progressi' }).count() === 1, 'cambiando ruolo in Atleta: barra Oggi · Piano · Progressi e pagina Progressi')
+  ok((await nav().allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Potenziamento|Progressi' && await p.getByRole('heading', { level: 1, name: 'Progressi' }).count() === 1, 'cambiando ruolo in Atleta: barra Oggi · Piano · Potenziamento · Progressi e pagina Progressi')
   await C.ctx.close()
   // ---- atleta ----
   const A = await mk(b, 'athlete'); const a = A.p
-  ok((await a.getByRole('navigation').getByRole('button').allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Progressi', 'atleta: la barra resta Oggi · Piano · Progressi')
+  ok((await a.getByRole('navigation').getByRole('button').allInnerTexts()).map((x) => x.trim()).join('|') === 'Oggi|Piano|Potenziamento|Progressi', 'atleta: la barra resta Oggi · Piano · Potenziamento · Progressi')
   // desktop: barra laterale con 4 voci
   const D = await mk(b, 'coach', 1280, 800)
   ok(await D.p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).isVisible() && await D.p.getByRole('navigation').getByRole('button', { name: 'Gruppi', exact: true }).count() === 0, 'desktop: Atleti nella barra laterale, nessun Gruppi')

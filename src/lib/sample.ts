@@ -23,7 +23,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 1,
     title: 'Forza funzionale & Core tennis',
-    discipline: 'strength',
+    discipline: 'potenziamento',
     notes: 'Profondità squat e controllo nei cambi di carico.',
     blocks: [
       b('warmup', 'Mobilità anche 90-90 e caviglie', { duration: "8'", equipment: 'Tappetino' }),
@@ -37,7 +37,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 2,
     title: 'Prevenzione, Core & Mobilità spalla',
-    discipline: 'mobility_prehab',
+    discipline: 'potenziamento',
     notes: 'Rinforzo cuffia dei rotatori e stabilizzatori del tronco.',
     blocks: [
       b('warmup', 'Dislocazioni spalle con bastone / elastico', { sets: '2', reps: '10', rest: "30''" }),
@@ -50,7 +50,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 3,
     title: 'Agilità, Footwork & Scaletta coordinazione',
-    discipline: 'agility_footwork',
+    discipline: 'potenziamento',
     notes: 'Rapidità di piedi, focus su split-step e frenata esterna.',
     blocks: [
       b('warmup', 'Scaletta coordinazione: Icky Shuffle', { sets: '4', reps: '1 passaggio', rest: "45''", equipment: 'Scaletta' }),
@@ -64,7 +64,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 5,
     title: 'Potenza, Pliometria & Spalle',
-    discipline: 'power_plyo',
+    discipline: 'potenziamento',
     notes: 'Trasferimento cinetico anca-spalla per servizio e accelerazione colpi.',
     blocks: [
       b('warmup', 'Extrarotatori spalla con elastico (Cuffia rotatori)', { sets: '3', reps: '12+12', load: 'Elastico rosso', rest: "30''", equipment: 'Elastici' }),
@@ -78,7 +78,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 6,
     title: 'Test match & Tennis specifico',
-    discipline: 'other',
+    discipline: 'potenziamento',
     notes: 'Applicazione del footwork e reattività in partita.',
     blocks: [
       b('main', 'Partita a set con focus su recupero tra punti', { duration: "75'" }),
@@ -88,7 +88,7 @@ const weekTemplateStrength = (): Tpl[] => [
   {
     day: 7,
     title: 'Scarico & Mobilità attiva',
-    discipline: 'recovery',
+    discipline: 'fondo_lento',
     blocks: [
       b('main', 'Camminata sciolta + mobilità articolare', { duration: "25'" }),
       b('cooldown', 'Stretching catena cinetica posteriore', { duration: "10'" }),
@@ -101,7 +101,7 @@ const weekTemplatePro = (): Tpl[] => [
   {
     day: 1,
     title: 'Forza Massima & Trap Bar (Atleta individuale)',
-    discipline: 'strength',
+    discipline: 'potenziamento',
     notes: 'Focus su spinta massimale e stabilità ginocchio/anca.',
     blocks: [
       b('warmup', 'Y-T-W Scapolari alla panca', { sets: '2', reps: '8 per posizione', rest: "45''" }),
@@ -115,7 +115,7 @@ const weekTemplatePro = (): Tpl[] => [
   {
     day: 3,
     title: 'Potenza Rotazionale & Balzi reattivi',
-    discipline: 'power_plyo',
+    discipline: 'potenziamento',
     notes: 'Velocità esecutiva e trasferimento per il servizio.',
     blocks: [
       b('warmup', 'Dislocazioni spalle con bastone', { sets: '2', reps: '10', rest: "30''" }),
@@ -129,7 +129,7 @@ const weekTemplatePro = (): Tpl[] => [
   {
     day: 4,
     title: 'Condizionamento & Intervalli SkiErg',
-    discipline: 'tennis_conditioning',
+    discipline: 'potenziamento',
     notes: 'Resistenza anaerobica a navetta.',
     blocks: [
       b('warmup', 'BikeErg riscaldamento', { duration: "8'" }),
@@ -142,7 +142,7 @@ const weekTemplatePro = (): Tpl[] => [
   {
     day: 5,
     title: 'Mobilità & Prevenzione Cuffia Rotatori',
-    discipline: 'mobility_prehab',
+    discipline: 'potenziamento',
     notes: 'Prevenzione sovraccarichi tornei e spalla dominante.',
     blocks: [
       b('main', 'Extrarotatori con elastico (Cuffia rotatori)', { sets: '3', reps: '15+15', load: 'Elastico verde', rest: "30''", equipment: 'Elastici' }),
@@ -155,7 +155,7 @@ const weekTemplatePro = (): Tpl[] => [
   {
     day: 6,
     title: 'Seduta Campo & Footwork ATP',
-    discipline: 'agility_footwork',
+    discipline: 'potenziamento',
     notes: 'Cambio di superficie e frenate secche.',
     blocks: [
       b('main', 'Navette 5-10-5 m con frenata decisa', { sets: '5', reps: '1 navetta', rest: "60''" }),

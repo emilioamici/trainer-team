@@ -123,7 +123,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
                     className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${groupColor.bg} ${groupColor.border}`}
                   >
                     {db.athlete.sport
-                      ? <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(db.athlete.sport, db.athlete.mascot)}-bust.webp`} alt="" draggable={false} data-testid="sport-mascot" className="h-full w-full scale-125 select-none object-cover object-top" />
+                      ? <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(db.athlete.sport, db.athlete.mascot)}-face.webp`} alt="" draggable={false} data-testid="sport-mascot" className="h-full w-full select-none object-cover" />
                       : <GroupIconComp size={18} className={groupColor.text} />}
                   </span>
                   <div className="min-w-0">

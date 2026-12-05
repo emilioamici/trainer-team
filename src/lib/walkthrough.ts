@@ -2,7 +2,7 @@ import { coachRestricted } from './coachAccess'
 import { t } from '../i18n'
 import type { UserRole } from '../types'
 
-export type TourTab = 'today' | 'plan' | 'team' | 'athletes'
+export type TourTab = 'today' | 'plan' | 'strength' | 'team' | 'athletes'
 
 export interface TourStep {
   id: string
@@ -74,8 +74,8 @@ export const stepsFor = (role: UserRole, opts: { standalone?: boolean; platform?
   const install = (opts.standalone ?? isStandalone()) ? [] : [installStep(opts.platform)]
   const common = {
     nav: { id: 'nav', target: 'nav', tab: 'today' as const, title: t('Le sezioni dell’app'), body: role === 'coach'
-      ? t('Oggi mostra l’allenamento del giorno, Piano il calendario e Atleti i tuoi atleti.')
-      : t('Oggi mostra l’allenamento del giorno, Piano il calendario e Progressi le tue statistiche.') },
+      ? t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede di palestra e Atleti i tuoi atleti.')
+      : t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede del coach e Progressi le tue statistiche.') },
     sync: { id: 'sync', target: 'sync', tab: 'today' as const, title: t('Sincronizzazione'), body: t('Mostra lo stato di Google Drive. Toccalo per sincronizzare subito: avviene anche da sola ogni 2 minuti e funziona anche offline.') },
     bell: { id: 'bell', target: 'notifications', tab: 'today' as const, title: t('Notifiche'), body: role === 'coach'
       ? t('Qui trovi gli avvisi, per esempio il feedback appena lasciato da un atleta.')

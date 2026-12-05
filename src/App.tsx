@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
+import Strength from './pages/Strength'
 import { BottomNav, type Tab } from './components/BottomNav'
 import { Background, Logo, ToastHost } from './components/ui'
 import { InviteWall } from './components/InviteWall'
@@ -87,6 +88,7 @@ export default function App() {
             >
               {tab === 'today' && <Today onGoPlan={goPlan} />}
               {tab === 'plan' && <Plan initialDate={planDate} />}
+              {tab === 'strength' && <Strength />}
               {(tabNow === 'team' || tabNow === 'athletes') && <Team onOpenPlan={goPlan} />}
             </m.main>
           </AnimatePresence>}

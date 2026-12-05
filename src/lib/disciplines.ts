@@ -1,6 +1,6 @@
-import { Bike, Dumbbell, Flame, Footprints, HeartPulse, Leaf, Route, Timer, Trophy, Zap, type LucideIcon } from 'lucide-react'
-import { T } from '../i18n'
-import type { Discipline, Feel, Phase, SessionStatus } from '../types'
+import { Dumbbell, Route, Timer, Zap, type LucideIcon } from 'lucide-react'
+import { T, t } from '../i18n'
+import type { Discipline, Feel, Phase, SessionStatus, WorkoutBlock, WorkoutSession } from '../types'
 
 export interface DisciplineInfo {
   label: string
@@ -12,36 +12,27 @@ export interface DisciplineInfo {
 }
 
 export const DISCIPLINES: Record<Discipline, DisciplineInfo> = {
-  strength: { label: T('Forza & Carichi'), icon: Dumbbell, badge: 'bg-warn/15 text-warn', dot: 'bg-warn', text: 'text-warn' },
-  power_plyo: { label: T('Potenza & Pliometria'), icon: Zap, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
-  agility_footwork: { label: T('Agilità & Footwork'), icon: Footprints, badge: 'bg-exp/15 text-exp', dot: 'bg-exp', text: 'text-exp' },
-  tennis_conditioning: { label: T('Condizionamento & Circuiti'), icon: Timer, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
-  mobility_prehab: { label: T('Mobilità & Prevenzione'), icon: HeartPulse, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
-  ergo: { label: T('Cardio & Ergometri'), icon: Bike, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
-  recovery: { label: T('Recupero & Scarico'), icon: Leaf, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
-  other: { label: T('Campo & Tennis'), icon: Trophy, badge: 'bg-muted/15 text-muted', dot: 'bg-muted', text: 'text-muted' },
-  // Retrocompatibilità
-  run_quality: { label: T('Corsa & Velocità'), icon: Zap, badge: 'bg-exp/15 text-exp', dot: 'bg-exp', text: 'text-exp' },
-  run_long: { label: T('Corsa continua'), icon: Route, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
-  hyrox: { label: T('Metcon & Functional'), icon: Flame, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
+  fondo_lento: { label: T('Fondo Lento'), icon: Route, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
+  fondo_veloce: { label: T('Fondo Veloce'), icon: Zap, badge: 'bg-exp/15 text-exp', dot: 'bg-exp', text: 'text-exp' },
+  fondo_progressivo: { label: T('Fondo Progressivo'), icon: Route, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
+  corsa_intervalli: { label: T('Corsa Intervalli'), icon: Timer, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
+  potenziamento: { label: T('Potenziamento'), icon: Dumbbell, badge: 'bg-warn/15 text-warn', dot: 'bg-warn', text: 'text-warn' },
 }
 
-export const DISCIPLINE_ORDER: Discipline[] = [
-  'strength',
-  'power_plyo',
-  'agility_footwork',
-  'tennis_conditioning',
-  'mobility_prehab',
-  'ergo',
-  'recovery',
-  'other',
-]
+/** Le sole discipline che si possono scegliere; gli altri id restano leggibili (piani già creati) ma non si offrono più. */
+export const DISCIPLINE_ORDER: Discipline[] = ['fondo_lento', 'fondo_veloce', 'fondo_progressivo', 'corsa_intervalli', 'potenziamento']
+
+/** Corsa continua («i fondi»): si imposta un obiettivo e si registra il passo medio. */
+export const isFondo = (d: Discipline) => d === 'fondo_lento' || d === 'fondo_veloce' || d === 'fondo_progressivo'
+export const isRun = (d: Discipline) => isFondo(d) || d === 'corsa_intervalli'
 
 export const PHASES: Record<Phase, string> = {
   warmup: T('Riscaldamento'),
   main: T('Blocco centrale'),
   cooldown: T('Defaticamento'),
 }
+/** Nomi delle fasi per la corsa a intervalli (riscaldamento / serie principali / defaticamento). */
+export const INTERVAL_PHASES: Record<Phase, string> = { warmup: T('Warm up'), main: T('Main set'), cooldown: T('Cool down') }
 export const PHASE_ORDER: Phase[] = ['warmup', 'main', 'cooldown']
 
 export const STATUS_LABEL: Record<SessionStatus, string> = {
@@ -64,3 +55,19 @@ export const FEELS: { id: Feel; emoji: string; label: string }[] = [
   { id: 'tired', emoji: '😮‍💨', label: T('Stanco') },
   { id: 'bad', emoji: '🤕', label: T('Male') },
 ]
+
+/** Fasi con il loro nome per la disciplina (Warm up · Main set · Cool down per le ripetute). */
+export const phaseNames = (d: Discipline): Record<Phase, string> => (d === 'corsa_intervalli' ? INTERVAL_PHASES : PHASES)
+
+/**
+ * I blocchi come si stampano/condividono: per i fondi l'obiettivo diventa un blocco «Obiettivo», per il potenziamento con scheda
+ * una riga «Scheda N» (il contenuto della scheda sta nel dettaglio dell'app).
+ */
+export const printBlocks = (s: WorkoutSession): WorkoutBlock[] => {
+  const extra: WorkoutBlock[] = []
+  if (isFondo(s.discipline) && s.target && (s.target.distance || s.target.duration || s.target.pace)) {
+    extra.push({ id: `${s.id}-target`, phase: 'main', title: t('Obiettivo'), ...(s.target.distance ? { distance: s.target.distance } : {}), ...(s.target.duration ? { duration: s.target.duration } : {}), ...(s.target.pace ? { pace: s.target.pace } : {}) })
+  }
+  if (s.discipline === 'potenziamento' && s.sheet) extra.push({ id: `${s.id}-sheet`, phase: 'main', title: t('Scheda {n}', { n: s.sheet }) })
+  return [...extra, ...s.blocks]
+}

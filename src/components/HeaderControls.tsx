@@ -120,7 +120,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
       aria-label={t('Impostazioni')}
       className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-brand/30 bg-gradient-to-br from-brand/15 via-surface to-warn/15 text-sm font-bold text-brand shadow-sm transition hover:border-brand hover:scale-105 active:scale-95"
     >
-      {isCoach ? <Mascot who="coach" kind="bust" className="h-full w-full scale-[1.2] object-cover object-top" /> : <span aria-hidden>{initial || '?'}</span>}
+      {isCoach ? <Mascot who="coach" kind="face" className="h-full w-full scale-110 object-cover" /> : <span aria-hidden>{initial || '?'}</span>}
     </button>
   )
 }

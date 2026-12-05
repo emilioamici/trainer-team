@@ -21,7 +21,7 @@ describe('prompt per l’AI', () => {
   it('l’esempio incluso è importabile dall’app (nessuna sessione scartata, risultati letti)', () => {
     const r = parsePlanFile(JSON.stringify(PROMPT_EXAMPLE), '2026-03-02', 'coach')
     expect(r.skipped).toBe(0); expect(r.sessions).toHaveLength(2)
-    expect(r.sessions[0]).toMatchObject({ date: '2026-03-02', status: 'done', discipline: 'run_quality' })
+    expect(r.sessions[0]).toMatchObject({ date: '2026-03-02', status: 'done', discipline: 'corsa_intervalli' })
     expect(r.sessions[0].feedback).toMatchObject({ rpe: 7, durationMin: 62, feel: 'good' })
     expect(r.sessions[1]).toMatchObject({ date: '2026-03-04', status: 'planned' }) // day 3 = mercoledì della settimana di partenza
   })

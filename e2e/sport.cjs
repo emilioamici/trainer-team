@@ -26,7 +26,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await d.getByRole('button', { name: /Crea/ }).click(); await p.waitForTimeout(900)
   await p.getByRole('navigation').getByRole('button', { name: 'Atleti', exact: true }).click(); await p.waitForSelector('h1:has-text("Atleti")'); await p.waitForTimeout(600)
   const card = p.locator('[data-tour="team-card"]', { hasText: 'Sara Prova' }).first()
-  ok(/mascot-spartan-f-bust/.test(await card.getByTestId('sport-mascot').getAttribute('src')) && (await card.innerText()).includes('Spartan'), 'scheda: Sara Prova ha la mascotte Spartan ragazza e lo sport scritto')
+  ok(/mascot-spartan-f-face/.test(await card.getByTestId('sport-mascot').getAttribute('src')) && (await card.innerText()).includes('Spartan'), 'scheda: Sara Prova ha la mascotte Spartan ragazza e lo sport scritto')
   // cambio dello sport dalle impostazioni
   await card.getByRole('button', { name: 'Impostazioni' }).click(); await p.waitForTimeout(700)
   const sheet = p.getByRole('dialog').last()
@@ -34,7 +34,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await sheet.getByRole('radiogroup', { name: 'Sport' }).getByRole('radio', { name: 'Hyrox' }).click(); await p.waitForTimeout(400)
   await p.keyboard.press('Escape'); await p.waitForTimeout(600)
   const card2 = p.locator('[data-tour="team-card"]', { hasText: 'Sara Prova' }).first()
-  ok(/mascot-hyrox-f-bust/.test(await card2.getByTestId('sport-mascot').getAttribute('src')) && (await card2.innerText()).includes('Hyrox'), 'impostazioni: cambiato in Hyrox, la scheda si aggiorna')
+  ok(/mascot-hyrox-f-face/.test(await card2.getByTestId('sport-mascot').getAttribute('src')) && (await card2.innerText()).includes('Hyrox'), 'impostazioni: cambiato in Hyrox, la scheda si aggiorna')
   ok(errs.length === 0, 'nessun errore in console ' + errs.join(' | '))
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })

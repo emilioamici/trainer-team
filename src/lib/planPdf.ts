@@ -4,7 +4,7 @@ import type { Discipline, TrainingPlanDatabase, WorkoutBlock, WorkoutSession } f
 import { getGroupColor } from './branding'
 import { addDays, fmtDay, weekStart } from './dates'
 import { focusText } from './labels'
-import { DISCIPLINES, FEELS, PHASE_ORDER, PHASES, STATUS_LABEL } from './disciplines'
+import { DISCIPLINES, FEELS, PHASE_ORDER, STATUS_LABEL, printBlocks, phaseNames } from './disciplines'
 import { groupBlocks } from './timer'
 
 /**
@@ -69,9 +69,7 @@ export const planPdfFileName = (db: TrainingPlanDatabase, suffix = 'piano'): str
 
 // ---------- aspetto ----------
 const DISCIPLINE_HEX: Record<Discipline, string> = {
-  strength: '#d97706', power_plyo: '#2563eb', agility_footwork: '#ea580c', tennis_conditioning: '#0d9488',
-  mobility_prehab: '#16a34a', ergo: '#0891b2', recovery: '#65a30d', other: '#64748b',
-  run_quality: '#ea580c', run_long: '#0d9488', hyrox: '#2563eb',
+  fondo_lento: '#16a34a', fondo_veloce: '#ea580c', fondo_progressivo: '#0d9488', corsa_intervalli: '#2563eb', potenziamento: '#d97706',
 }
 export const INK: RGB = [31, 34, 38]
 export const MUTED: RGB = [105, 112, 122]
@@ -251,7 +249,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
     const titleLines = wrap(s.title || t('Senza titolo'), 12, BW - 22, 'bold')
     let h = Math.max(Math.max(titleLines.length * lineH(12) + lineH(8.5) + 1.5, 11), 12.5)
     for (const ph of PHASE_ORDER) {
-      const list = s.blocks.filter((b) => b.phase === ph)
+      const list = printBlocks(s).filter((b) => b.phase === ph)
       if (!list.length) continue
       h += lineH(7.5) + 1
       for (const g of groupBlocks(list)) {
@@ -269,13 +267,13 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
 
   // --- allenamento ---
   const drawSession = (s: WorkoutSession) => {
-    const color = hexRgb(DISCIPLINE_HEX[s.discipline] ?? DISCIPLINE_HEX.other)
-    const dInfo = DISCIPLINES[s.discipline] ?? DISCIPLINES.other
+    const color = hexRgb(DISCIPLINE_HEX[s.discipline] ?? DISCIPLINE_HEX.potenziamento)
+    const dInfo = DISCIPLINES[s.discipline] ?? DISCIPLINES.potenziamento
     const titleLines = wrap(s.title || t('Senza titolo'), 12, BW - 22, 'bold')
     const headH = Math.max(titleLines.length * lineH(12) + lineH(8.5) + 1.5, 11)
     if (sessionHeight(s) <= PAGE_ROOM && y + sessionHeight(s) > BOTTOM) pageBreak() // entra in una pagina: la porto tutta sulla pagina nuova
-    const firstPhase = PHASE_ORDER.find((ph) => s.blocks.some((b) => b.phase === ph))
-    const firstBlock = firstPhase ? groupBlocks(s.blocks.filter((b) => b.phase === firstPhase))[0][0] : null
+    const firstPhase = PHASE_ORDER.find((ph) => printBlocks(s).some((b) => b.phase === ph))
+    const firstBlock = firstPhase ? groupBlocks(printBlocks(s).filter((b) => b.phase === firstPhase))[0][0] : null
     // l'intestazione non resta mai sola in fondo alla pagina: deve starci anche il primo blocco
     ensure(headH + 3 + (firstBlock ? lineH(7.5) + 1 + rowGeometry(firstBlock, null, false).h : 0))
     cur = { s, color }; stripTop = y
@@ -292,11 +290,11 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
     y += Math.max(headH, 12.5)
 
     for (const ph of PHASE_ORDER) {
-      const list = s.blocks.filter((b) => b.phase === ph)
+      const list = printBlocks(s).filter((b) => b.phase === ph)
       if (!list.length) continue
       const groups = groupBlocks(list)
       ensure(lineH(7.5) + 1 + rowGeometry(groups[0][0], null, false).h)
-      txt(t(PHASES[ph]).toUpperCase(), BX, y, { fs: 7.5, bold: true, color: MUTED })
+      txt(t(phaseNames(s.discipline)[ph]).toUpperCase(), BX, y, { fs: 7.5, bold: true, color: MUTED })
       stroke(LINE); doc.line(BX + 32, y + 1.4, M + CW, y + 1.4)
       y += lineH(7.5) + 1
       for (const g of groups) {
