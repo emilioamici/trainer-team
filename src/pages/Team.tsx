@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   MessageSquare,
+  ReceiptText,
   Plus,
   Settings,
   Users,
@@ -12,6 +13,7 @@ import {
 import { t } from '../i18n'
 import { focusText } from '../lib/labels'
 import { ManageAthleteSheet, NewAthleteSheet } from '../components/AthleteSheets'
+import { RecapSheet } from '../components/RecapSheet'
 import { ImportExportSheet } from '../components/ImportExport'
 import { MeasurementsPanel } from '../components/MeasurementsPanel'
 import { SourcePicker, SyncBadge, useActive } from '../components/common'
@@ -41,6 +43,7 @@ export default function Team({ onOpenPlan }: { onOpenPlan: (date?: string) => vo
 function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
   const e = useEngine()
   const [newOpen, setNewOpen] = useState(false)
+  const [recapOpen, setRecapOpen] = useState(false)
   const [manage, setManage] = useState<string | null>(null)
   const [ieSourceId, setIeSourceId] = useState<string | null>(null)
   const [closed, setClosed] = useState<string[]>(readClosed)
@@ -82,6 +85,9 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
         sub={pros.length === 1 ? t('1 atleta individuale') : t('{n} atleti individuali', { n: pros.length })}
         action={
           <div className="flex items-center gap-2">
+            <button className="icon-btn" onClick={() => setRecapOpen(true)} aria-label={t('Riepilogo mensile')}>
+              <ReceiptText size={18} />
+            </button>
             <button
               data-tour="team-import"
               className="icon-btn"
@@ -251,6 +257,7 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           onOpenPlan()
         }}
       />
+      <RecapSheet open={recapOpen} sources={filteredList} onClose={() => setRecapOpen(false)} />
       <ManageAthleteSheet
         sourceId={manage}
         onClose={() => setManage(null)}

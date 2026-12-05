@@ -314,6 +314,23 @@ export class Engine {
     this.timers.set('registry', setTimeout(() => void this.syncRegistry(), DEBOUNCE_MS))
   }
 
+  // ---------- tariffe per lezione (registro privato del coach; per le demo solo su questo dispositivo) ----------
+  rateOf(sourceId: string): number | undefined {
+    const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === sourceId)
+    if (e) return e.rate
+    const v = parseFloat(LS.get('rate:' + sourceId) ?? '')
+    return Number.isFinite(v) ? v : undefined
+  }
+  setRate(sourceId: string, rate: number | undefined) {
+    const e = this.registry.athletes.find((x) => 'athlete:' + x.athleteId === sourceId)
+    if (e) {
+      const { rate: _old, ...rest } = e
+      void _old
+      this.registry = upsertEntry(this.registry, { ...rest, ...(rate !== undefined && rate >= 0 ? { rate } : {}) })
+      this.touchRegistry()
+    } else { LS.set('rate:' + sourceId, rate === undefined ? null : String(rate)); this.emit() }
+  }
+
   // ---------- modelli di allenamento (nel registro del coach: si sincronizzano con Drive) ----------
   templates = (): WorkoutTemplate[] => this.registry.templates ?? []
   saveTemplate(s: WorkoutSession, name: string) {

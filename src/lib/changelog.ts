@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.53',
+    date: '2026-12-05',
+    title: { it: 'Riepilogo mensile', en: 'Monthly summary' },
+    items: [
+      { it: 'Atleti → Riepilogo mensile: per ogni atleta le lezioni svolte nel mese (completate o parziali), la tariffa a lezione e il totale.', en: 'Athletes → Monthly summary: for each athlete the lessons held in the month (completed or partial), the rate per lesson and the total.' },
+      { it: 'Con un tocco mandi il riepilogo all’atleta su WhatsApp o lo copi, con le date, il totale e la scadenza (entro il 10 del mese dopo).', en: 'One tap sends the summary to the athlete on WhatsApp or copies it, with dates, total and due date (by the 10th of the next month).' },
+      { it: 'Le tariffe stanno solo nel registro privato del coach: l’atleta non le vede.', en: 'Rates live only in the coach’s private registry: athletes can’t see them.' },
+    ],
+  },
+  {
     version: '1.0.52',
     date: '2026-12-05',
     title: { it: 'Corse: .fit e Condividi', en: 'Runs: .fit and Share' },
