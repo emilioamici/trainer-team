@@ -1,7 +1,11 @@
 """Ritaglia il coach con la felpa da design/coach-mascots.jpg → public/brand/mascot-coach[-bust].webp (sfondo trasparente).
 Uso: python3 scripts/cut-coach-mascot.py  (serve Pillow)"""
 from collections import deque
-from PIL import Image, ImageFilter
+import pathlib, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from mascot_edges import alpha_rgba
 
 SRC, OUT = 'design/coach-mascots.jpg', 'public/brand/mascot-coach'
 im = Image.open(SRC).convert('RGB').crop((630, 10, 890, 565))  # la figura di destra
@@ -24,14 +28,7 @@ while q:
         nx, ny = x + dx, y + dy
         if 0 <= nx < W and 0 <= ny < H and not bg[ny][nx] and is_bg(nx, ny):
             bg[ny][nx] = True; q.append((nx, ny))
-rgba = im.convert('RGBA')
-alpha = Image.new('L', (W, H), 255)
-ap = alpha.load()
-for y in range(H):
-    for x in range(W):
-        if bg[y][x]: ap[x, y] = 0
-alpha = alpha.filter(ImageFilter.GaussianBlur(0.8))
-rgba.putalpha(alpha)
+rgba = Image.fromarray(alpha_rgba(np.array(im), np.array(bg, dtype=bool)), 'RGBA')
 box = rgba.getbbox()
 full = rgba.crop(box)
 def save(img, name, h):

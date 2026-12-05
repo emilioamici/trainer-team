@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.50',
+    date: '2026-12-05',
+    title: { it: 'Mascotte più pulite', en: 'Cleaner mascots' },
+    items: [
+      { it: 'Sistemati i bordi di tutte le mascotte: niente più aloni bianchi sugli sfondi scuri, e le fasce bianche tornano piene.', en: 'Fixed the edges of all mascots: no more white halos on dark backgrounds, and the white headbands are solid again.' },
+    ],
+  },
+  {
     version: '1.0.49',
     date: '2026-12-04',
     title: { it: 'Nuove mascotte', en: 'New mascots' },
