@@ -69,14 +69,14 @@ const entriesForBlocks = (blocks: WorkoutBlock[], intensity: FitStep['intensity'
   return out
 }
 
-export interface FitFile { label: string; fileName: string; bytes: Uint8Array }
+export interface FitFile { label: string; /** fase di una corsa a intervalli (assente per i fondi) */ phase?: WorkoutBlock['phase']; fileName: string; bytes: Uint8Array }
 
 const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'allenamento'
 
 /** Cosa si può scaricare per una sessione: fondi → un file; corsa a intervalli → un file per Warm up, Main set, Cool down. */
 export const fitFilesFor = (s: WorkoutSession, labels: { fondo: string; warmup: string; main: string; cooldown: string }): FitFile[] => {
   const base = slug(s.title)
-  const mk = (label: string, suffix: string, name: string, entries: Entry[]): FitFile => ({ label, fileName: `${base}-${suffix}.fit`, bytes: buildWorkoutFit(name, entries) })
+  const mk = (label: string, suffix: string, name: string, entries: Entry[], phase?: WorkoutBlock['phase']): FitFile => ({ label, ...(phase ? { phase } : {}), fileName: `${base}-${suffix}.fit`, bytes: buildWorkoutFit(name, entries) })
   if (isFondo(s.discipline)) {
     const t = s.target
     if (!t || !(parseDistanceM(t.distance) || parseDurationS(t.duration) || parsePaceSKm(t.pace))) return []
@@ -90,7 +90,7 @@ export const fitFilesFor = (s: WorkoutSession, labels: { fondo: string; warmup: 
   ]
   return phases.flatMap(({ ph, label, sfx, intensity }) => {
     const blocks = s.blocks.filter((b) => b.phase === ph)
-    return blocks.length ? [mk(label, sfx, `${s.title} · ${label}`, entriesForBlocks(blocks, intensity, label))] : []
+    return blocks.length ? [mk(label, sfx, `${s.title} · ${label}`, entriesForBlocks(blocks, intensity, label), ph)] : []
   })
 }
 

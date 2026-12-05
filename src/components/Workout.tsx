@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageCircle, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
+import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
 import { parseNum, saveFile } from '../lib/files'
-import { fitFilesFor } from '../lib/fit'
+import { fitFilesFor, type FitFile } from '../lib/fit'
+
+export const saveFit = (f: FitFile) => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')
+export const fitLabels = () => ({ fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') })
 import { uid } from '../lib/ids'
 import { applyTemplate, parseTarget } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
@@ -28,7 +31,7 @@ const detailPills = (b: WorkoutBlock): string[] => {
   return out
 }
 
-function BlockItem({ b, tag, onTimer }: { b: WorkoutBlock; tag?: string; onTimer?: () => void }) {
+function BlockItem({ b, tag, onTimer, fit }: { b: WorkoutBlock; tag?: string; onTimer?: () => void; fit?: FitFile }) {
   return (
     <div className="rounded-xl bg-bg px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -44,6 +47,11 @@ function BlockItem({ b, tag, onTimer }: { b: WorkoutBlock; tag?: string; onTimer
         {onTimer && (
           <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-brand" aria-label={`${t('Timer')}: ${b.title || t('Senza titolo')}`} onClick={onTimer}>
             <Timer size={16} />
+          </button>
+        )}
+        {fit && (
+          <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-brand" aria-label={fit.label} title={fit.label} onClick={() => saveFit(fit)}>
+            <Download size={16} />
           </button>
         )}
       </div>
@@ -74,7 +82,7 @@ export function RunTargetView({ target }: { target?: RunTarget }) {
   )
 }
 
-export function BlockList({ blocks, onTimer, interval = false }: { blocks: WorkoutBlock[]; onTimer?: (blockIds: string[]) => void; interval?: boolean }) {
+export function BlockList({ blocks, onTimer, interval = false, fits }: { blocks: WorkoutBlock[]; onTimer?: (blockIds: string[]) => void; interval?: boolean; /** corsa a intervalli: il file .fit di ogni fase, scaricabile dal suo blocco */ fits?: FitFile[] }) {
   return (
     <div className="space-y-2">
       {PHASE_ORDER.map((ph) => {
@@ -86,7 +94,7 @@ export function BlockList({ blocks, onTimer, interval = false }: { blocks: Worko
             <ul className="space-y-1.5">
               {groupBlocks(list).map((g, gi) =>
                 g.length === 1 ? (
-                  <li key={g[0].id}><BlockItem b={g[0]} onTimer={onTimer && (() => onTimer([g[0].id]))} /></li>
+                  <li key={g[0].id}><BlockItem b={g[0]} fit={gi === 0 ? fits?.find((f) => f.phase === ph) : undefined} onTimer={onTimer && (() => onTimer([g[0].id]))} /></li>
                 ) : (
                   <li key={g[0].id} data-testid="superset" className="space-y-1.5 rounded-2xl border border-brand/40 p-1.5">
                     <p className="flex items-center gap-1 px-1.5 pt-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
@@ -211,8 +219,25 @@ export function WorkoutDetail({
   const [ask, setAsk] = useState(false)
   const d = s ? DISCIPLINES[s.discipline] : null
   const Icon = d?.icon
-  const fitFiles = s ? fitFilesFor(s, { fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') }) : []
+  const fitFiles = s ? fitFilesFor(s, fitLabels()) : []
+  const run = !!s && isRun(s.discipline)
+  const [shareOpen, setShareOpen] = useState(false)
   const sheet = s?.sheet ? sheets?.find((x) => x.slot === s.sheet) : undefined
+
+  const shareBlock = share && s ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 gap-2">
+                  <button className="btn btn-soft !px-2" onClick={() => share.whatsapp(s)}><img src={`${import.meta.env.BASE_URL}brand/whatsapp.webp`} alt="" draggable={false} className="h-5 w-5" />WhatsApp</button>
+                  <button className="btn btn-soft !px-2" onClick={() => share.copy(s)}><Copy size={16} />{t('Copia testo')}</button>
+                  <button className="btn btn-soft !px-2" disabled={share.pdfBusy} onClick={() => share.pdf(s)}>
+                    {share.pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}PDF
+                  </button>
+                </div>
+                {share.pdfReady && (
+                  <button className="btn btn-primary w-full" onClick={share.pdfSave}><Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}</button>
+                )}
+              </div>
+  ) : null
 
   return (
     <>
@@ -221,9 +246,14 @@ export function WorkoutDetail({
         onClose={onClose}
         title={s?.title || t('Allenamento')}
         footer={
-          s && (canLog || (onStartTimer && s.blocks.length > 0)) && (
+          s && (canLog || (!run && onStartTimer && s.blocks.length > 0) || (run && share)) && (
             <div className="flex gap-2">
-              {onStartTimer && s.blocks.length > 0 && (
+              {run && share && (
+                <button className="btn btn-soft flex-1 !py-3" onClick={() => setShareOpen(true)}>
+                  <Share2 size={18} />{t('Condividi')}
+                </button>
+              )}
+              {!run && onStartTimer && s.blocks.length > 0 && (
                 <button className="btn btn-soft flex-1 !py-3" onClick={() => onStartTimer(s)}>
                   <Timer size={18} />{t('Avvia timer')}
                 </button>
@@ -269,19 +299,19 @@ export function WorkoutDetail({
             )}
 
             {s.blocks.length ? (
-              <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} onTimer={onStartTimer && ((ids) => onStartTimer(s, ids))} />
+              <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} fits={fitFiles} onTimer={!run && onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
             ) : !isFondo(s.discipline) && !(s.discipline === 'potenziamento' && s.sheet) ? (
               <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
             ) : null}
 
             <FeedbackSummary fb={s.feedback} status={s.status} />
 
-            {fitFiles.length > 0 && (
+            {fitFiles.length > 0 && !fitFiles[0].phase && (
               <div className="space-y-1.5" data-testid="fit-files">
                 <span className="label">{t('File .fit per l’orologio')}</span>
                 <div className="flex flex-wrap gap-2">
                   {fitFiles.map((f) => (
-                    <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')}>
+                    <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}>
                       <Download size={14} />{f.label}
                     </button>
                   ))}
@@ -289,20 +319,7 @@ export function WorkoutDetail({
               </div>
             )}
 
-            {share && (
-              <div className="space-y-2">
-                <div className="grid grid-cols-3 gap-2">
-                  <button className="btn btn-soft !px-2" onClick={() => share.whatsapp(s)}><MessageCircle size={16} />WhatsApp</button>
-                  <button className="btn btn-soft !px-2" onClick={() => share.copy(s)}><Copy size={16} />{t('Copia testo')}</button>
-                  <button className="btn btn-soft !px-2" disabled={share.pdfBusy} onClick={() => share.pdf(s)}>
-                    {share.pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}PDF
-                  </button>
-                </div>
-                {share.pdfReady && (
-                  <button className="btn btn-primary w-full" onClick={share.pdfSave}><Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}</button>
-                )}
-              </div>
-            )}
+            {share && !run && shareBlock}
 
             {canEdit && (
               <div className="flex gap-2">
@@ -326,6 +343,9 @@ export function WorkoutDetail({
             )}
           </div>
         )}
+      </Sheet>
+      <Sheet open={shareOpen && run} onClose={() => setShareOpen(false)} zIndex={60} title={t('Condividi')}>
+        <div className="px-5 pb-4">{shareBlock}</div>
       </Sheet>
       <Confirm
         open={ask}

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { CalendarOff, Check, ChevronDown, Plus, Timer, UserCheck } from 'lucide-react'
+import { CalendarOff, Check, ChevronDown, Download, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
-import { BlockList, FeedbackSummary, RunTargetView } from '../components/Workout'
+import { BlockList, FeedbackSummary, RunTargetView, fitLabels, saveFit } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
-import { DISCIPLINES, isFondo, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { fitFilesFor } from '../lib/fit'
+import { DISCIPLINES, isFondo, isRun, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
 import type { WorkoutSession } from '../types'
 
@@ -53,11 +54,12 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         {open && <>
         {s.coachNotes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{s.coachNotes}</p>}
         {isFondo(s.discipline) && <RunTargetView target={s.target} />}
+        {isFondo(s.discipline) && fitFilesFor(s, fitLabels()).map((f) => <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}><Download size={14} />{f.label}</button>)}
         {s.discipline === 'potenziamento' && s.sheet && <p className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold" data-testid="sheet-ref">{t('Scheda {n}', { n: s.sheet })}{db.strengthSheets?.find((x) => x.slot === s.sheet) ? ` · ${db.strengthSheets.find((x) => x.slot === s.sheet)!.name}` : ''}</p>}
-        <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} />
+        <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} fits={fitFilesFor(s, fitLabels())} onTimer={(canLog || canEdit) && !isRun(s.discipline) ? (ids) => sheets.openTimer(s, ids) : undefined} />
         <FeedbackSummary fb={s.feedback} status={s.status} />
         <div className="flex gap-2">
-          {(canLog || canEdit) && s.blocks.length > 0 && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
+          {(canLog || canEdit) && s.blocks.length > 0 && !isRun(s.discipline) && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
           {canLog && <button data-tour="today-feedback" className={`btn flex-1 !py-2.5 ${s.status === 'planned' ? 'btn-primary' : 'btn-soft'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}</button>}
           {canEdit && <button className="btn btn-soft" onClick={() => sheets.openDetail(s)}>{t('Dettagli')}</button>}
         </div>
