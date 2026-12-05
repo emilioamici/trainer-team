@@ -1,5 +1,5 @@
 import { deviceLang, setLangPref } from '../i18n'
-import { Mascot } from './Mascot'
+import { SportMascots } from './Mascot'
 import { Background } from './ui'
 
 /**
@@ -19,10 +19,9 @@ export function LanguageGate({ onDone }: { onDone: () => void }) {
       <Background />
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto mb-6 flex flex-col items-center gap-3 text-center" role="img" aria-label="Trainer Team">
-          <Mascot who="atleta" kind="bust" fade className="h-44 drop-shadow-lg" />
+          <SportMascots className="h-[5.5rem]" />
           <span className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2B2E35] text-sm font-black tracking-tight text-white ring-1 ring-white/15">FM</span>
-            <span className="text-2xl font-black tracking-tight text-ink">Coach</span>
+            <span className="text-2xl font-black tracking-tight text-ink">Trainer Team</span>
           </span>
         </div>
         <div className="glass-strong space-y-4 rounded-[2rem] p-5">
