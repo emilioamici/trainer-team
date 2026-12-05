@@ -10,7 +10,7 @@ const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
 describe('createFile', () => {
   beforeEach(() => { vi.resetModules(); store.set('trainer:token', JSON.stringify({ token: 't', exp: Date.now() + 3_600_000 })) })
 
-  it('crea _duoDB e fmcoach se mancano e mette il file lì dentro, non nella radice', async () => {
+  it('crea _duoDB e trainer-plans se mancano e mette il file lì dentro, non nella radice', async () => {
     const calls: { url: string; body?: string }[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, body: init?.body as string | undefined })
@@ -21,7 +21,7 @@ describe('createFile', () => {
     const d = await import('./googleDriveService')
     await d.createFile('x.json', { a: 1 }, 'athlete')
     const folders = calls.filter((c) => c.url.includes('/files?fields=id')).map((c) => JSON.parse(c.body!))
-    expect(folders.map((f) => f.name)).toEqual(['_duoDB', 'fmcoach'])
+    expect(folders.map((f) => f.name)).toEqual(['_duoDB', 'trainer-plans'])
     expect(folders[0].parents).toEqual(['root'])
     expect(folders[1].parents).toHaveLength(1)
     expect(folders[1].parents[0]).not.toBe('root')
