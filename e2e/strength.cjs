@@ -52,11 +52,15 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   det = p.getByRole('dialog').last(); const dt = await det.innerText()
   ok(/6 × 800 m/.test(dt) && /4:20 \/km/.test(dt) && /MAIN SET/i.test(dt) && /WARM UP/i.test(dt), 'dettaglio: 6 × 800 m a 4:20 /km nel Main set')
   // file .fit: uno per Warm up, Main set, Cool down
-  ok(await det.getByTestId('fit-files').getByRole('button').count() === 3, 'intervalli: tre file .fit (Warm up · Main set · Cool down)')
+  ok(await det.getByRole('button', { name: /^(Warm up|Main set|Cool down) \.fit$/ }).count() === 3, 'intervalli: l’icona .fit sta nel blocco di ogni fase (al posto del timer)')
+  ok(await det.getByRole('button', { name: /^Timer/ }).count() === 0 && await det.getByRole('button', { name: 'Avvia timer' }).count() === 0, 'corsa: niente timer')
+  ok(await det.getByRole('button', { name: 'WhatsApp' }).count() === 0 && await det.getByRole('button', { name: 'Condividi' }).count() === 1, 'corsa: un solo tasto Condividi')
   const [dl] = await Promise.all([p.waitForEvent('download'), det.getByRole('button', { name: 'Main set .fit' }).click()])
   const fs = require('fs'); const fp = await dl.path(); const bytes = fs.readFileSync(fp)
   ok(dl.suggestedFilename() === 'ripetute-del-martedi-main-set.fit' && bytes.toString('latin1', 8, 12) === '.FIT', 'il file scaricato è un .fit valido: ' + dl.suggestedFilename())
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+  await det.getByRole('button', { name: 'Condividi' }).click(); await p.waitForTimeout(400)
+  const shs = p.getByRole('dialog', { name: 'Condividi' }); ok(await shs.getByRole('button', { name: 'WhatsApp' }).count() === 1 && await shs.getByRole('button', { name: 'PDF' }).count() === 1, 'Condividi apre WhatsApp · Copia testo · PDF')
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(500)
 
   // ---- feedback di un fondo: passo medio ----
   await p.locator('main').getByText('Fondo del giovedì').first().click(); await p.waitForTimeout(400)
