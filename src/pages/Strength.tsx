@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dumbbell, FileUp, Pencil, Plus, Send, Trash2 } from 'lucide-react'
+import { ChevronDown, Dumbbell, FileUp, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { t } from '../i18n'
 import { BlockList, BlocksEditor } from '../components/Workout'
 import { SheetsImportSheet } from '../components/SheetsImport'
@@ -42,15 +42,28 @@ function SheetEditorForm({ initial, onSave, onClose }: { initial: Draft; onSave:
   )
 }
 
-function SheetCard({ sheet, actions }: { sheet: { name: string; notes: string; blocks: WorkoutBlock[] }; actions?: React.ReactNode }) {
+/** Scheda comprimibile: il titolo con il numero di esercizi apre e chiude il contenuto, i tasti d'azione restano sempre visibili. */
+function SheetCard({ sheet, actions, defaultOpen = false }: { sheet: { name: string; notes: string; blocks: WorkoutBlock[] }; actions?: React.ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const n = sheet.blocks.length
   return (
     <article className="card space-y-2 p-3" data-testid="strength-sheet">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 text-lg font-extrabold tracking-tight">{sheet.name}</h3>
+        <button type="button" className="flex min-w-0 flex-1 items-start gap-2 text-left" aria-expanded={open} aria-label={`${sheet.name}: ${open ? t('Comprimi') : t('Espandi')}`} onClick={() => setOpen(!open)}>
+          <ChevronDown size={20} className={`mt-1 shrink-0 text-muted transition-transform ${open ? '' : '-rotate-90'}`} aria-hidden />
+          <span className="min-w-0">
+            <span className="block text-lg font-extrabold tracking-tight">{sheet.name}</span>
+            {!open && <span className="block text-xs text-muted">{t('{n} esercizi', { n })}</span>}
+          </span>
+        </button>
         {actions}
       </div>
-      {sheet.notes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{sheet.notes}</p>}
-      {sheet.blocks.length ? <BlockList blocks={sheet.blocks} /> : <p className="text-sm text-muted">{t('Nessun esercizio nella scheda.')}</p>}
+      {open && (
+        <>
+          {sheet.notes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{sheet.notes}</p>}
+          {n ? <BlockList blocks={sheet.blocks} /> : <p className="text-sm text-muted">{t('Nessun esercizio nella scheda.')}</p>}
+        </>
+      )}
     </article>
   )
 }
@@ -188,7 +201,7 @@ function AthleteStrength() {
         <section key={s.id} className="mb-4 space-y-2">
           {multi && <h2 className="label">{e.dbOf(s.id)?.athlete.coachName?.trim() || s.name}</h2>}
           {sheets.map((sh) => (
-            <SheetCard key={sh.id} sheet={{ ...sh, name: `${t('Scheda {n}', { n: sh.slot })} · ${sh.name}` }} actions={<Dumbbell size={18} className="mt-1 shrink-0 text-warn" aria-hidden />} />
+            <SheetCard key={sh.id} defaultOpen sheet={{ ...sh, name: `${t('Scheda {n}', { n: sh.slot })} · ${sh.name}` }} actions={<Dumbbell size={18} className="mt-1 shrink-0 text-warn" aria-hidden />} />
           ))}
         </section>
       ))}
