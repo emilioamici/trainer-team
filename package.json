@@ -1,7 +1,7 @@
 {
   "name": "trainer-team",
   "private": true,
-  "version": "1.0.68",
+  "version": "1.0.69",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.468.0",

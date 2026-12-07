@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.69',
+    date: '2026-12-08',
+    title: { it: 'Excel letto come lo vedi', en: 'Excel read as you see it' },
+    items: [
+      { it: 'Importa con AI: un «6-8» scritto in una cella (ripetizioni) non diventa più la data 6 agosto: le date senza anno tornano «giorno-mese», quelle con l’anno restano AAAA-MM-GG.', en: 'AI import: a “6-8” typed in a cell (reps) no longer becomes the date 6 August: dates without a year go back to “day-month”, dates with a year stay YYYY-MM-DD.' },
+    ],
+  },
+  {
     version: '1.0.68',
     date: '2026-12-08',
     title: { it: 'Schede comprimibili', en: 'Collapsible sheets' },
