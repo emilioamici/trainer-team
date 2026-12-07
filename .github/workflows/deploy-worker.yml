@@ -1,0 +1,53 @@
+name: Deploy del Worker
+
+# Manuale (Actions → Deploy del Worker → Run workflow): pubblica il Worker Cloudflare senza usare il computer.
+# Configurazione una tantum: vedi worker/README.md, sezione «Deploy da GitHub».
+on: workflow_dispatch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Crea wrangler.toml dalle variabili del repository
+        env:
+          KV_ID: ${{ vars.WORKER_KV_ID }}
+          CLIENT_ID: ${{ vars.WORKER_GOOGLE_CLIENT_ID || vars.VITE_GOOGLE_CLIENT_ID }}
+          ORIGINS: ${{ vars.WORKER_ALLOWED_ORIGINS }}
+          VAPID_PUB: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VAPID_SUBJECT: ${{ vars.WORKER_VAPID_SUBJECT }}
+          AI_MONTHLY: ${{ vars.WORKER_AI_MONTHLY_LIMIT }}
+          AI_GLOBAL: ${{ vars.WORKER_AI_GLOBAL_LIMIT }}
+          AI_ALLOWED: ${{ vars.WORKER_AI_ALLOWED_EMAILS }}
+          GEMINI_MODEL: ${{ vars.WORKER_GEMINI_MODEL }}
+        run: |
+          for v in KV_ID CLIENT_ID ORIGINS VAPID_PUB VAPID_SUBJECT; do
+            if [ -z "${!v}" ]; then echo "::error::Manca la variabile per $v (vedi worker/README.md → Deploy da GitHub)"; exit 1; fi
+          done
+          {
+            echo 'name = "trainer-team"'
+            echo 'main = "src/index.ts"'
+            echo 'compatibility_date = "2025-01-01"'
+            echo '[[kv_namespaces]]'
+            echo 'binding = "KV"'
+            echo "id = \"$KV_ID\""
+            echo '[vars]'
+            echo "GOOGLE_CLIENT_ID = \"$CLIENT_ID\""
+            echo "ALLOWED_ORIGINS = \"$ORIGINS\""
+            echo "VAPID_PUBLIC_KEY = \"$VAPID_PUB\""
+            echo "VAPID_SUBJECT = \"$VAPID_SUBJECT\""
+            [ -n "$AI_MONTHLY" ] && echo "AI_MONTHLY_LIMIT = \"$AI_MONTHLY\""
+            [ -n "$AI_GLOBAL" ] && echo "AI_GLOBAL_LIMIT = \"$AI_GLOBAL\""
+            [ -n "$AI_ALLOWED" ] && echo "AI_ALLOWED_EMAILS = \"$AI_ALLOWED\""
+            [ -n "$GEMINI_MODEL" ] && echo "GEMINI_MODEL = \"$GEMINI_MODEL\""
+            true
+          } > worker/wrangler.toml
+      - name: Deploy (i segreti già impostati su Cloudflare restano)
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
