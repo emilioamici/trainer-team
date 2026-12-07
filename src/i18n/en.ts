@@ -796,4 +796,5 @@ export const en: Record<string, string> = {
   "Esporta le tue schede ({n})": "Export your sheets ({n})",
   "Le schede importate si aggiungono alla tua libreria: poi le condividi con gli atleti come scheda 1, 2 o 3.": "Imported sheets are added to your library: then share them with athletes as sheet 1, 2 or 3.",
   "Non trovo l’elenco \"sheets\" nel file.": "I can't find the \"sheets\" list in the file.",
+  "Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).": "The file is very long: the AI reply was cut off and parts are missing. Import a shorter period at a time (for example one quarter).",
 }

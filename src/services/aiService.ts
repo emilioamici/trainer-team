@@ -31,7 +31,7 @@ export const cleanAiJson = (raw: string): string => {
   try { return JSON.stringify(JSON.parse(s), null, 2) } catch { return s }
 }
 
-export interface AiResult { text: string; remaining: number; limit: number }
+export interface AiResult { text: string; remaining: number; limit: number; truncated: boolean }
 export const convertWithAi = async (input: File, prompt: string, token: string): Promise<AiResult> => {
   if (isOldExcel(input)) throw new Error('Il vecchio formato Excel (.xls) non è leggibile: salvalo come .xlsx oppure esportalo in CSV o PDF')
   // Excel: si converte in testo sul dispositivo e a Gemini arriva quel testo
@@ -39,6 +39,6 @@ export const convertWithAi = async (input: File, prompt: string, token: string):
   const mimeType = aiMime(file)
   if (!mimeType) throw new Error('Formato non supportato: usa PDF, immagine, testo o CSV (Word: esporta in PDF)')
   if (input.size > AI_MAX_BYTES || file.size > AI_MAX_BYTES) throw new Error('File troppo grande (massimo 5 MB)')
-  const r = await workerPost<{ text: string; remaining: number; limit: number }>('/ai/import', token, { mimeType, data: await toBase64(file), prompt })
-  return { text: cleanAiJson(r.text), remaining: r.remaining, limit: r.limit }
+  const r = await workerPost<{ text: string; remaining: number; limit: number; truncated?: boolean }>('/ai/import', token, { mimeType, data: await toBase64(file), prompt })
+  return { text: cleanAiJson(r.text), remaining: r.remaining, limit: r.limit, truncated: !!r.truncated }
 }

@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.64',
+    date: '2026-12-08',
+    title: { it: 'Importa con AI: file lunghi', en: 'AI import: long files' },
+    items: [
+      { it: 'L’AI ora può produrre risposte più lunghe, utili per molti allenamenti. Se la risposta viene comunque tagliata, l’app te lo dice e suggerisce di importare un periodo più breve.', en: 'The AI can now produce longer replies, useful for many workouts. If the reply is still cut off, the app tells you and suggests importing a shorter period.' },
+    ],
+  },
+  {
     version: '1.0.63',
     date: '2026-12-07',
     title: { it: 'Importa con AI: nuovo modello', en: 'AI import: new model' },
