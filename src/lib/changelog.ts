@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.59',
+    date: '2026-12-07',
+    title: { it: 'Importa le schede di potenziamento', en: 'Import strength sheets' },
+    items: [
+      { it: 'Potenziamento → Importa: porta nella libreria tante schede in un colpo solo, incollando un JSON o convertendo con l’AI un PDF, una foto, un CSV o un Excel.', en: 'Strength → Import: bring many sheets into your library at once, by pasting JSON or converting a PDF, photo, CSV or Excel file with AI.' },
+      { it: 'Puoi anche esportare tutta la libreria in un file e riusarla altrove.', en: 'You can also export the whole library to a file and reuse it elsewhere.' },
+    ],
+  },
+  {
     version: '1.0.54',
     date: '2026-12-05',
     title: { it: 'Cartella dei dati su Drive', en: 'Data folder on Drive' },
