@@ -353,14 +353,14 @@ export function ImportExportSheet({
             <Fold id="import-ai" icon={<Sparkles size={18} />} title={t('Hai già un piano in un file? Fallo convertire da un’AI')} summary={t('Copia un prompt da incollare nella tua AI')}>
               {aiOn && (
                 <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
-                  <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.md,.html,image/*,application/pdf"
+                  <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.xlsx,.md,.html,image/*,application/pdf"
                     onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
                   <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
                     {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
                     {aiBusy ? t('Sto leggendo il file…') : t('Converti un file con l’AI')}
                   </button>
                   <p className="text-xs text-muted">
-                    {t('Scegli un PDF, una foto o un CSV: il file viene letto da Gemini (Google) e il risultato compare qui sotto per un controllo. Per Word o Excel esporta prima in PDF. Massimo 5 MB e poche importazioni al mese.')}
+                    {t('Scegli un PDF, una foto, un CSV o un file Excel (.xlsx): il file viene letto da Gemini (Google; l’Excel diventa prima testo sul tuo dispositivo) e il risultato compare qui sotto per un controllo. Per Word esporta prima in PDF. Massimo 5 MB e poche importazioni al mese.')}
                   </p>
                   {aiLeft && <p className="text-xs font-semibold">{aiLeft}</p>}
                 </div>

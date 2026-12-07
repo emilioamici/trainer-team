@@ -15,7 +15,8 @@
     "jspdf": "^4.2.1",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "read-excel-file": "^9.3.25"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",

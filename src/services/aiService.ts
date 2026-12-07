@@ -1,4 +1,5 @@
 import { health, workerPost } from './workerService'
+import { isOldExcel, isXlsx, xlsxToText } from './xlsx'
 
 /** Importazione con AI (Gemini) tramite il Worker: la chiave API non è mai nell'app. */
 export const aiAvailable = async (): Promise<boolean> => !!(await health())?.ai
@@ -31,10 +32,13 @@ export const cleanAiJson = (raw: string): string => {
 }
 
 export interface AiResult { text: string; remaining: number; limit: number }
-export const convertWithAi = async (file: File, prompt: string, token: string): Promise<AiResult> => {
+export const convertWithAi = async (input: File, prompt: string, token: string): Promise<AiResult> => {
+  if (isOldExcel(input)) throw new Error('Il vecchio formato Excel (.xls) non è leggibile: salvalo come .xlsx oppure esportalo in CSV o PDF')
+  // Excel: si converte in testo sul dispositivo e a Gemini arriva quel testo
+  const file = isXlsx(input) ? new File([await xlsxToText(input)], input.name.replace(/\.xlsx$/i, '') + '.txt', { type: 'text/plain' }) : input
   const mimeType = aiMime(file)
-  if (!mimeType) throw new Error('Formato non supportato: usa PDF, immagine, testo o CSV (Word/Excel: esporta in PDF)')
-  if (file.size > AI_MAX_BYTES) throw new Error('File troppo grande (massimo 5 MB)')
+  if (!mimeType) throw new Error('Formato non supportato: usa PDF, immagine, testo o CSV (Word: esporta in PDF)')
+  if (input.size > AI_MAX_BYTES || file.size > AI_MAX_BYTES) throw new Error('File troppo grande (massimo 5 MB)')
   const r = await workerPost<{ text: string; remaining: number; limit: number }>('/ai/import', token, { mimeType, data: await toBase64(file), prompt })
   return { text: cleanAiJson(r.text), remaining: r.remaining, limit: r.limit }
 }
