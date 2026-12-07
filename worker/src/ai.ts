@@ -9,6 +9,8 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_PROMPT = 12_000
 const DEFAULT_USER_LIMIT = 10
 const DEFAULT_GLOBAL_LIMIT = 60
+/** Un anno di allenamenti è un JSON lungo: si chiede un'uscita ampia (il predefinito del modello è più corto). */
+const MAX_OUTPUT_TOKENS = 32_768
 const MODEL = 'gemini-3.5-flash-lite'
 
 export const aiReady = (env: Env) => !!env.GEMINI_API_KEY
@@ -71,7 +73,7 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data } }, { text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS },
       }),
     })
   } catch {
@@ -87,11 +89,13 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
     console.warn('gemini', res.status, why)
     throw new HttpError(502, `Gemini ha rifiutato la richiesta (${res.status}${why ? ': ' + why : ''})`)
   }
-  const j = (await res.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+  const j = (await res.json().catch(() => ({}))) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[] }
   const out = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
   if (!out) {
     await refund()
     throw new HttpError(502, 'Gemini non ha prodotto risultati: riprova con un file più chiaro')
   }
-  return json({ text: out, used: u + 1, limit: userLimit, remaining: Math.max(0, userLimit - u - 1) }, 200, cors)
+  // MAX_TOKENS: la risposta si è interrotta a metà, l'app avvisa di importare un periodo più breve
+  const truncated = j.candidates?.[0]?.finishReason === 'MAX_TOKENS'
+  return json({ text: out, ...(truncated ? { truncated: true } : {}), used: u + 1, limit: userLimit, remaining: Math.max(0, userLimit - u - 1) }, 200, cors)
 }

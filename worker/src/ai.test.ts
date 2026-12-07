@@ -57,6 +57,13 @@ describe('importazione con AI', () => {
     expect(geminiCalls[0].body.generationConfig).toMatchObject({ responseMimeType: 'application/json' })
     expect(JSON.stringify(geminiCalls[0].body)).toContain('"mime_type":"application/pdf"')
   })
+  it('chiede un’uscita ampia e segnala la risposta interrotta', async () => {
+    const env = mkEnv()
+    gemini = { status: 200, body: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"a":' }] } }] } }
+    const r = await ai(env, good)
+    expect(await r.json()).toMatchObject({ truncated: true })
+    expect(geminiCalls.at(-1)!.body.generationConfig.maxOutputTokens).toBeGreaterThan(8192)
+  })
   it('tetto mensile per account: oltre il limite 429 e Gemini non viene chiamato', async () => {
     const env = mkEnv({ AI_MONTHLY_LIMIT: '2' })
     expect((await ai(env, good)).status).toBe(200)

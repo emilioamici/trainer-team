@@ -76,6 +76,7 @@ export function ImportExportSheet({
       const r = await convertWithAi(f, buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }), token)
       setText(r.text)
       setAiLeft(t('Importazioni AI rimaste questo mese: {n} su {tot}', { n: r.remaining, tot: r.limit }))
+      if (r.truncated) setErr(t('Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).'))
       e.notify(t('Fatto: controlla il JSON qui sotto, poi premi «Importa nel piano»'))
     } catch (x) {
       setErr(x instanceof WorkerError ? x.message : x instanceof Error ? x.message : String(x))
