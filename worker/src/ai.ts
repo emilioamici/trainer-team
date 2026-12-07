@@ -80,7 +80,12 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
   }
   if (!res.ok) {
     await refund()
-    throw new HttpError(res.status === 429 ? 429 : 502, res.status === 429 ? 'Gemini ha raggiunto il limite gratuito: riprova tra poco' : 'Gemini ha rifiutato la richiesta')
+    if (res.status === 429) throw new HttpError(429, 'Gemini ha raggiunto il limite gratuito: riprova tra poco')
+    // il motivo di Gemini (chiave non valida, modello ritirato, file non leggibile…) aiuta a capire: non contiene dati dell'utente né la chiave
+    const err = (await res.json().catch(() => ({}))) as { error?: { message?: unknown } }
+    const why = typeof err.error?.message === 'string' ? err.error.message.replace(/AIza[\w-]+/g, '***').replace(/\s+/g, ' ').slice(0, 160) : ''
+    console.warn('gemini', res.status, why)
+    throw new HttpError(502, `Gemini ha rifiutato la richiesta (${res.status}${why ? ': ' + why : ''})`)
   }
   const j = (await res.json().catch(() => ({}))) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
   const out = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
