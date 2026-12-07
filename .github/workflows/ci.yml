@@ -53,7 +53,7 @@ jobs:
       - name: Esegui gli e2e
         run: |
           fail=0
-          for f in lang-first tour-firstrun error-screen install about mascot-pick sport coach-name login-mascots export-pdf templates strength recap measurements plan-period tabs palettes inputs timer walkthrough; do
+          for f in lang-first tour-firstrun error-screen install about mascot-pick sport coach-name login-mascots export-pdf templates strength sheets-import recap measurements plan-period tabs palettes inputs timer walkthrough; do
             echo "::group::e2e/$f"
             if ! node e2e/$f.cjs; then echo "::error::e2e/$f è fallito"; fail=1; fi
             echo "::endgroup::"

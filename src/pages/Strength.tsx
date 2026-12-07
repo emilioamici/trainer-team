@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Dumbbell, Pencil, Plus, Send, Trash2 } from 'lucide-react'
+import { Dumbbell, FileUp, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { t } from '../i18n'
 import { BlockList, BlocksEditor } from '../components/Workout'
+import { SheetsImportSheet } from '../components/SheetsImport'
 import { Badge, Confirm, EmptyState, Field, PageHeader, Sheet } from '../components/ui'
 import { dropSheet, putSheet, sheetFromTemplate } from '../lib/db'
 import { uid } from '../lib/ids'
@@ -66,6 +67,7 @@ function CoachStrength() {
   const [editCopy, setEditCopy] = useState<{ src: Source; sheet: StrengthSheet } | null>(null)
   const [delCopy, setDelCopy] = useState<{ src: Source; sheet: StrengthSheet } | null>(null)
   const [openAthlete, setOpenAthlete] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
 
   const target = athletes.find((a) => a.id === shareTo) ?? athletes[0]
   const targetDb = target ? e.dbOf(target.id) : null
@@ -74,7 +76,11 @@ function CoachStrength() {
   return (
     <>
       <PageHeader title={t('Potenziamento')} sub={t('Schede di palestra da condividere con gli atleti')} />
-      <button className="btn btn-primary mb-4 w-full !py-3" onClick={() => setEditTpl({ id: null, draft: { name: '', notes: '', blocks: [] } })}><Plus size={18} />{t('Nuova scheda')}</button>
+      <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
+        <button className="btn btn-primary !py-3" onClick={() => setEditTpl({ id: null, draft: { name: '', notes: '', blocks: [] } })}><Plus size={18} />{t('Nuova scheda')}</button>
+        <button className="btn btn-soft !py-3" onClick={() => setImportOpen(true)}><FileUp size={18} />{t('Importa')}</button>
+      </div>
+      <SheetsImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
 
       <section className="space-y-2" aria-label={t('Modelli di scheda')}>
         <h2 className="label">{t('Le tue schede modello')}</h2>
