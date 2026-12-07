@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.58',
+    date: '2026-12-07',
+    title: { it: 'Importa da Excel', en: 'Import from Excel' },
+    items: [
+      { it: 'Importa con AI ora legge anche i file Excel (.xlsx): il foglio diventa testo sul tuo dispositivo e a Gemini arriva solo quel testo. I vecchi .xls vanno salvati come .xlsx o esportati in CSV.', en: 'AI import now reads Excel files (.xlsx) too: the sheet is turned into text on your device and only that text goes to Gemini. Old .xls files must be saved as .xlsx or exported to CSV.' },
+    ],
+  },
+  {
     version: '1.0.54',
     date: '2026-12-05',
     title: { it: 'Cartella dei dati su Drive', en: 'Data folder on Drive' },
