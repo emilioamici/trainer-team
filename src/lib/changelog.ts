@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.66',
+    date: '2026-12-08',
+    title: { it: 'Importa con AI: meno errori da sovraccarico', en: 'AI import: fewer overload errors' },
+    items: [
+      { it: 'Se Gemini risponde «alta richiesta» (503), l’importazione riprova da sola qualche volta prima di arrendersi.', en: 'If Gemini answers “high demand” (503), the import retries a few times on its own before giving up.' },
+    ],
+  },
+  {
     version: '1.0.65',
     date: '2026-12-08',
     title: { it: 'Importa con AI: anni di allenamenti', en: 'AI import: years of workouts' },

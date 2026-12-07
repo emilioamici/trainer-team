@@ -12,6 +12,7 @@ const DEFAULT_GLOBAL_LIMIT = 60
 /** Un anno di allenamenti è un JSON lungo: si chiede un'uscita ampia (il predefinito del modello è più corto). */
 const MAX_OUTPUT_TOKENS = 32_768
 const MAX_PARTS = 30
+const MAX_TRIES = 3
 const MODEL = 'gemini-3.5-flash-lite'
 
 export const aiReady = (env: Env) => !!env.GEMINI_API_KEY
@@ -70,16 +71,23 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
   await Promise.all([part === 1 ? putN(env, userKey, uNew) : undefined, putN(env, globalKey, g + 1)])
   const refund = () => Promise.all([part === 1 ? putN(env, userKey, u) : undefined, putN(env, globalKey, g)])
 
+  const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL || MODEL)}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data } }, { text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS },
+    }),
+  })
+  // Gemini a volte risponde 500/503 («alta richiesta»): sono picchi temporanei, si riprova con una pausa crescente
+  const pause = limitOf(env.AI_RETRY_MS, 1500)
   let res: Response
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL || MODEL)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data } }, { text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS },
-      }),
-    })
+    res = await call()
+    for (let i = 1; i < MAX_TRIES && [500, 502, 503, 504].includes(res.status); i++) {
+      await new Promise((r) => setTimeout(r, pause * i))
+      res = await call()
+    }
   } catch {
     await refund()
     throw new HttpError(502, 'Gemini non raggiungibile')

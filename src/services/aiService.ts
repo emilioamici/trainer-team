@@ -1,5 +1,5 @@
 import { mergeAiJson, splitRows } from './chunks'
-import { health, workerPost } from './workerService'
+import { health, WorkerError, workerPost } from './workerService'
 import { isOldExcel, isXlsx, xlsxToText } from './xlsx'
 
 /** Importazione con AI (Gemini) tramite il Worker: la chiave API non è mai nell'app. */
@@ -59,9 +59,13 @@ export const convertWithAi = async (input: File, prompt: string, token: string, 
     opts.onProgress?.(i + 1, parts.length)
     const note = `\n\nNOTA: questo è il blocco ${i + 1} di ${parts.length} dello stesso file (la prima riga è l'intestazione). Converti SOLO le righe di questo blocco e tutte, senza riassumere. / This is part ${i + 1} of ${parts.length} of the same file: convert ONLY the rows of this part, all of them.`
     const data = await toBase64(new File([body], 'parte.txt', { type: 'text/plain' }))
-    last = await workerPost<AiReply>('/ai/import', token, { mimeType: 'text/plain', data, prompt: prompt + note, part: i + 1 })
-    truncated ||= !!last.truncated
-    texts.push(cleanAiJson(last.text))
+    // se Gemini è sovraccarico (il Worker ha già riprovato) si riprova ancora qualche volta con una pausa
+    for (let attempt = 1; ; attempt++) {
+      try { last = await workerPost<AiReply>('/ai/import', token, { mimeType: 'text/plain', data, prompt: prompt + note, part: i + 1 }); break }
+      catch (e) { if (attempt >= 3 || !(e instanceof WorkerError) || e.status !== 502) throw e; await new Promise((r) => setTimeout(r, 4000 * attempt)) }
+    }
+    truncated ||= !!last!.truncated
+    texts.push(cleanAiJson(last!.text))
   }
   return { text: mergeAiJson(texts), remaining: last!.remaining, limit: last!.limit, truncated }
 }
