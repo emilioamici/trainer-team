@@ -75,6 +75,7 @@ RULES
 6. If the file contains several athletes, use this multi-athlete format with one entry per athlete: ${multi}
 7. If the file is too long for a single reply, return a complete, valid JSON for the first part (for example the first months) and I will ask for the next part.
 8. If something essential is truly ambiguous (year, athlete, which month), ask ONE short question first; otherwise go ahead.
+9. The plan is ONLY the day-by-day program (workouts on dates or weekdays). Sheets or tabs that hold strength / gym sheets (lists of exercises with sets and reps, not tied to a date, e.g. "Sheet 1", "Gym", "Scheda A") are NOT days: never turn them into sessions. Put each one in a top-level "sheets" list next to "sessions", in this shape: "sheets": [{"name": "Sheet 1", "notes": "", "blocks": [{"phase": "main", "title": "Back squat", "sets": "4", "reps": "6", "load": "70 kg"}]}] (same block fields as above). The app imports them separately into the coach's strength library.
 
 BEFORE REPLYING, CHECK: valid JSON, no trailing commas, valid dates, disciplines from the list, nothing invented.`
   }
@@ -101,6 +102,7 @@ REGOLE
 6. Se il file contiene più atleti usa questo formato multi-atleta, una voce per atleta: ${multi}
 7. Se il file è troppo lungo per una sola risposta, restituisci un JSON completo e valido per la prima parte (per esempio i primi mesi) e ti chiederò la parte successiva.
 8. Se un'informazione essenziale è davvero ambigua (anno, atleta, quale mese), fai UNA breve domanda prima; altrimenti procedi.
+9. Il piano è SOLO il programma giorno per giorno (allenamenti con una data o un giorno della settimana). I fogli o le sezioni con le schede di palestra / potenziamento (elenchi di esercizi con serie e ripetizioni, senza data, per esempio «Scheda 1», «Gym», «Scheda A») NON sono giorni: non farne mai delle sessioni. Mettili in un elenco di primo livello "sheets" accanto a "sessions", in questa forma: "sheets": [{"name": "Scheda 1", "notes": "", "blocks": [{"phase": "main", "title": "Back squat", "sets": "4", "reps": "6", "load": "70 kg"}]}] (stessi campi dei blocchi qui sopra). L'app le importa a parte nella libreria di potenziamento del coach.
 
 PRIMA DI RISPONDERE CONTROLLA: JSON valido, niente virgole finali, date valide, discipline dalla lista, niente di inventato.`
 }

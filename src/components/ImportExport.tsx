@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { lang, t } from '../i18n'
+import { extractSheets } from '../lib/sheetsIO'
 import { buildImportPrompt } from '../lib/aiPrompt'
 import { copyText, downloadJSON, readFileText } from '../lib/files'
 import { loadLogoDataUrl } from '../lib/logo'
@@ -62,6 +63,7 @@ export function ImportExportSheet({
   const [aiOn, setAiOn] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiPart, setAiPart] = useState('')
+  const [sheetsDoneFor, setSheetsDoneFor] = useState('')
   const [pdfScope, setPdfScope] = useState<'week' | 'all'>('all')
   const [pdfFb, setPdfFb] = useState(false)
   const pdf = usePdfExport()
@@ -107,6 +109,7 @@ export function ImportExportSheet({
   const exportWeek = week ?? weekStart(today)
 
   const isMulti = isMultiAthletePlan(text)
+  const gymSheets = e.role === 'coach' ? extractSheets(text) : []
   const multiInfo = isMulti
     ? (() => {
         try {
@@ -412,6 +415,15 @@ export function ImportExportSheet({
             <Field label={t('…oppure incolla il JSON')}>
               <textarea className="input min-h-28 font-mono text-xs" value={text} onChange={(ev) => setText(ev.target.value)} />
             </Field>
+
+            {e.role === 'coach' && gymSheets.length > 0 && sheetsDoneFor !== text && (
+              <Notice kind="trf">
+                <p>{gymSheets.length === 1 ? t('Nel file c’è anche 1 scheda di potenziamento: non è un giorno del piano.') : t('Nel file ci sono anche {n} schede di potenziamento: non sono giorni del piano.', { n: gymSheets.length })}</p>
+                <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => { for (const x of gymSheets) e.saveTemplateRaw(x); setSheetsDoneFor(text); e.notify(gymSheets.length === 1 ? t('Importata 1 scheda') : t('Importate {n} schede', { n: gymSheets.length })) }}>
+                  {t('Importa anche le schede nella libreria')}
+                </button>
+              </Notice>
+            )}
 
             {multiInfo && multiInfo.athletes.length > 0 && (
               <Notice kind="trf">

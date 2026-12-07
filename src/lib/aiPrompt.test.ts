@@ -9,6 +9,11 @@ describe('prompt per l’AI', () => {
       const p = buildImportPrompt({ lang, today: '2026-11-24', athleteName: 'Emilio Amici' })
       for (const id of DISCIPLINES_LIST) { expect(disciplineHint(id, lang), id).toBeTruthy(); expect(p).toContain(`- ${id}:`) }
     })
+    it(`${lang}: i fogli con le schede di palestra non sono giorni e vanno in "sheets"`, () => {
+      const p = buildImportPrompt({ lang, today: '2026-11-24' })
+      expect(p).toContain('"sheets"')
+      expect(p).toMatch(lang === 'it' ? /NON sono giorni/ : /NOT days/)
+    })
     it(`${lang}: contiene formato, nome atleta, anno e formato multi-atleta`, () => {
       const p = buildImportPrompt({ lang, today: '2026-11-24', athleteName: 'Emilio Amici' })
       expect(p).toContain('trainer-team-plan'); expect(p).toContain('trainer-team-coach-export'); expect(p).toContain('"athlete": "Emilio Amici"'); expect(p).toContain('2026')

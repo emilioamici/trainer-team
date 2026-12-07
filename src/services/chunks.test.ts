@@ -31,6 +31,13 @@ describe('mergeAiJson', () => {
     expect(m.format).toBe('f')
     expect(m.sessions).toHaveLength(3)
   })
+  it('le schede spezzate su più blocchi tornano una sola', () => {
+    const a = JSON.stringify({ sessions: [], sheets: [{ name: 'Scheda 1', blocks: [{ title: 'A' }] }] })
+    const b = JSON.stringify({ sessions: [], sheets: [{ name: 'scheda 1', blocks: [{ title: 'B' }] }, { name: 'Scheda 2', blocks: [{ title: 'C' }] }] })
+    const m = JSON.parse(mergeAiJson([a, b]))
+    expect(m.sheets).toHaveLength(2)
+    expect(m.sheets[0].blocks.map((x: { title: string }) => x.title)).toEqual(['A', 'B'])
+  })
   it('una parte non valida dà un errore con il numero', () => {
     expect(() => mergeAiJson(['{"sessions":[]}', 'rotto'])).toThrow(/parte 2 di 2/)
   })

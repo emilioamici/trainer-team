@@ -37,6 +37,15 @@ export const parseSheetsFile = (text: string): { sheets: WorkoutTemplate[]; skip
   return { sheets, skipped }
 }
 
+/** Schede di potenziamento dentro un file di piano (array "sheets" accanto a "sessions"): quante e quali, senza toccare le sessioni. */
+export const extractSheets = (text: string): WorkoutTemplate[] => {
+  try {
+    const raw = parseJsonLoose(text)
+    if (!isObj(raw) || !Array.isArray(raw.sheets)) return []
+    return parseSheetsFile(JSON.stringify({ sheets: raw.sheets })).sheets
+  } catch { return [] }
+}
+
 const EXAMPLE = {
   format: SHEETS_FORMAT, version: 1,
   sheets: [
