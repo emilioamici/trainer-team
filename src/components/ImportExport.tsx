@@ -61,6 +61,7 @@ export function ImportExportSheet({
   const aiFile = useRef<HTMLInputElement>(null)
   const [aiOn, setAiOn] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
+  const [aiPart, setAiPart] = useState('')
   const [pdfScope, setPdfScope] = useState<'week' | 'all'>('all')
   const [pdfFb, setPdfFb] = useState(false)
   const pdf = usePdfExport()
@@ -73,14 +74,14 @@ export function ImportExportSheet({
     if (!token) { setErr(t('Accedi con Google per usare l’AI.')); return }
     setAiBusy(true)
     try {
-      const r = await convertWithAi(f, buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }), token)
+      const r = await convertWithAi(f, buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }), token, { chunk: true, onProgress: (n, tot) => setAiPart(t('Parte {n} di {tot}', { n, tot })) })
       setText(r.text)
       setAiLeft(t('Importazioni AI rimaste questo mese: {n} su {tot}', { n: r.remaining, tot: r.limit }))
       if (r.truncated) setErr(t('Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).'))
       e.notify(t('Fatto: controlla il JSON qui sotto, poi premi «Importa nel piano»'))
     } catch (x) {
       setErr(x instanceof WorkerError ? x.message : x instanceof Error ? x.message : String(x))
-    } finally { setAiBusy(false) }
+    } finally { setAiBusy(false); setAiPart('') }
   }
 
   useEffect(() => {
@@ -358,7 +359,7 @@ export function ImportExportSheet({
                     onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
                   <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
                     {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-                    {aiBusy ? t('Sto leggendo il file…') : t('Converti un file con l’AI')}
+                    {aiBusy ? (aiPart ? `${t('Sto leggendo il file…')} ${aiPart}` : t('Sto leggendo il file…')) : t('Converti un file con l’AI')}
                   </button>
                   <p className="text-xs text-muted">
                     {t('Scegli un PDF, una foto, un CSV o un file Excel (.xlsx): il file viene letto da Gemini (Google; l’Excel diventa prima testo sul tuo dispositivo) e il risultato compare qui sotto per un controllo. Per Word esporta prima in PDF. Massimo 5 MB e poche importazioni al mese.')}

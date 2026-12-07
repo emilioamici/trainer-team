@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.65',
+    date: '2026-12-08',
+    title: { it: 'Importa con AI: anni di allenamenti', en: 'AI import: years of workouts' },
+    items: [
+      { it: 'Gli Excel e i CSV lunghi vengono divisi in blocchi di righe e letti uno alla volta, poi uniti: così importa tutte le sessioni e non solo le prime. Conta come una sola importazione AI.', en: 'Long Excel and CSV files are split into blocks of rows, read one at a time and merged: all sessions are imported, not just the first ones. It counts as a single AI import.' },
+    ],
+  },
+  {
     version: '1.0.64',
     date: '2026-12-08',
     title: { it: 'Importa con AI: file lunghi', en: 'AI import: long files' },

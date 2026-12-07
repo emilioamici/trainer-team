@@ -11,6 +11,7 @@ const DEFAULT_USER_LIMIT = 10
 const DEFAULT_GLOBAL_LIMIT = 60
 /** Un anno di allenamenti è un JSON lungo: si chiede un'uscita ampia (il predefinito del modello è più corto). */
 const MAX_OUTPUT_TOKENS = 32_768
+const MAX_PARTS = 30
 const MODEL = 'gemini-3.5-flash-lite'
 
 export const aiReady = (env: Env) => !!env.GEMINI_API_KEY
@@ -31,7 +32,7 @@ const allowed = (env: Env, email: string) => {
 const readBody = async (req: Request) => {
   const text = await req.text()
   if (text.length > Math.ceil(MAX_FILE_BYTES * 1.4) + MAX_PROMPT + 2000) throw new HttpError(413, 'File troppo grande (massimo 5 MB)')
-  try { return JSON.parse(text) as { mimeType?: unknown; data?: unknown; prompt?: unknown } } catch { throw new HttpError(400, 'JSON non valido') }
+  try { return JSON.parse(text) as { mimeType?: unknown; data?: unknown; prompt?: unknown; part?: unknown } } catch { throw new HttpError(400, 'JSON non valido') }
 }
 
 export async function aiStatus(env: Env, req: Request, cors: Record<string, string>): Promise<Response> {
@@ -54,17 +55,20 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
   if (!data || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length * 0.75 > MAX_FILE_BYTES) throw new HttpError(413, 'File vuoto o troppo grande (massimo 5 MB)')
   if (prompt.length < 20) throw new HttpError(400, 'Prompt mancante')
 
+  // blocchi di un file lungo: il primo conta come importazione dell'utente, i successivi no (contano solo nel tetto globale)
+  const part = typeof b.part === 'number' && Number.isInteger(b.part) ? Math.min(Math.max(b.part, 1), MAX_PARTS) : 1
   const m = month()
   const userKey = `ai:${m}:${me.email}`
   const globalKey = `ai:${m}:*`
   const userLimit = limitOf(env.AI_MONTHLY_LIMIT, DEFAULT_USER_LIMIT)
   const globalLimit = limitOf(env.AI_GLOBAL_LIMIT, DEFAULT_GLOBAL_LIMIT)
   const [u, g] = await Promise.all([getN(env, userKey), getN(env, globalKey)])
-  if (u >= userLimit) throw new HttpError(429, `Hai usato tutte le ${userLimit} importazioni AI di questo mese`)
+  if (part === 1 && u >= userLimit) throw new HttpError(429, `Hai usato tutte le ${userLimit} importazioni AI di questo mese`)
   if (g >= globalLimit) throw new HttpError(429, 'Limite mensile del servizio raggiunto: riprova il mese prossimo o usa il prompt manuale')
   // si conta prima della chiamata; se Gemini fallisce si restituisce
-  await Promise.all([putN(env, userKey, u + 1), putN(env, globalKey, g + 1)])
-  const refund = () => Promise.all([putN(env, userKey, u), putN(env, globalKey, g)])
+  const uNew = part === 1 ? u + 1 : u
+  await Promise.all([part === 1 ? putN(env, userKey, uNew) : undefined, putN(env, globalKey, g + 1)])
+  const refund = () => Promise.all([part === 1 ? putN(env, userKey, u) : undefined, putN(env, globalKey, g)])
 
   let res: Response
   try {
@@ -97,5 +101,5 @@ export async function aiImport(env: Env, req: Request, cors: Record<string, stri
   }
   // MAX_TOKENS: la risposta si è interrotta a metà, l'app avvisa di importare un periodo più breve
   const truncated = j.candidates?.[0]?.finishReason === 'MAX_TOKENS'
-  return json({ text: out, ...(truncated ? { truncated: true } : {}), used: u + 1, limit: userLimit, remaining: Math.max(0, userLimit - u - 1) }, 200, cors)
+  return json({ text: out, ...(truncated ? { truncated: true } : {}), used: uNew, limit: userLimit, remaining: Math.max(0, userLimit - uNew) }, 200, cors)
 }

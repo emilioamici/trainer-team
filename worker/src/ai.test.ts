@@ -64,6 +64,16 @@ describe('importazione con AI', () => {
     expect(await r.json()).toMatchObject({ truncated: true })
     expect(geminiCalls.at(-1)!.body.generationConfig.maxOutputTokens).toBeGreaterThan(8192)
   })
+  it('i blocchi successivi di un file lungo non consumano le importazioni dell’utente', async () => {
+    const env = mkEnv({ AI_MONTHLY_LIMIT: '1' })
+    const post = (part?: number) => ai(env, { ...good, ...(part ? { part } : {}) })
+    expect((await post(1)).status).toBe(200)
+    const r2 = await post(2)
+    expect(r2.status).toBe(200)
+    expect(await r2.json()).toMatchObject({ used: 1, remaining: 0 })
+    expect((await post(3)).status).toBe(200)
+    expect((await post()).status).toBe(429) // una nuova importazione è oltre il tetto
+  })
   it('tetto mensile per account: oltre il limite 429 e Gemini non viene chiamato', async () => {
     const env = mkEnv({ AI_MONTHLY_LIMIT: '2' })
     expect((await ai(env, good)).status).toBe(200)

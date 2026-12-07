@@ -1,3 +1,4 @@
+import { mergeAiJson, splitRows } from './chunks'
 import { health, workerPost } from './workerService'
 import { isOldExcel, isXlsx, xlsxToText } from './xlsx'
 
@@ -32,13 +33,35 @@ export const cleanAiJson = (raw: string): string => {
 }
 
 export interface AiResult { text: string; remaining: number; limit: number; truncated: boolean }
-export const convertWithAi = async (input: File, prompt: string, token: string): Promise<AiResult> => {
+interface AiReply { text: string; remaining: number; limit: number; truncated?: boolean }
+export interface AiOptions {
+  /** Tabelle lunghe (Excel/CSV): una chiamata ogni blocco di righe, risultati uniti. Solo per elenchi in cui ogni riga è indipendente. */
+  chunk?: boolean
+  onProgress?: (part: number, parts: number) => void
+}
+
+export const convertWithAi = async (input: File, prompt: string, token: string, opts: AiOptions = {}): Promise<AiResult> => {
   if (isOldExcel(input)) throw new Error('Il vecchio formato Excel (.xls) non è leggibile: salvalo come .xlsx oppure esportalo in CSV o PDF')
+  const tabular = isXlsx(input) || /\.csv$/i.test(input.name) || input.type === 'text/csv'
   // Excel: si converte in testo sul dispositivo e a Gemini arriva quel testo
   const file = isXlsx(input) ? new File([await xlsxToText(input)], input.name.replace(/\.xlsx$/i, '') + '.txt', { type: 'text/plain' }) : input
   const mimeType = aiMime(file)
   if (!mimeType) throw new Error('Formato non supportato: usa PDF, immagine, testo o CSV (Word: esporta in PDF)')
   if (input.size > AI_MAX_BYTES || file.size > AI_MAX_BYTES) throw new Error('File troppo grande (massimo 5 MB)')
-  const r = await workerPost<{ text: string; remaining: number; limit: number; truncated?: boolean }>('/ai/import', token, { mimeType, data: await toBase64(file), prompt })
-  return { text: cleanAiJson(r.text), remaining: r.remaining, limit: r.limit, truncated: !!r.truncated }
+  const parts = opts.chunk && tabular ? splitRows(await file.text()) : null
+  if (!parts || parts.length === 1) {
+    const r = await workerPost<AiReply>('/ai/import', token, { mimeType, data: await toBase64(file), prompt })
+    return { text: cleanAiJson(r.text), remaining: r.remaining, limit: r.limit, truncated: !!r.truncated }
+  }
+  const texts: string[] = []
+  let last: AiReply | undefined, truncated = false
+  for (const [i, body] of parts.entries()) {
+    opts.onProgress?.(i + 1, parts.length)
+    const note = `\n\nNOTA: questo è il blocco ${i + 1} di ${parts.length} dello stesso file (la prima riga è l'intestazione). Converti SOLO le righe di questo blocco e tutte, senza riassumere. / This is part ${i + 1} of ${parts.length} of the same file: convert ONLY the rows of this part, all of them.`
+    const data = await toBase64(new File([body], 'parte.txt', { type: 'text/plain' }))
+    last = await workerPost<AiReply>('/ai/import', token, { mimeType: 'text/plain', data, prompt: prompt + note, part: i + 1 })
+    truncated ||= !!last.truncated
+    texts.push(cleanAiJson(last.text))
+  }
+  return { text: mergeAiJson(texts), remaining: last!.remaining, limit: last!.limit, truncated }
 }
