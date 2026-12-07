@@ -53,7 +53,7 @@ describe('importazione con AI', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toMatchObject({ text: expect.stringContaining('trainer-team-plan'), used: 1, limit: 10, remaining: 9 })
     expect(geminiCalls[0].key).toBe('gk')
-    expect(geminiCalls[0].url).toContain('gemini-2.5-flash')
+    expect(geminiCalls[0].url).toContain('gemini-3.5-flash-lite')
     expect(geminiCalls[0].body.generationConfig).toMatchObject({ responseMimeType: 'application/json' })
     expect(JSON.stringify(geminiCalls[0].body)).toContain('"mime_type":"application/pdf"')
   })

@@ -73,7 +73,7 @@ Dopo ogni modifica al Worker: `npx wrangler deploy` (a mano). Senza Git: scarica
 
 ## Importazione con AI (facoltativa, gratuita)
 1. Crea una chiave gratuita su <https://aistudio.google.com/apikey> e salvala: `npx wrangler secret put GEMINI_API_KEY`.
-2. In `wrangler.toml` (vedi `wrangler.example.toml`): `AI_MONTHLY_LIMIT` (importazioni per account al mese, default 10), `AI_GLOBAL_LIMIT` (totali al mese, default 60), `AI_ALLOWED_EMAILS` (facoltativo: solo questi account) e `GEMINI_MODEL` (default `gemini-2.5-flash`; se Google lo ritira cambia solo questa variabile).
+2. In `wrangler.toml` (vedi `wrangler.example.toml`): `AI_MONTHLY_LIMIT` (importazioni per account al mese, default 10), `AI_GLOBAL_LIMIT` (totali al mese, default 60), `AI_ALLOWED_EMAILS` (facoltativo: solo questi account) e `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; se Google lo ritira cambia solo questa variabile).
 3. Rilancia `npx wrangler deploy`. `/health` mostra `ai: true` e nell'app (ruolo Coach) compare «Converti un file con l'AI» in Importa.
 - Formati: PDF, immagini, testo, CSV (Word/Excel vanno esportati in PDF). Massimo 5 MB.
 - Il contatore si consuma prima della chiamata e viene restituito se Gemini fallisce. Il piano gratuito di Google ha limiti propri (richieste al minuto/giorno) e può usare i contenuti per migliorare i suoi prodotti: per dati sensibili collega la fatturazione.
