@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.67',
+    date: '2026-12-08',
+    title: { it: 'Piani e schede nello stesso Excel', en: 'Plans and sheets in the same Excel' },
+    items: [
+      { it: 'Importa con AI: i fogli con le schede di palestra non diventano più giorni del piano. Se nel file ci sono, compare «Importa anche le schede nella libreria».', en: 'AI import: tabs with gym sheets no longer become days of the plan. If the file has them, “Also import the sheets into the library” appears.' },
+    ],
+  },
+  {
     version: '1.0.66',
     date: '2026-12-08',
     title: { it: 'Importa con AI: meno errori da sovraccarico', en: 'AI import: fewer overload errors' },

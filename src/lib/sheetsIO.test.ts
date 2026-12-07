@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutTemplate } from '../types'
-import { buildSheetsPrompt, exportSheets, parseSheetsFile } from './sheetsIO'
+import { buildSheetsPrompt, exportSheets, extractSheets, parseSheetsFile } from './sheetsIO'
 
 const json = {
   sheets: [
@@ -48,5 +48,12 @@ describe('sheetsIO', () => {
   it('il prompt esiste in entrambe le lingue', () => {
     expect(buildSheetsPrompt('it')).toContain('sheets')
     expect(buildSheetsPrompt('en')).toContain('sheets')
+  })
+  it('extractSheets legge solo l’array sheets di un piano e ignora le sessioni', () => {
+    const plan = { format: 'trainer-team-plan', sessions: [{ date: '2026-03-02', title: 'Corsa', blocks: [{ title: 'x' }] }], sheets: json.sheets }
+    expect(extractSheets(JSON.stringify(plan)).map((x) => x.name)).toEqual(['Scheda 1'])
+    expect(extractSheets(JSON.stringify({ sessions: plan.sessions }))).toEqual([])
+    expect(extractSheets(JSON.stringify(plan.sessions))).toEqual([])
+    expect(extractSheets('rotto')).toEqual([])
   })
 })

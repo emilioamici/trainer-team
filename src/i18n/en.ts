@@ -798,4 +798,7 @@ export const en: Record<string, string> = {
   "Non trovo l’elenco \"sheets\" nel file.": "I can't find the \"sheets\" list in the file.",
   "Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).": "The file is very long: the AI reply was cut off and parts are missing. Import a shorter period at a time (for example one quarter).",
   "Parte {n} di {tot}": "Part {n} of {tot}",
+  "Nel file c’è anche 1 scheda di potenziamento: non è un giorno del piano.": "The file also has 1 strength sheet: it is not a day of the plan.",
+  "Nel file ci sono anche {n} schede di potenziamento: non sono giorni del piano.": "The file also has {n} strength sheets: they are not days of the plan.",
+  "Importa anche le schede nella libreria": "Also import the sheets into the library",
 }
