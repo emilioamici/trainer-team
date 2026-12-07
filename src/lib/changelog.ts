@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.60',
+    date: '2026-12-07',
+    title: { it: 'Errori dell’AI più chiari', en: 'Clearer AI errors' },
+    items: [
+      { it: 'Se Gemini rifiuta una richiesta, l’app ora mostra il motivo (per esempio chiave o modello non validi) invece di un errore generico.', en: 'When Gemini rejects a request the app now shows the reason (for example an invalid key or model) instead of a generic error.' },
+    ],
+  },
+  {
     version: '1.0.59',
     date: '2026-12-07',
     title: { it: 'Importa le schede di potenziamento', en: 'Import strength sheets' },

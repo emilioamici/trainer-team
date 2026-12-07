@@ -76,6 +76,13 @@ describe('importazione con AI', () => {
     expect((await ai(env, good)).status).toBe(502)
     gemini = { status: 429, body: {} }
     expect((await ai(env, good)).status).toBe(429)
+    gemini = { status: 400, body: { error: { message: 'API key not valid AIzaSyABC-123' } } }
+    const bad = await ai(env, good)
+    const msg = JSON.stringify(await bad.json())
+    expect(bad.status).toBe(502)
+    expect(msg).toContain('400')
+    expect(msg).toContain('API key not valid')
+    expect(msg).not.toContain('AIzaSyABC')
     gemini = { status: 200, body: { candidates: [] } }
     expect((await ai(env, good)).status).toBe(502)
     gemini = { status: 200, body: { candidates: [{ content: { parts: [{ text: '{}' }] } }] } }
