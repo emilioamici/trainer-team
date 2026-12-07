@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.62',
+    date: '2026-12-07',
+    title: { it: 'Deploy del Worker da GitHub', en: 'Worker deploy from GitHub' },
+    items: [
+      { it: 'Nuovo workflow per pubblicare il Worker da GitHub, anche dal cellulare (istruzioni in worker/README.md).', en: 'New workflow to publish the Worker from GitHub, even from a phone (see worker/README.md).' },
+    ],
+  },
+  {
     version: '1.0.60',
     date: '2026-12-07',
     title: { it: 'Errori dell’AI più chiari', en: 'Clearer AI errors' },
