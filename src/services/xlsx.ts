@@ -28,9 +28,14 @@ export const sheetsToText = (sheets: SheetLike[]): string => {
 }
 
 export const xlsxToText = async (file: File): Promise<string> => {
+  const { readXlsxDisplayed } = await import('./xlsxRaw')
   const { default: readXlsxFile } = await import('read-excel-file/browser')
   let sheets: SheetLike[]
-  try { sheets = (await readXlsxFile(file)) as SheetLike[] } catch { throw new Error('Non riesco a leggere il file Excel: salvalo di nuovo come .xlsx oppure esportalo in CSV o PDF') }
+  try { sheets = readXlsxDisplayed(new Uint8Array(await file.arrayBuffer())) } catch { sheets = [] }
+  if (!sheets.some((s) => s.data.some((r) => r.some((c) => c !== null && c !== '')))) {
+    // lettore minimo non riuscito: libreria completa (le celle con formato data diventano date)
+    try { sheets = (await readXlsxFile(file)) as SheetLike[] } catch { throw new Error('Non riesco a leggere il file Excel: salvalo di nuovo come .xlsx oppure esportalo in CSV o PDF') }
+  }
   const text = sheetsToText(sheets)
   if (!text) throw new Error('Il file Excel è vuoto')
   return text
