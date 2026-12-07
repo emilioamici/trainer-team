@@ -9,7 +9,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_PROMPT = 12_000
 const DEFAULT_USER_LIMIT = 10
 const DEFAULT_GLOBAL_LIMIT = 60
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 
 export const aiReady = (env: Env) => !!env.GEMINI_API_KEY
 

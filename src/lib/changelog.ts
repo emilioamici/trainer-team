@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.63',
+    date: '2026-12-07',
+    title: { it: 'Importa con AI: nuovo modello', en: 'AI import: new model' },
+    items: [
+      { it: 'Google ha ritirato il modello Gemini usato finora per i nuovi account: l’importazione con AI usa ora gemini-3.5-flash-lite.', en: 'Google retired the Gemini model used so far for new accounts: AI import now uses gemini-3.5-flash-lite.' },
+    ],
+  },
+  {
     version: '1.0.62',
     date: '2026-12-07',
     title: { it: 'Deploy del Worker da GitHub', en: 'Worker deploy from GitHub' },
