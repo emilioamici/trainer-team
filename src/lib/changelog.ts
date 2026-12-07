@@ -17,6 +17,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '1.0.68',
+    date: '2026-12-08',
+    title: { it: 'Schede comprimibili', en: 'Collapsible sheets' },
+    items: [
+      { it: 'Potenziamento: le schede (modelli e assegnate agli atleti) si aprono e si chiudono toccando il titolo, con il numero di esercizi.', en: 'Strength: sheets (templates and those assigned to athletes) open and close by tapping the title, showing the exercise count.' },
+    ],
+  },
+  {
     version: '1.0.67',
     date: '2026-12-08',
     title: { it: 'Piani e schede nello stesso Excel', en: 'Plans and sheets in the same Excel' },
