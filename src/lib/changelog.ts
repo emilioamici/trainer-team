@@ -9,12 +9,19 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.76',
+    date: '2026-12-08',
+    title: { it: 'Scheda eseguita nel feedback', en: 'Sheet done in feedback' },
+    items: [
+      { it: 'Se il coach non ha assegnato una scheda, l’atleta dice quale ha eseguito nel feedback e il coach lo vede nel riepilogo.', en: 'If the coach did not assign a sheet, the athlete says which one they did in the feedback and the coach sees it in the summary.' },
+    ],
+  },
+  {
     version: '1.0.75',
     date: '2026-12-08',
     title: { it: 'Scheda nelle sessioni di potenziamento', en: 'Sheet in strength sessions' },
     items: [
       { it: 'Nell’allenamento di potenziamento il menù «Scheda» propone anche le schede della libreria: la scelta usa un posto libero (1–3) del piano e il dettaglio mostra gli esercizi.', en: 'In a strength workout the “Sheet” menu now also offers library sheets: picking one uses a free slot (1–3) of the plan and the detail shows the exercises.' },
-      { it: 'Se il coach non ha assegnato una scheda, l’atleta dice quale ha eseguito nel feedback e il coach lo vede nel riepilogo.', en: 'If the coach did not assign a sheet, the athlete says which one they did in the feedback and the coach sees it in the summary.' },
     ],
   },
   {
