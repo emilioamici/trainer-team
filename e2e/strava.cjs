@@ -121,6 +121,10 @@ const W = 'https://worker.test'
   ok(await p.getByText('La durata viene da Strava.').count() === 1, 'badge Strava sulla durata')
   await fb3.getByRole('button', { name: 'Salva', exact: true }).click(); await p.waitForTimeout(600)
 
+  // ---- Oggi: badge Strava nell'intestazione delle sessioni importate ----
+  await p.getByRole('navigation').getByRole('button', { name: 'Oggi', exact: true }).click(); await p.waitForTimeout(600)
+  ok(await p.locator('[data-tour="today-card"] [data-testid="strava-badge"]').count() >= 1, 'in «Oggi» il badge Strava compare sulle sessioni importate da Strava')
+
   // ---- scollega ----
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.waitForTimeout(600)
   if (await p.getByRole('button', { name: 'Scollega Strava' }).count() === 0) { await p.getByRole('button', { name: /^Strava/ }).click(); await p.waitForTimeout(300) }
