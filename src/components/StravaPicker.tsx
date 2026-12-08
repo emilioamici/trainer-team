@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult } from '../types'
+import { StravaBadge, StravaLogo } from './StravaBadge'
 import { Notice, Sheet } from './ui'
 
 export interface StravaPick { distanceKm?: number; durationMin?: number; avgPace?: string; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
@@ -83,7 +84,7 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
                 {acts.map((a) => (
                   <li key={a.id}>
                     <button type="button" className="card w-full p-3 text-left" onClick={() => void choose(a)} disabled={busy}>
-                      <p className="font-semibold">{a.name || t('Attività')}</p>
+                      <p className="flex items-center justify-between gap-2 font-semibold"><span className="min-w-0 truncate">{a.name || t('Attività')}</span><StravaBadge label={false} /></p>
                       <p className="text-xs text-muted">{[a.date.replace('T', ' '), a.distanceM ? `${km(a.distanceM)} km` : '', a.movingS ? `${Math.round(a.movingS / 60)}'` : '', paceOf(a.distanceM, a.movingS) ?? ''].filter(Boolean).join(' · ')}</p>
                     </button>
                   </li>
@@ -107,7 +108,7 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
             <button type="button" className="btn btn-soft w-full" onClick={() => { onPick(whole(sel)); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
           </div>
         )}
-        <p className="text-xs text-muted">{t('Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.')}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{t('Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.')}</p>
       </div>
     </Sheet>
   )

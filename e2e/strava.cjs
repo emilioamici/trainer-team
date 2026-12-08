@@ -14,12 +14,12 @@ const W = 'https://worker.test'
     sessionStorage.setItem('trainer:token', JSON.stringify({ token: 'tok-fake', exp: Date.now() + 3600_000 }))
   })
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
-  let connected = false; const seen = []
+  let connected = false; let stravaOn = true; const seen = []
   await ctx.route(W + '/**', async (r) => {
     const req = r.request(); const u = new URL(req.url())
     if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     seen.push(u.pathname + ' ' + (req.postData() || ''))
-    if (u.pathname === '/health') return r.fulfill({ json: { ok: true, auth: true, push: false, bridge: false, ai: false, strava: true }, headers: cors })
+    if (u.pathname === '/health') return r.fulfill({ json: { ok: true, auth: true, push: false, bridge: false, ai: false, strava: stravaOn }, headers: cors })
     if (u.pathname === '/strava/status') return r.fulfill({ json: { connected, name: 'Anna Rossi' }, headers: cors })
     if (u.pathname === '/strava/connect') { connected = true; return r.fulfill({ json: { url: 'http://localhost:4173/?back=1#strava=ok' }, headers: cors }) }
     if (u.pathname === '/strava/disconnect') { connected = false; return r.fulfill({ json: { ok: true }, headers: cors }) }
@@ -36,6 +36,7 @@ const W = 'https://worker.test'
   const acc = p.getByRole('button', { name: /^Strava/ })
   ok(await acc.count() === 1, 'il Worker con Strava attivo mostra la sezione Strava nel Profilo')
   await acc.click(); await p.waitForTimeout(300)
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/strava-profile.png` })
   ok(await p.getByRole('button', { name: 'Collega Strava' }).count() === 1, 'non collegato: tasto «Collega Strava»')
   await p.getByRole('button', { name: 'Collega Strava' }).click()
   await p.waitForSelector('text=Strava collegato'); ok(true, 'ritorno da Strava (#strava=ok): avviso «Strava collegato»')
@@ -73,6 +74,8 @@ const W = 'https://worker.test'
   await fb.getByRole('button', { name: 'Salva', exact: true }).click(); await p.waitForTimeout(700)
   await p.locator('main').getByText('Ripetute del lunedì').first().click().catch(() => undefined); await p.waitForTimeout(500)
   ok(/Warm up: 2 km/.test(await p.locator('body').innerText()), 'il riepilogo dell’allenamento mostra i risultati per fase')
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/strava-detail.png` })
+  ok(await p.getByTestId('strava-badge').count() >= 3, 'badge Strava sui totali e su ogni fase importata (' + await p.getByTestId('strava-badge').count() + ')')
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)
   // ---- un'attività per fase (tre registrazioni separate) ----
   await p.locator('main').getByText('Ripetute del lunedì').first().click().catch(() => undefined); await p.waitForTimeout(900)
@@ -96,6 +99,14 @@ const W = 'https://worker.test'
   if (await p.getByRole('button', { name: 'Scollega Strava' }).count() === 0) { await p.getByRole('button', { name: /^Strava/ }).click(); await p.waitForTimeout(300) }
   await p.getByRole('button', { name: 'Scollega Strava' }).click(); await p.waitForTimeout(400)
   ok(await p.getByRole('button', { name: 'Collega Strava' }).count() === 1, 'scollegato: torna «Collega Strava»')
+  // ---- Worker senza Strava configurato: la sezione c'è, con la spiegazione ----
+  stravaOn = false
+  await p.reload(); await p.waitForSelector('text=Oggi')
+  await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.waitForTimeout(700)
+  ok(await p.getByRole('button', { name: /^Strava/ }).count() === 1, 'senza Strava sul server la sezione compare lo stesso')
+  if (await p.getByText('Strava non è ancora attivo su questo server').count() === 0) await p.getByRole('button', { name: /^Strava/ }).click()
+  ok(await p.getByText(/Strava non è ancora attivo su questo server: chi gestisce/).count() === 1, 'e spiega che il server va configurato')
+  ok(await p.getByRole('button', { name: 'Collega Strava' }).count() === 0, 'senza il server non c’è il tasto di collegamento')
   ok(errs.length === 0, 'nessun errore JS ' + errs.join(' | '))
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })

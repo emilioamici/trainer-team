@@ -27,10 +27,11 @@ export interface WorkoutBlock {
 }
 
 /** Risultato di una fase di una corsa a intervalli (Warm up · Main set · Cool down), per esempio da Strava. */
-export interface PhaseResult { distanceKm?: number; durationMin?: number; avgPace?: string }
+export interface PhaseResult { distanceKm?: number; durationMin?: number; avgPace?: string; strava?: boolean /* importato da Strava */ }
 
 export interface WorkoutFeedback {
   phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>>
+  strava?: boolean // distanza, durata e passo importati da Strava
   durationMin?: number
   distanceKm?: number
   avgPace?: string

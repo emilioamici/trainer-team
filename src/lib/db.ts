@@ -117,7 +117,7 @@ const parsePhases = (raw: unknown): WorkoutFeedback['phases'] => {
   for (const ph of ['warmup', 'main', 'cooldown'] as const) {
     const r = raw[ph]
     if (!isObj(r)) continue
-    const x = { distanceKm: num(r.distanceKm), durationMin: num(r.durationMin), avgPace: opt(r.avgPace) }
+    const x = { distanceKm: num(r.distanceKm), durationMin: num(r.durationMin), avgPace: opt(r.avgPace), ...(r.strava === true ? { strava: true } : {}) }
     if (x.distanceKm !== undefined || x.durationMin !== undefined || x.avgPace) out[ph] = x
   }
   return Object.keys(out).length ? out : undefined
@@ -128,6 +128,7 @@ export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   const rpe = num(raw.rpe)
   return {
     phases: parsePhases(raw.phases),
+    ...(raw.strava === true ? { strava: true } : {}),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
     feel: FEELS.includes(raw.feel as string) ? (raw.feel as WorkoutFeedback['feel']) : undefined,
