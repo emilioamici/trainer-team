@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { t } from '../i18n'
-import { autoPhases, combineActivities, filterBySport, splitsOf, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
+import { fmtDay } from '../lib/dates'
+import { autoPhases, combineActivities, filterBySport, matchLevel, splitsOf, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult, Split } from '../types'
 import { StravaBadge, StravaLogo } from './StravaBadge'
@@ -13,9 +14,13 @@ const phaseOpts = (): { v: LapPhase; label: string }[] => [
   { v: 'warmup', label: t('Warm up') }, { v: 'main', label: t('Main set') }, { v: 'cooldown', label: t('Cool down') }, { v: 'skip', label: t('Escludi') },
 ]
 const km = (m: number) => (m / 1000).toFixed(m >= 10000 ? 1 : 2)
+/** Data e ora nel formato della lingua dell'utente. */
+const when = (iso: string) => `${fmtDay(iso.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} ${iso.slice(11, 16)}`
+const TONE = { good: 'text-inc', near: 'text-warn', none: '' } as const
+const DOT = { good: '🟢 ', near: '🟡 ', none: '' } as const
 
 /** Atleta: sceglie un'attività Strava del giorno e ne porta i risultati nel feedback; per le corse a intervalli può assegnare i giri alle fasi. */
-export function StravaPicker({ open, date, interval, run = true, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; onClose: () => void; onPick: (p: StravaPick) => void }) {
+export function StravaPicker({ open, date, interval, run = true, plan, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; plan?: { km?: number; phases: Partial<Record<Phase, number>> }; onClose: () => void; onPick: (p: StravaPick) => void }) {
   const [state, setState] = useState<'load' | 'off' | 'ok'>('load')
   const [acts, setActs] = useState<StravaActivity[]>([])
   const [err, setErr] = useState('')
@@ -70,7 +75,7 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
                 <span className="label">{ph === 'warmup' ? t('Warm up') : ph === 'main' ? t('Main set') : t('Cool down')}</span>
                 <select className="input" value={byPhase[ph] ?? ''} onChange={(ev) => setByPhase({ ...byPhase, [ph]: ev.target.value ? Number(ev.target.value) : undefined })}>
                   <option value="">—</option>
-                  {acts.map((a) => <option key={a.id} value={a.id}>{`${a.name || t('Attività')} · ${a.date.slice(11)} · ${km(a.distanceM)} km`}</option>)}
+                  {acts.map((a) => <option key={a.id} value={a.id}>{`${DOT[matchLevel(a, date, plan?.phases[ph])]}${a.name || t('Attività')} · ${when(a.date)} · ${km(a.distanceM)} km`}</option>)}
                 </select>
               </label>
             ))}
@@ -93,14 +98,17 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
           acts.length === 0 && !err
             ? <p className="text-sm text-muted">{run ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
             : <ul className="space-y-2">
-                {acts.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="card w-full p-3 text-left" onClick={() => void choose(a)} disabled={busy}>
-                      <p className="flex items-center justify-between gap-2 font-semibold"><span className="min-w-0 truncate">{a.name || t('Attività')}</span><StravaBadge label={false} /></p>
-                      <p className="text-xs text-muted">{[a.date.replace('T', ' '), a.distanceM ? `${km(a.distanceM)} km` : '', a.movingS ? `${Math.round(a.movingS / 60)}'` : '', paceOf(a.distanceM, a.movingS) ?? ''].filter(Boolean).join(' · ')}</p>
-                    </button>
-                  </li>
-                ))}
+                {acts.map((a) => {
+                  const m = matchLevel(a, date, plan?.km)
+                  return (
+                    <li key={a.id}>
+                      <button type="button" className="card w-full p-3 text-left" onClick={() => void choose(a)} disabled={busy} data-match={m}>
+                        <p className="flex items-center justify-between gap-2"><span className={`min-w-0 truncate font-bold ${TONE[m]}`}>{a.name || t('Attività')}</span><StravaBadge label={false} /></p>
+                        <p className="text-xs text-muted">{when(a.date)} · {a.distanceM ? <span className={`font-semibold ${TONE[m]}`}>{km(a.distanceM)} km</span> : null}{[a.movingS ? `${Math.round(a.movingS / 60)}'` : '', paceOf(a.distanceM, a.movingS) ?? ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
         )}
         {sel && (
@@ -120,6 +128,7 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
             <button type="button" className="btn btn-soft w-full" onClick={() => { const sp = splitsOf(laps); onPick({ ...whole(sel), ...(sp ? { splits: sp } : {}) }); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
           </div>
         )}
+        {state === 'ok' && !sel && acts.length > 0 && <p className="text-xs text-muted"><span className="font-semibold text-inc">{t('Verde')}</span>: {t('stessa data e distanza simile')} · <span className="font-semibold text-warn">{t('Giallo')}</span>: {t('distanza simile ma un altro giorno')}</p>}
         <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata, passo e tempi dei giri.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
       </div>
     </Sheet>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
 import { StravaPicker, type StravaPick } from './StravaPicker'
-import { clock } from '../lib/stravaMap'
+import { clock, plannedKm } from '../lib/stravaMap'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { useEngine } from '../state/store'
 import { stravaAvailable } from '../services/stravaService'
@@ -1098,7 +1098,7 @@ function FeedbackForm({
               {stravaOn && (
                 <>
                   <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
-                  <StravaPicker open={stravaOpen} date={s.date} run interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
+                  <StravaPicker open={stravaOpen} date={s.date} run plan={plannedKm(s)} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
                 </>
               )}
               {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}

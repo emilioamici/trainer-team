@@ -1,4 +1,4 @@
-import type { PhaseResult, Split } from '../types'
+import type { PhaseResult, Split, WorkoutBlock, WorkoutSession } from '../types'
 
 /** Dati minimi che il Worker passa dall'elenco delle attività Strava. */
 export interface StravaActivity { id: number; name: string; sport: string; date: string; distanceM: number; movingS: number; elapsedS: number }
@@ -59,4 +59,39 @@ export const combineActivities = (byPhase: Partial<Record<Phase, StravaActivity>
     d += a.distanceM; s += a.movingS
   }
   return { total: resultOf(d, s), phases }
+}
+
+/** «12 km», «1,5 km», «400 m» → chilometri; undefined se non si capisce. */
+export const parseKm = (text: string | undefined): number | undefined => {
+  const m = /(\d+(?:[.,]\d+)?)\s*(km|m)\b/i.exec(text ?? '')
+  if (!m) return undefined
+  const v = parseFloat(m[1].replace(',', '.'))
+  return m[2].toLowerCase() === 'km' ? v : v / 1000
+}
+
+/** Chilometri previsti da un elenco di blocchi (distanza × ripetizioni). */
+const blocksKm = (blocks: WorkoutBlock[]): number | undefined => {
+  let tot = 0
+  for (const b of blocks) {
+    const d = parseKm(b.distance)
+    if (d === undefined) continue
+    const n = parseInt(b.reps ?? '', 10) || parseInt(b.sets ?? '', 10) || 1
+    tot += d * n
+  }
+  return tot > 0 ? tot : undefined
+}
+
+/** Chilometri previsti dall'allenamento (obiettivo dei fondi o somma dei blocchi) e da ogni fase. */
+export const plannedKm = (s: Pick<WorkoutSession, 'discipline' | 'target' | 'blocks'>): { km?: number; phases: Partial<Record<Phase, number>> } => {
+  const phases: Partial<Record<Phase, number>> = {}
+  for (const ph of ['warmup', 'main', 'cooldown'] as const) { const k = blocksKm(s.blocks.filter((b) => b.phase === ph)); if (k) phases[ph] = k }
+  return { km: parseKm(s.target?.distance) ?? blocksKm(s.blocks), phases }
+}
+
+export type Match = 'good' | 'near' | 'none'
+/** Verde: stessa data e distanza simile (±20%; senza distanza prevista conta la data). Giallo: distanza simile ma in un altro giorno. */
+export const matchLevel = (a: StravaActivity, planDate: string, km: number | undefined, tol = 0.2): Match => {
+  const distOk = !km || (a.distanceM > 0 && Math.abs(a.distanceM / 1000 - km) / km <= tol)
+  if (!distOk) return 'none'
+  return a.date.slice(0, 10) === planDate ? 'good' : 'near'
 }

@@ -23,7 +23,7 @@ const W = 'https://worker.test'
     if (u.pathname === '/strava/status') return r.fulfill({ json: { connected, name: 'Anna Rossi' }, headers: cors })
     if (u.pathname === '/strava/connect') { connected = true; return r.fulfill({ json: { url: 'http://localhost:4173/?back=1#strava=ok' }, headers: cors }) }
     if (u.pathname === '/strava/disconnect') { connected = false; return r.fulfill({ json: { ok: true }, headers: cors }) }
-    if (u.pathname === '/strava/activities') return r.fulfill({ json: { activities: [{ id: 2, name: 'Ripetute al parco', sport: 'Run', date: '2026-03-02T07:00', distanceM: 6600, movingS: 2250, elapsedS: 2400 }, { id: 3, name: 'Riscaldamento', sport: 'Run', date: '2026-03-02T06:30', distanceM: 2000, movingS: 700, elapsedS: 700 }, { id: 4, name: 'Defaticamento', sport: 'Run', date: '2026-03-02T08:00', distanceM: 1000, movingS: 360, elapsedS: 360 }, { id: 5, name: 'Palestra serale', sport: 'WeightTraining', date: '2026-03-02T19:00', distanceM: 0, movingS: 3300, elapsedS: 3600 }] }, headers: cors })
+    if (u.pathname === '/strava/activities') { const d = JSON.parse(req.postData() || '{}').date || '2026-03-02'; const prev = new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10); const fix = (a) => ({ ...a, date: a.date.replace('2026-03-02', d).replace('2026-03-01', prev) }); return r.fulfill({ json: { activities: [{ id: 2, name: 'Ripetute al parco', sport: 'Run', date: '2026-03-02T07:00', distanceM: 6600, movingS: 2250, elapsedS: 2400 }, { id: 3, name: 'Riscaldamento', sport: 'Run', date: '2026-03-02T06:30', distanceM: 2000, movingS: 700, elapsedS: 700 }, { id: 4, name: 'Defaticamento', sport: 'Run', date: '2026-03-02T08:00', distanceM: 1000, movingS: 360, elapsedS: 360 }, { id: 6, name: 'Corsa di ieri', sport: 'Run', date: '2026-03-01T18:00', distanceM: 6500, movingS: 2300, elapsedS: 2300 }, { id: 5, name: 'Palestra serale', sport: 'WeightTraining', date: '2026-03-02T19:00', distanceM: 0, movingS: 3300, elapsedS: 3600 }].map(fix) }, headers: cors }) }
     if (u.pathname === '/strava/laps') return r.fulfill({ json: { laps: [
       { i: 1, name: '', distanceM: 2000, movingS: 700 }, { i: 2, name: '', distanceM: 800, movingS: 190 }, { i: 3, name: '', distanceM: 800, movingS: 192 }, { i: 4, name: '', distanceM: 3000, movingS: 1100 } ] }, headers: cors })
     return r.fulfill({ status: 404, json: {}, headers: cors })
@@ -60,6 +60,9 @@ const W = 'https://worker.test'
   await fb.getByRole('button', { name: 'Compila da Strava' }).click(); await p.waitForTimeout(500)
   const pick = p.getByTestId('strava-picker')
   ok(/Ripetute al parco/.test(await pick.innerText()), 'elenco delle attività del giorno')
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/strava-list.png` })
+  ok(await pick.locator('[data-match="good"]').count() === 3 && await pick.locator('[data-match="near"]').count() === 1, 'verde per le attività del giorno, giallo per quella del giorno vicino')
+  ok(/\b\d{1,2} \S+ \d{4} \d\d:\d\d/.test(await pick.innerText()), 'data nel formato della lingua: ' + (await pick.innerText()).match(/\S+ \d{1,2} \S+ \d{4} \d\d:\d\d/)?.[0])
   await pick.getByRole('button', { name: /Ripetute al parco/ }).click(); await p.waitForTimeout(500)
   const sels = pick.getByRole('combobox')
   ok(await sels.count() === 4, 'intervalli: un menu per ogni giro (4)')

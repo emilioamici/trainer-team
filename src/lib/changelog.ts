@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.80',
+    date: '2026-12-08',
+    title: { it: 'Elenco attività Strava più chiaro', en: 'Clearer Strava activity list' },
+    items: [
+      { it: 'Nell’elenco delle attività Strava la data è nel formato della tua lingua e i titoli sono in grassetto.', en: 'In the Strava activity list the date uses your language’s format and titles are bold.' },
+      { it: 'Titolo e km in verde se l’attività corrisponde (stessa data e distanza simile) a quella prevista, in giallo se la distanza corrisponde ma è un altro giorno.', en: 'Title and km are green when the activity matches (same date and similar distance) the planned one, yellow when the distance matches but it is another day.' },
+    ],
+  },
+  {
     version: '1.0.79',
     date: '2026-12-08',
     title: { it: 'Split da Strava', en: 'Splits from Strava' },
