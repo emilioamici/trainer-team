@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.73',
+    date: '2026-12-08',
+    title: { it: 'Diagnosi di Strava sul server', en: 'Strava diagnostics on the server' },
+    items: [
+      { it: 'Se Strava non è attivo, la pagina di controllo del server (/health) elenca cosa manca, senza mostrare i valori.', en: 'If Strava is not active, the server check page (/health) lists what is missing, without showing the values.' },
+    ],
+  },
+  {
     version: '1.0.72',
     date: '2026-12-08',
     title: { it: 'Logo e badge Strava', en: 'Strava logo and badge' },

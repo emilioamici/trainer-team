@@ -83,7 +83,7 @@ L'atleta collega il suo profilo Strava e, nel feedback di una corsa, compila dis
 1. Su <https://www.strava.com/settings/api> crea un'applicazione. **Authorization Callback Domain** = il dominio del Worker, senza `https://` (es. `trainer-team.tuo-account.workers.dev`).
 2. In `wrangler.toml` (o variabile `WORKER_STRAVA_CLIENT_ID` su GitHub per il workflow di deploy): `STRAVA_CLIENT_ID = "…"`.
 3. Il segreto: `npx wrangler secret put STRAVA_CLIENT_SECRET` (dalla stessa pagina Strava).
-4. Ripubblica. `/health` mostra `strava: true` e nel Profilo compare la sezione Strava.
+4. Ripubblica. `/health` mostra `strava: true` e nel Profilo compare il pulsante di collegamento. Se resta `false`, `/health` elenca in `stravaMissing` i nomi di ciò che manca (`STRAVA_CLIENT_ID`: variabile **Variables** di GitHub `WORKER_STRAVA_CLIENT_ID`, non Secrets, e poi ripubblica; `STRAVA_CLIENT_SECRET`: segreto di Cloudflare). Attenzione: se imposti il Client ID a mano nel pannello Cloudflare, il deploy successivo lo cancella.
 
 Cosa fa il Worker: chiede solo il permesso `activity:read_all`, tiene i token cifrati nel KV (`strava:<email>`, come le sessioni Google) e rinnova da solo il token d'accesso (dura 6 ore). All'app passa solo i dati minimi: elenco attività (nome, data, distanza, tempo) e giri (distanza, tempo). Nel piano condiviso entrano solo distanza, durata e passo.
 

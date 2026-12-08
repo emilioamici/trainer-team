@@ -6,6 +6,8 @@ import { HttpError, json, randomId, seal, unseal, type Env } from './util'
  * solo i dati minimi (elenco attività e giri). Il segreto dell'app Strava resta qui.
  */
 export const stravaReady = (env: Env) => !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET && env.SESSION_KEY)
+/** Nomi (mai i valori) di ciò che manca per attivare Strava: aiuta a capire perché /health dice strava: false. */
+export const stravaMissing = (env: Env): string[] => ['STRAVA_CLIENT_ID', 'STRAVA_CLIENT_SECRET', 'SESSION_KEY'].filter((k) => !env[k as keyof Env])
 
 const API = 'https://www.strava.com/api/v3'
 const TTL = 180 * 86_400

@@ -62,7 +62,10 @@ describe('Strava', () => {
     const env = mkEnv({ STRAVA_CLIENT_ID: '' })
     expect((await post(env, '/strava/status')).status).toBe(503)
     const h = await worker.fetch(new Request('https://w.dev/health'), env)
-    expect(await h.json()).toMatchObject({ strava: false })
+    expect(await h.json()).toMatchObject({ strava: false, stravaMissing: ['STRAVA_CLIENT_ID'] })
+    const ok = await worker.fetch(new Request('https://w.dev/health'), mkEnv())
+    expect(await ok.json()).toMatchObject({ strava: true })
+    expect(JSON.stringify(await (await worker.fetch(new Request('https://w.dev/health'), mkEnv())).json())).not.toContain('stravaMissing')
   })
   it('collegamento: indirizzo di autorizzazione, scambio del codice e ritorno nell’app', async () => {
     const env = mkEnv()

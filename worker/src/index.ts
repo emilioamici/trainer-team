@@ -2,7 +2,7 @@ import { aiImport, aiReady, aiStatus } from './ai'
 import { bridgeReady, canAccessFile, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegister, houseUnregister } from './bridge'
 import { emailOf, exchangeCode, refreshAccess, revoke, SCOPE, verifyBearer } from './google'
 import { HttpError, allowedOrigins, json, randomId, seal, unseal, type Env } from './util'
-import { stravaActivities, stravaCallback, stravaConnect, stravaDisconnect, stravaLaps, stravaReady, stravaStatus } from './strava'
+import { stravaActivities, stravaCallback, stravaConnect, stravaDisconnect, stravaLaps, stravaMissing, stravaReady, stravaStatus } from './strava'
 import { isPushHost, sendPush, type PushPayload, type PushSub } from './webpush'
 
 const DAY = 86_400
@@ -193,7 +193,7 @@ export default {
     const cors = corsHeaders(env, req)
     try {
       if (req.method === 'OPTIONS') return new Response(null, { status: cors['access-control-allow-origin'] ? 204 : 403, headers: cors })
-      if (url.pathname === '/health') return json({ ok: true, auth: authReady(env), push: pushReady(env), bridge: bridgeReady(env), ai: aiReady(env), strava: stravaReady(env) }, 200, cors)
+      if (url.pathname === '/health') return json({ ok: true, auth: authReady(env), push: pushReady(env), bridge: bridgeReady(env), ai: aiReady(env), strava: stravaReady(env), ...(stravaReady(env) ? {} : { stravaMissing: stravaMissing(env) }) }, 200, cors)
       // navigazione del browser: l'origine non c'è, l'indirizzo di ritorno viene validato
       if (req.method === 'GET' && url.pathname === '/auth/start') return await authStart(env, url)
       if (req.method === 'GET' && url.pathname === '/auth/callback') return await authCallback(env, url)
