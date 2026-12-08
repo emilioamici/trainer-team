@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeedback } from './db'
-import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
+import { autoPhases, combineActivities, filterBySport, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
 
 const laps: StravaLap[] = [
   { i: 1, name: '', distanceM: 2000, movingS: 700 },
@@ -8,6 +8,15 @@ const laps: StravaLap[] = [
   { i: 3, name: '', distanceM: 800, movingS: 192 },
   { i: 4, name: '', distanceM: 1500, movingS: 540 },
 ]
+
+describe('Strava: corse e altre attività', () => {
+  const a = (id: number, sport: string) => ({ id, name: '', sport, date: '2026-03-02T07:00', distanceM: 0, movingS: 0, elapsedS: 0 })
+  it('separa le corse dal resto', () => {
+    const all = [a(1, 'Run'), a(2, 'TrailRun'), a(3, 'WeightTraining'), a(4, 'Ride'), a(5, '')]
+    expect(filterBySport(all, true).map((x) => x.id)).toEqual([1, 2])
+    expect(filterBySport(all, false).map((x) => x.id)).toEqual([3, 4, 5])
+  })
+})
 
 describe('Strava → allenamento', () => {
   it('passo e riepilogo', () => {

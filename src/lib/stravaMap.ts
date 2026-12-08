@@ -6,6 +6,10 @@ export interface StravaLap { i: number; name: string; distanceM: number; movingS
 export type Phase = 'warmup' | 'main' | 'cooldown'
 export type LapPhase = Phase | 'skip'
 
+const RUN_SPORTS = ['Run', 'TrailRun', 'VirtualRun']
+/** Corse (a piedi) oppure tutte le altre attività (palestra, bici, nuoto…). */
+export const filterBySport = (acts: StravaActivity[], run: boolean): StravaActivity[] => acts.filter((a) => RUN_SPORTS.includes(a.sport) === run)
+
 const p2 = (n: number) => String(n).padStart(2, '0')
 
 /** Passo al km come testo («5:30 /km»); vuoto se non c'è distanza. */
