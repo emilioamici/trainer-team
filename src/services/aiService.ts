@@ -38,13 +38,15 @@ export interface AiOptions {
   /** Tabelle lunghe (Excel/CSV): una chiamata ogni blocco di righe, risultati uniti. Solo per elenchi in cui ogni riga è indipendente. */
   chunk?: boolean
   onProgress?: (part: number, parts: number) => void
+  /** Excel: nomi dei fogli da importare (tutti se omesso). */
+  sheets?: string[]
 }
 
 export const convertWithAi = async (input: File, prompt: string, token: string, opts: AiOptions = {}): Promise<AiResult> => {
   if (isOldExcel(input)) throw new Error('Il vecchio formato Excel (.xls) non è leggibile: salvalo come .xlsx oppure esportalo in CSV o PDF')
   const tabular = isXlsx(input) || /\.csv$/i.test(input.name) || input.type === 'text/csv'
   // Excel: si converte in testo sul dispositivo e a Gemini arriva quel testo
-  const file = isXlsx(input) ? new File([await xlsxToText(input)], input.name.replace(/\.xlsx$/i, '') + '.txt', { type: 'text/plain' }) : input
+  const file = isXlsx(input) ? new File([await xlsxToText(input, opts.sheets)], input.name.replace(/\.xlsx$/i, '') + '.txt', { type: 'text/plain' }) : input
   const mimeType = aiMime(file)
   if (!mimeType) throw new Error('Formato non supportato: usa PDF, immagine, testo o CSV (Word: esporta in PDF)')
   if (input.size > AI_MAX_BYTES || file.size > AI_MAX_BYTES) throw new Error('File troppo grande (massimo 5 MB)')

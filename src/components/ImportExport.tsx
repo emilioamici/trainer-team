@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { lang, t } from '../i18n'
 import { extractSheets } from '../lib/sheetsIO'
+import { ExcelSheetsPicker, type PendingXlsx } from './ExcelSheetsPicker'
+import { isXlsx, listXlsxSheets } from '../services/xlsx'
 import { buildImportPrompt } from '../lib/aiPrompt'
 import { copyText, downloadJSON, readFileText } from '../lib/files'
 import { loadLogoDataUrl } from '../lib/logo'
@@ -64,19 +66,23 @@ export function ImportExportSheet({
   const [aiBusy, setAiBusy] = useState(false)
   const [aiPart, setAiPart] = useState('')
   const [sheetsDoneFor, setSheetsDoneFor] = useState('')
+  const [pendingXlsx, setPendingXlsx] = useState<PendingXlsx | null>(null)
   const [pdfScope, setPdfScope] = useState<'week' | 'all'>('all')
   const [pdfFb, setPdfFb] = useState(false)
   const pdf = usePdfExport()
   const [aiLeft, setAiLeft] = useState<string>('')
   useEffect(() => { if (open && e.role === 'coach') void aiAvailable().then(setAiOn) }, [open, e.role])
 
-  const runAi = async (f: File) => {
+  const runAi = async (f: File, only?: string[]) => {
     setErr('')
     const token = getToken()
     if (!token) { setErr(t('Accedi con Google per usare l’AI.')); return }
+    if (!only && isXlsx(f)) {
+      try { const list = await listXlsxSheets(f); if (list.length > 1) { setPendingXlsx({ file: f, list }); return } } catch (x) { setErr(x instanceof Error ? x.message : String(x)); return }
+    }
     setAiBusy(true)
     try {
-      const r = await convertWithAi(f, buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }), token, { chunk: true, onProgress: (n, tot) => setAiPart(t('Parte {n} di {tot}', { n, tot })) })
+      const r = await convertWithAi(f, buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }), token, { chunk: true, sheets: only, onProgress: (n, tot) => setAiPart(t('Parte {n} di {tot}', { n, tot })) })
       setText(r.text)
       setAiLeft(t('Importazioni AI rimaste questo mese: {n} su {tot}', { n: r.remaining, tot: r.limit }))
       if (r.truncated) setErr(t('Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).'))
@@ -259,6 +265,7 @@ export function ImportExportSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={t('Importa / Esporta')}>
+      <ExcelSheetsPicker pending={pendingXlsx} onClose={() => setPendingXlsx(null)} onConfirm={(names) => { const f = pendingXlsx?.file; setPendingXlsx(null); if (f) void runAi(f, names) }} />
       <div className="space-y-4 pb-2">
         {e.role === 'coach' && allSources.length > 1 && (
           <Field label={t('Atleta')}>

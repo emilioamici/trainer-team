@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { sheetsToText } from './xlsx'
+import { listXlsxSheets, sheetsToText, xlsxToText } from './xlsx'
 import { readXlsxDisplayed } from './xlsxRaw'
 
 // xlsx minimo scritto a mano: celle di testo, numero, data con anno, data SENZA anno (come «6-8» scritto in una cella) e un'ora
@@ -32,5 +32,14 @@ describe('xlsx come mostrato', () => {
   })
   it('un file non xlsx lancia', () => {
     expect(() => readXlsxDisplayed(strToU8('non zip'))).toThrow()
+  })
+  it('elenca i fogli con contenuto e importa solo quelli scelti', async () => {
+    const f = new File([build()], 'piano.xlsx')
+    expect(await listXlsxSheets(f)).toEqual([{ name: 'Programma', rows: 2 }, { name: 'Scheda & Gym', rows: 1 }])
+    const only = await xlsxToText(f, ['Scheda & Gym'])
+    expect(only).toBe('### Scheda & Gym\nRematore & dip,6-8,07:30,0.3')
+    expect(only).not.toContain('Programma')
+    expect((await xlsxToText(f)).includes('### Programma')).toBe(true)
+    await expect(xlsxToText(f, ['Inesistente'])).rejects.toThrow(/vuoti/)
   })
 })

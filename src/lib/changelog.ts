@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.71',
+    date: '2026-12-08',
+    title: { it: 'Scegli il foglio dell’Excel', en: 'Pick the Excel sheet' },
+    items: [
+      { it: 'Importa con AI: se l’Excel ha più fogli, scegli da quali importare (gli altri vengono ignorati). Vale per i piani e per le schede di potenziamento.', en: 'AI import: if the Excel has several sheets, pick which ones to import (the others are ignored). Works for plans and strength sheets.' },
+    ],
+  },
+  {
     version: '1.0.70',
     date: '2026-12-08',
     title: { it: 'Collega Strava', en: 'Connect Strava' },

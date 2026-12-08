@@ -828,4 +828,9 @@ export const en: Record<string, string> = {
   "Un’attività per fase": "One activity per phase",
   "Scegli l’attività di ogni fase (lascia vuote quelle che non hai registrato).": "Pick the activity of each phase (leave empty those you did not record).",
   "Usa le attività scelte": "Use the chosen activities",
+  "Da quali fogli importare?": "Which sheets to import from?",
+  "Il file ha più fogli: scegli quelli da leggere. Gli altri vengono ignorati.": "The file has several sheets: pick the ones to read. The others are ignored.",
+  "1 riga": "1 row",
+  "{n} righe": "{n} rows",
+  "Importa i fogli scelti": "Import the chosen sheets",
 }
