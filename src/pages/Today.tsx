@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarOff, Check, ChevronDown, Download, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
+import { StravaBadge } from '../components/StravaBadge'
 import { BlockList, FeedbackSummary, RunTargetView, fitLabels, saveFit } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
@@ -44,6 +45,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
             <h2 className="mt-1.5 text-xl font-extrabold tracking-tight">{s.title || t('Senza titolo')}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            {s.feedback && (s.feedback.strava || Object.values(s.feedback.phases ?? {}).some((p) => p?.strava)) && <StravaBadge label={false} />}
             {s.status !== 'planned' && <Badge className={STATUS_BADGE[s.status]}>{t(STATUS_LABEL[s.status])}</Badge>}
             <button className="icon-btn !min-h-9 !min-w-9" onClick={() => toggle(s.id)} aria-expanded={open} aria-label={`${open ? t('Comprimi') : t('Espandi')}: ${s.title || t('Senza titolo')}`}>
               <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />

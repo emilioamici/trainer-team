@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.81',
+    date: '2026-12-08',
+    title: { it: 'Badge Strava in Oggi', en: 'Strava badge in Today' },
+    items: [
+      { it: 'In «Oggi» le sessioni con dati importati da Strava mostrano il logo accanto allo stato, anche a scheda chiusa.', en: 'In “Today” sessions with data imported from Strava show the logo next to the status, even when the card is collapsed.' },
+    ],
+  },
+  {
     version: '1.0.80',
     date: '2026-12-08',
     title: { it: 'Elenco attività Strava più chiaro', en: 'Clearer Strava activity list' },
