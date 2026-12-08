@@ -209,6 +209,7 @@ export const parseAthlete = (raw: unknown): AthleteProfile => {
     focus: str(r.focus),
     email: typeof r.email === 'string' && r.email ? r.email.toLowerCase() : null,
     athleteCanEdit: r.athleteCanEdit === true,
+    ...(r.stravaEnabled === true ? { stravaEnabled: true } : {}),
     coachName: typeof r.coachName === 'string' && r.coachName ? r.coachName : null,
     updatedAt: str(r.updatedAt) || nowISO(),
     targetKind: r.targetKind === 'group' ? 'group' : 'individual',

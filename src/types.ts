@@ -102,6 +102,7 @@ export interface AthleteProfile {
   focus: string // disciplina/obiettivo, es. "Agonistica U16" o "Pro ATP"
   email: string | null
   athleteCanEdit: boolean // l'atleta può creare/modificare allenamenti nel file del coach
+  stravaEnabled?: boolean // il coach abilita il collegamento a Strava per questo atleta
   coachName: string | null
   updatedAt: string
   targetKind?: TargetKind // 'individual' (professionista) o 'group' (gruppo scuola tennis)

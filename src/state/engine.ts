@@ -172,6 +172,12 @@ export class Engine {
     const r = this.rt.get(s.id)
     return !!r?.db?.athlete.athleteCanEdit && r.canEdit
   }
+  /** Strava: libero per il coach e per chi non ha un coach collegato; per l'atleta di un coach serve l'abilitazione del coach (impostazioni dell'atleta). */
+  stravaAllowed = () => {
+    if (this.role === 'coach') return true
+    const linked = this.linkedSources()
+    return linked.length === 0 || linked.some((s) => this.rt.get(s.id)?.db?.athlete.stravaEnabled === true)
+  }
   canLog = (s: Source | null) => !!s && (s.kind !== 'linked' || this.rt.get(s.id)?.canEdit !== false)
   isAuthed = () => this.authState === 'in'
   by = () => this.account?.email || this.role

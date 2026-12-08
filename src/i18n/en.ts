@@ -838,4 +838,8 @@ export const en: Record<string, string> = {
   "Non ancora attivo su questo server": "Not yet active on this server",
   "Strava non è ancora attivo su questo server: chi gestisce il Worker deve configurarlo (vedi worker/README.md, sezione Strava).": "Strava is not yet active on this server: whoever manages the Worker has to configure it (see worker/README.md, Strava section).",
   "Strava richiede il server (Worker): vedi worker/README.md.": "Strava needs the server (Worker): see worker/README.md.",
+  "L’atleta può collegare Strava": "The athlete can connect Strava",
+  "Se acceso, l’atleta può collegare il suo profilo Strava e compilare il feedback dalle attività. L’app Strava ha un numero limitato di atleti: abilita solo chi serve.": "If on, the athlete can connect their Strava profile and fill in feedback from activities. The Strava app has a limited number of athletes: enable only who needs it.",
+  "Il tuo coach non ha ancora abilitato Strava per te: chiediglielo.": "Your coach has not enabled Strava for you yet: ask them.",
+  "Non abilitato dal coach": "Not enabled by the coach",
 }

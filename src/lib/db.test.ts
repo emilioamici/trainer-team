@@ -17,6 +17,11 @@ describe('parseDb', () => {
     expect(db.sessions[0].blocks[0].phase).toBe('main')
     expect(db.athlete.athleteCanEdit).toBe(false)
   })
+  it('stravaEnabled: solo true viene conservato', () => {
+    expect(parseDb({ athlete: { name: 'A', stravaEnabled: true } }).athlete.stravaEnabled).toBe(true)
+    expect(parseDb({ athlete: { name: 'A', stravaEnabled: 'si' } }).athlete.stravaEnabled).toBeUndefined()
+    expect(parseDb({ athlete: { name: 'A' } }).athlete.stravaEnabled).toBeUndefined()
+  })
   it('scarta sessioni senza data valida e rifiuta versioni future', () => {
     expect(parseDb({ sessions: [{ title: 'x' }] }).sessions).toHaveLength(0)
     expect(() => parseDb({ schemaVersion: 99 })).toThrow()
