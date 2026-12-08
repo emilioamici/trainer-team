@@ -23,7 +23,7 @@ const W = 'https://worker.test'
     if (u.pathname === '/strava/status') return r.fulfill({ json: { connected, name: 'Anna Rossi' }, headers: cors })
     if (u.pathname === '/strava/connect') { connected = true; return r.fulfill({ json: { url: 'http://localhost:4173/?back=1#strava=ok' }, headers: cors }) }
     if (u.pathname === '/strava/disconnect') { connected = false; return r.fulfill({ json: { ok: true }, headers: cors }) }
-    if (u.pathname === '/strava/activities') return r.fulfill({ json: { activities: [{ id: 2, name: 'Ripetute al parco', sport: 'Run', date: '2026-03-02T07:00', distanceM: 6600, movingS: 2250, elapsedS: 2400 }] }, headers: cors })
+    if (u.pathname === '/strava/activities') return r.fulfill({ json: { activities: [{ id: 2, name: 'Ripetute al parco', sport: 'Run', date: '2026-03-02T07:00', distanceM: 6600, movingS: 2250, elapsedS: 2400 }, { id: 3, name: 'Riscaldamento', sport: 'Run', date: '2026-03-02T06:30', distanceM: 2000, movingS: 700, elapsedS: 700 }, { id: 4, name: 'Defaticamento', sport: 'Run', date: '2026-03-02T08:00', distanceM: 1000, movingS: 360, elapsedS: 360 }] }, headers: cors })
     if (u.pathname === '/strava/laps') return r.fulfill({ json: { laps: [
       { i: 1, name: '', distanceM: 2000, movingS: 700 }, { i: 2, name: '', distanceM: 800, movingS: 190 }, { i: 3, name: '', distanceM: 800, movingS: 192 }, { i: 4, name: '', distanceM: 3000, movingS: 1100 } ] }, headers: cors })
     return r.fulfill({ status: 404, json: {}, headers: cors })
@@ -74,6 +74,21 @@ const W = 'https://worker.test'
   await p.locator('main').getByText('Ripetute del lunedì').first().click().catch(() => undefined); await p.waitForTimeout(500)
   ok(/Warm up: 2 km/.test(await p.locator('body').innerText()), 'il riepilogo dell’allenamento mostra i risultati per fase')
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)
+  // ---- un'attività per fase (tre registrazioni separate) ----
+  await p.locator('main').getByText('Ripetute del lunedì').first().click().catch(() => undefined); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: /Modifica feedback/ }).first().click(); await p.waitForTimeout(600)
+  const fb2 = p.getByRole('dialog', { name: 'Com’è andata?' })
+  await fb2.getByRole('button', { name: 'Compila da Strava' }).click(); await p.waitForTimeout(500)
+  const pick2 = p.getByTestId('strava-picker')
+  await pick2.getByRole('button', { name: 'Un’attività per fase' }).click(); await p.waitForTimeout(300)
+  const bp = pick2.getByTestId('strava-by-phase'); const bsel = bp.getByRole('combobox')
+  ok(await bsel.count() === 3 && await bp.getByRole('button', { name: 'Usa le attività scelte' }).isDisabled(), 'tre menu (uno per fase); senza scelte il tasto è spento')
+  await bsel.nth(0).selectOption('3'); await bsel.nth(1).selectOption('2'); await bsel.nth(2).selectOption('4')
+  await bp.getByRole('button', { name: 'Usa le attività scelte' }).click(); await p.waitForTimeout(500)
+  ok(await fb2.getByRole('textbox', { name: 'Distanza (km)' }).inputValue() === '9.6', 'distanza = somma delle tre attività (9.6 km)')
+  const ph2 = await fb2.getByTestId('phase-results').innerText()
+  ok(/Warm up: 2 km · 12'/.test(ph2) && /Main set: 6.6 km · 38'/.test(ph2) && /Cool down: 1 km · 6'/.test(ph2), 'ogni fase ha la sua attività: ' + ph2.replace(/\n/g, ' | '))
+  await fb2.getByRole('button', { name: 'Salva', exact: true }).click(); await p.waitForTimeout(600)
   ok(!seen.some((x) => /gps|heartrate/i.test(x)), 'nessun dato extra richiesto')
 
   // ---- scollega ----

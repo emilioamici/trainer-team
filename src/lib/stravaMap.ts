@@ -35,3 +35,16 @@ export const phaseResults = (laps: StravaLap[], assign: LapPhase[]): Partial<Rec
   }
   return out
 }
+
+/** Un'attività Strava per ogni fase (es. tre registrazioni separate): risultato di ogni fase e totali dell'allenamento. */
+export const combineActivities = (byPhase: Partial<Record<Phase, StravaActivity>>): { total: PhaseResult; phases: Partial<Record<Phase, PhaseResult>> } => {
+  const phases: Partial<Record<Phase, PhaseResult>> = {}
+  let d = 0, s = 0
+  for (const ph of ['warmup', 'main', 'cooldown'] as const) {
+    const a = byPhase[ph]
+    if (!a) continue
+    phases[ph] = resultOf(a.distanceM, a.movingS)
+    d += a.distanceM; s += a.movingS
+  }
+  return { total: resultOf(d, s), phases }
+}

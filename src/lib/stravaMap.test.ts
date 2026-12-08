@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeedback } from './db'
-import { autoPhases, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
+import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
 
 const laps: StravaLap[] = [
   { i: 1, name: '', distanceM: 2000, movingS: 700 },
@@ -27,6 +27,15 @@ describe('Strava → allenamento', () => {
     expect(r.main).toEqual({ distanceKm: 0.8, durationMin: 3, avgPace: '3:58 /km' })
     expect(r.cooldown).toMatchObject({ distanceKm: 1.5, avgPace: '6:00 /km' })
     expect(phaseResults(laps, ['skip', 'skip', 'skip', 'skip'])).toEqual({})
+  })
+  it('un’attività per fase: risultato di ogni fase e totali', () => {
+    const a = (id: number, distanceM: number, movingS: number) => ({ id, name: '', sport: 'Run', date: '2026-03-02T07:00', distanceM, movingS, elapsedS: movingS })
+    const r = combineActivities({ warmup: a(1, 2000, 700), main: a(2, 4800, 1140), cooldown: a(3, 1000, 360) })
+    expect(r.phases.warmup).toEqual({ distanceKm: 2, durationMin: 12, avgPace: '5:50 /km' })
+    expect(r.phases.main).toMatchObject({ distanceKm: 4.8, durationMin: 19 })
+    expect(r.total).toEqual({ distanceKm: 7.8, durationMin: 37, avgPace: '4:42 /km' })
+    expect(combineActivities({ main: a(2, 4800, 1140) }).phases.warmup).toBeUndefined()
+    expect(combineActivities({})).toEqual({ total: { distanceKm: undefined, durationMin: undefined, avgPace: undefined }, phases: {} })
   })
   it('il feedback con le fasi sopravvive a lettura e scrittura del file; il resto viene scartato', () => {
     const fb = parseFeedback({ distanceKm: 10, loggedAt: 'x', phases: { warmup: { distanceKm: 2, avgPace: '5:50 /km', gps: 'segreto' }, main: {}, altro: { distanceKm: 1 } } })

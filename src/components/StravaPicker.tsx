@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { t } from '../i18n'
-import { autoPhases, paceOf, phaseResults, resultOf, type LapPhase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
+import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult } from '../types'
 import { Notice, Sheet } from './ui'
@@ -22,10 +22,12 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
   const [laps, setLaps] = useState<StravaLap[]>([])
   const [assign, setAssign] = useState<LapPhase[]>([])
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<'laps' | 'phases'>('laps')
+  const [byPhase, setByPhase] = useState<Partial<Record<Phase, number>>>({})
 
   useEffect(() => {
     if (!open) return
-    setErr(''); setSel(null); setLaps([]); setState('load')
+    setErr(''); setSel(null); setLaps([]); setMode('laps'); setByPhase({}); setState('load')
     void (async () => {
       try {
         if (!(await stravaStatus()).connected) { setState('off'); return }
@@ -48,7 +50,33 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
         {state === 'load' && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 size={16} className="animate-spin" />{t('Cerco le attività…')}</p>}
         {state === 'off' && <Notice kind="warn">{t('Strava non è collegato: collegalo dal Profilo.')}</Notice>}
         {err && <Notice kind="warn">{err}</Notice>}
-        {state === 'ok' && !sel && (
+        {state === 'ok' && !sel && interval && acts.length > 0 && (
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Come collegare le attività')}>
+            <button type="button" className={`chip justify-center ${mode === 'laps' ? 'chip-on' : ''}`} aria-pressed={mode === 'laps'} onClick={() => setMode('laps')}>{t('Una attività, giri per fase')}</button>
+            <button type="button" className={`chip justify-center ${mode === 'phases' ? 'chip-on' : ''}`} aria-pressed={mode === 'phases'} onClick={() => setMode('phases')}>{t('Un’attività per fase')}</button>
+          </div>
+        )}
+        {state === 'ok' && !sel && interval && mode === 'phases' && acts.length > 0 && (
+          <div className="space-y-2" data-testid="strava-by-phase">
+            <p className="text-sm text-muted">{t('Scegli l’attività di ogni fase (lascia vuote quelle che non hai registrato).')}</p>
+            {(['warmup', 'main', 'cooldown'] as const).map((ph) => (
+              <label key={ph} className="block">
+                <span className="label">{ph === 'warmup' ? t('Warm up') : ph === 'main' ? t('Main set') : t('Cool down')}</span>
+                <select className="input" value={byPhase[ph] ?? ''} onChange={(ev) => setByPhase({ ...byPhase, [ph]: ev.target.value ? Number(ev.target.value) : undefined })}>
+                  <option value="">—</option>
+                  {acts.map((a) => <option key={a.id} value={a.id}>{`${a.name || t('Attività')} · ${a.date.slice(11)} · ${km(a.distanceM)} km`}</option>)}
+                </select>
+              </label>
+            ))}
+            <button type="button" className="btn btn-primary w-full" disabled={!Object.values(byPhase).some(Boolean)} onClick={() => {
+              const chosen: Partial<Record<Phase, StravaActivity>> = {}
+              for (const ph of ['warmup', 'main', 'cooldown'] as const) { const a = acts.find((x) => x.id === byPhase[ph]); if (a) chosen[ph] = a }
+              const r = combineActivities(chosen)
+              onPick({ ...r.total, phases: r.phases }); onClose()
+            }}>{t('Usa le attività scelte')}</button>
+          </div>
+        )}
+        {state === 'ok' && !sel && !(interval && mode === 'phases' && acts.length > 0) && (
           acts.length === 0 && !err
             ? <p className="text-sm text-muted">{t('Nessuna attività Strava vicino a questa data.')}</p>
             : <ul className="space-y-2">

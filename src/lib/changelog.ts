@@ -15,6 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'Profilo → Strava: collega il tuo account. Nel feedback di una corsa, «Compila da Strava» porta distanza, durata e passo dall’attività.', en: 'Profile → Strava: connect your account. In a run’s feedback, “Fill in from Strava” brings distance, duration and pace from the activity.' },
       { it: 'Nelle ripetute assegni i giri a Warm up, Main set e Cool down: i risultati di ogni fase compaiono nell’allenamento.', en: 'For intervals you assign laps to Warm up, Main set and Cool down: each phase’s results show in the workout.' },
+      { it: 'Se hai registrato le fasi come attività separate, colleghi un’attività a ogni fase.', en: 'If you recorded the phases as separate activities, you link one activity to each phase.' },
     ],
   },
   {

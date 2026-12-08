@@ -823,4 +823,9 @@ export const en: Record<string, string> = {
   "L’app legge le tue attività solo quando le scegli tu e copia nel piano soltanto distanza, durata e passo (anche per fase). Giri, frequenza cardiaca e percorso non vengono salvati. Puoi scollegare Strava in qualsiasi momento.": "The app reads your activities only when you pick them and copies into the plan only distance, duration and pace (also per phase). Laps, heart rate and route are not saved. You can disconnect Strava at any time.",
   "Powered by Strava": "Powered by Strava",
   "Escludi": "Exclude",
+  "Come collegare le attività": "How to link the activities",
+  "Una attività, giri per fase": "One activity, laps per phase",
+  "Un’attività per fase": "One activity per phase",
+  "Scegli l’attività di ogni fase (lascia vuote quelle che non hai registrato).": "Pick the activity of each phase (leave empty those you did not record).",
+  "Usa le attività scelte": "Use the chosen activities",
 }
