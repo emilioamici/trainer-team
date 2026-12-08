@@ -843,4 +843,6 @@ export const en: Record<string, string> = {
   "Il tuo coach non ha ancora abilitato Strava per te: chiediglielo.": "Your coach has not enabled Strava for you yet: ask them.",
   "Non abilitato dal coach": "Not enabled by the coach",
   "Dalla libreria (usa un posto libero)": "From the library (uses a free slot)",
+  "Scheda eseguita": "Sheet done",
+  "Quale scheda hai fatto?": "Which sheet did you do?",
 }
