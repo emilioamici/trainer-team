@@ -27,16 +27,31 @@ export const sheetsToText = (sheets: SheetLike[]): string => {
   return out.join('\n').trim()
 }
 
-export const xlsxToText = async (file: File): Promise<string> => {
+const hasData = (s: SheetLike) => s.data.some((r) => r.some((c) => c !== null && c !== ''))
+
+/** Tutti i fogli del file, come li mostra Excel. */
+const readSheets = async (file: File): Promise<SheetLike[]> => {
   const { readXlsxDisplayed } = await import('./xlsxRaw')
   const { default: readXlsxFile } = await import('read-excel-file/browser')
   let sheets: SheetLike[]
   try { sheets = readXlsxDisplayed(new Uint8Array(await file.arrayBuffer())) } catch { sheets = [] }
-  if (!sheets.some((s) => s.data.some((r) => r.some((c) => c !== null && c !== '')))) {
+  if (!sheets.some(hasData)) {
     // lettore minimo non riuscito: libreria completa (le celle con formato data diventano date)
     try { sheets = (await readXlsxFile(file)) as SheetLike[] } catch { throw new Error('Non riesco a leggere il file Excel: salvalo di nuovo come .xlsx oppure esportalo in CSV o PDF') }
   }
+  return sheets
+}
+
+export interface SheetInfo { name: string; rows: number }
+/** Fogli con contenuto (nome e righe), per far scegliere da quale importare. */
+export const listXlsxSheets = async (file: File): Promise<SheetInfo[]> =>
+  (await readSheets(file)).filter(hasData).map((s) => ({ name: s.sheet, rows: s.data.filter((r) => r.some((c) => c !== null && c !== '')).length }))
+
+/** `only`: nomi dei fogli da leggere (tutti se omesso). */
+export const xlsxToText = async (file: File, only?: string[]): Promise<string> => {
+  let sheets = await readSheets(file)
+  if (only) sheets = sheets.filter((s) => only.includes(s.sheet))
   const text = sheetsToText(sheets)
-  if (!text) throw new Error('Il file Excel è vuoto')
+  if (!text) throw new Error(only ? 'I fogli scelti sono vuoti' : 'Il file Excel è vuoto')
   return text
 }

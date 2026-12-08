@@ -7,6 +7,8 @@ import { aiAvailable, convertWithAi } from '../services/aiService'
 import { getToken } from '../services/googleDriveService'
 import { WorkerError } from '../services/workerService'
 import { useEngine } from '../state/store'
+import { isXlsx, listXlsxSheets } from '../services/xlsx'
+import { ExcelSheetsPicker, type PendingXlsx } from './ExcelSheetsPicker'
 import { Notice, Sheet } from './ui'
 
 /** Coach: importa le schede di potenziamento da un file (anche Excel/PDF/foto con l'AI) o da un JSON, ed esporta la libreria. */
@@ -17,19 +19,23 @@ export function SheetsImportSheet({ open, onClose }: { open: boolean; onClose: (
   const [aiOn, setAiOn] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiLeft, setAiLeft] = useState('')
+  const [pendingXlsx, setPendingXlsx] = useState<PendingXlsx | null>(null)
   const aiFile = useRef<HTMLInputElement>(null)
   const jsonFile = useRef<HTMLInputElement>(null)
   useEffect(() => { if (open) { setText(''); setErr(''); void aiAvailable().then(setAiOn) } }, [open])
 
   const library = e.templates().filter((x) => x.discipline === 'potenziamento')
 
-  const runAi = async (f: File) => {
+  const runAi = async (f: File, only?: string[]) => {
     setErr('')
     const token = getToken()
     if (!token) { setErr(t('Accedi con Google per usare l’AI.')); return }
+    if (!only && isXlsx(f)) {
+      try { const list = await listXlsxSheets(f); if (list.length > 1) { setPendingXlsx({ file: f, list }); return } } catch (x) { setErr(x instanceof Error ? x.message : String(x)); return }
+    }
     setAiBusy(true)
     try {
-      const r = await convertWithAi(f, buildSheetsPrompt(lang()), token)
+      const r = await convertWithAi(f, buildSheetsPrompt(lang()), token, { sheets: only })
       setText(r.text)
       setAiLeft(t('Importazioni AI rimaste questo mese: {n} su {tot}', { n: r.remaining, tot: r.limit }))
       if (r.truncated) setErr(t('Il file è molto lungo: la risposta dell’AI si è interrotta e mancano delle parti. Importa un periodo più breve alla volta (per esempio un trimestre).'))
@@ -51,6 +57,7 @@ export function SheetsImportSheet({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <Sheet open={open} onClose={onClose} zIndex={60} title={t('Importa schede')}>
+      <ExcelSheetsPicker pending={pendingXlsx} onClose={() => setPendingXlsx(null)} onConfirm={(names) => { const f = pendingXlsx?.file; setPendingXlsx(null); if (f) void runAi(f, names) }} />
       <div className="space-y-3 px-5 pb-4" data-testid="sheets-import">
         {aiOn && (
           <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
