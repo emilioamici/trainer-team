@@ -4,6 +4,7 @@ import { m } from 'framer-motion'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { ImportExportSheet } from '../components/ImportExport'
+import { StravaBadge } from '../components/StravaBadge'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { PeriodSheet } from '../components/PeriodSheet'
@@ -85,6 +86,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
                         {label}<span className="ml-2 font-medium normal-case text-muted">{t('Riposo')}</span>
                       </h3>
                     )}
+                    {ss.some((x) => x.feedback?.strava || x.feedback?.phases && Object.values(x.feedback.phases).some((p) => p?.strava)) && <StravaBadge label={false} />}
                     {ss.length > 0 && <Badge className={`shrink-0 !text-[11px] ${tone}`}>{badge}</Badge>}
                     {canEdit && <button className="icon-btn !min-h-7 !min-w-7 !p-1" onClick={() => sheets.openNew(d)} aria-label={t('Aggiungi allenamento')}><Plus size={15} /></button>}
                   </div>

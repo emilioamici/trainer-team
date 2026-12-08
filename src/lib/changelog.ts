@@ -15,6 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'Il coach decide per ogni atleta se può collegare Strava (interruttore nelle impostazioni dell’atleta): l’app Strava ha un numero limitato di atleti.', en: 'The coach decides for each athlete whether they can connect Strava (switch in the athlete’s settings): the Strava app has a limited number of athletes.' },
       { it: 'Chi ha un coach e non è abilitato vede il motivo nelle Impostazioni e non trova «Compila da Strava»; chi si allena da solo non cambia.', en: 'Athletes with a coach who are not enabled see why in Settings and do not get “Fill from Strava”; solo athletes are unaffected.' },
+      { it: 'Nel Piano, il giorno con dati importati da Strava mostra il logo accanto allo stato.', en: 'In the Plan, a day with data imported from Strava shows the logo next to its status.' },
     ],
   },
   {
