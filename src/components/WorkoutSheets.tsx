@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
-import { blankSession, duplicateSession, removeSession, setLog, upsertSession } from '../lib/db'
+import { blankSession, duplicateSession, putSheet, removeSession, setLog, upsertSession } from '../lib/db'
 import { addDays } from '../lib/dates'
 import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
@@ -79,7 +79,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           templates={e.templates()}
           onDeleteTemplate={(id) => e.removeTemplate(id)}
           sheets={db?.strengthSheets}
-          onSave={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Allenamento salvato')) } }}
+          onSave={(s, newSheet) => { if (src) { e.mutate(src.id, (d) => upsertSession(newSheet ? putSheet(d, newSheet, e.by()) : d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Allenamento salvato')) } }}
         />
         <FeedbackSheet s={fb} defaultDurationMin={fbMin} onClose={() => setFbId(null)}
           onSave={(status, f) => { if (src && fb) { e.mutate(src.id, (d) => setLog(d, fb.id, status, f, e.by())); e.announce(src.id, { type: 'log', session: { ...fb, feedback: f }, status }); e.notify(t('Feedback salvato: il coach lo vedrà alla prossima sincronizzazione')) } }} />
