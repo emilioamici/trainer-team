@@ -273,6 +273,8 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
 }
 
 // ================= Athlete (Progressi) =================
+/** Valore del grafico: al massimo un decimale (niente 1.4833333…). */
+const fmtVal = (v: number) => String(Math.round(v * 10) / 10)
 const BarChart = ({
   data,
   label,
@@ -291,15 +293,15 @@ const BarChart = ({
         {data.map((d, i) => {
           const h = Math.round((d.v / max) * 100)
           return (
-            <div key={i} className="flex flex-1 flex-col items-center gap-1">
-              <span className="text-[10px] text-muted">
-                {d.v ? `${d.v}${unit}` : ''}
+            <div key={i} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
+              <span className="max-w-full truncate whitespace-nowrap text-[10px] text-muted">
+                {d.v ? `${fmtVal(d.v)}${unit}` : ''}
               </span>
               <div className="flex h-20 w-full items-end justify-center rounded-lg bg-line/40">
                 <div
                   className="w-full rounded-lg bg-gradient-to-t from-brand to-sky-400 transition-all shadow-sm"
                   style={{ height: `${Math.max(h, 4)}%` }}
-                  title={`${d.label}: ${d.v}${unit}`}
+                  title={`${d.label}: ${fmtVal(d.v)}${unit}`}
                 />
               </div>
               <span className="truncate text-[10px] text-muted">{d.label}</span>
@@ -331,9 +333,7 @@ function Progress() {
     .map((s) => ({ v: s.feedback!.rpe!, label: String(Number(s.date.slice(8))) }))
   const mon = weekStart(today)
   const weeks = Array.from({ length: 6 }, (_, i) => addDays(mon, (i - 5) * 7)).map((w) => ({
-    v:
-      periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes /
-      60,
+    v: Math.round((periodStats(db.sessions.filter((s) => s.date >= w && s.date <= addDays(w, 6))).minutes / 60) * 10) / 10,
     label: fmtDay(w, { day: 'numeric', month: 'numeric' }),
   }))
   const history = [...logged].reverse().slice(0, 15)

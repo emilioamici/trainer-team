@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.78',
+    date: '2026-12-08',
+    title: { it: 'Grafici di Progressi sistemati', en: 'Progress charts fixed' },
+    items: [
+      { it: 'Ore a settimana: i valori sono arrotondati a un decimale (niente 1.4833…) e le barre hanno tutte la stessa larghezza.', en: 'Hours per week: values are rounded to one decimal (no more 1.4833…) and all bars have the same width.' },
+    ],
+  },
+  {
     version: '1.0.77',
     date: '2026-12-08',
     title: { it: 'Strava anche per palestra e altri sport', en: 'Strava for gym and other sports too' },
