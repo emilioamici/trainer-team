@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { parseFeedback } from './db'
+import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
+
+const laps: StravaLap[] = [
+  { i: 1, name: '', distanceM: 2000, movingS: 700 },
+  { i: 2, name: '', distanceM: 800, movingS: 190 },
+  { i: 3, name: '', distanceM: 800, movingS: 192 },
+  { i: 4, name: '', distanceM: 1500, movingS: 540 },
+]
+
+describe('Strava → allenamento', () => {
+  it('passo e riepilogo', () => {
+    expect(paceOf(10000, 3000)).toBe('5:00 /km')
+    expect(paceOf(800, 190)).toBe('3:58 /km')
+    expect(paceOf(0, 100)).toBeUndefined()
+    expect(resultOf(8000.4, 2400)).toEqual({ distanceKm: 8, durationMin: 40, avgPace: '5:00 /km' })
+    expect(resultOf(0, 0)).toEqual({ distanceKm: undefined, durationMin: undefined, avgPace: undefined })
+  })
+  it('assegnazione automatica: primo warm up, ultimo cool down, il resto main set', () => {
+    expect(autoPhases(laps)).toEqual(['warmup', 'main', 'main', 'cooldown'])
+    expect(autoPhases(laps.slice(0, 2))).toEqual(['main', 'main'])
+  })
+  it('somma i giri per fase e salta quelli esclusi', () => {
+    const r = phaseResults(laps, ['warmup', 'main', 'skip', 'cooldown'])
+    expect(r.warmup).toEqual({ distanceKm: 2, durationMin: 12, avgPace: '5:50 /km' })
+    expect(r.main).toEqual({ distanceKm: 0.8, durationMin: 3, avgPace: '3:58 /km' })
+    expect(r.cooldown).toMatchObject({ distanceKm: 1.5, avgPace: '6:00 /km' })
+    expect(phaseResults(laps, ['skip', 'skip', 'skip', 'skip'])).toEqual({})
+  })
+  it('un’attività per fase: risultato di ogni fase e totali', () => {
+    const a = (id: number, distanceM: number, movingS: number) => ({ id, name: '', sport: 'Run', date: '2026-03-02T07:00', distanceM, movingS, elapsedS: movingS })
+    const r = combineActivities({ warmup: a(1, 2000, 700), main: a(2, 4800, 1140), cooldown: a(3, 1000, 360) })
+    expect(r.phases.warmup).toEqual({ distanceKm: 2, durationMin: 12, avgPace: '5:50 /km' })
+    expect(r.phases.main).toMatchObject({ distanceKm: 4.8, durationMin: 19 })
+    expect(r.total).toEqual({ distanceKm: 7.8, durationMin: 37, avgPace: '4:42 /km' })
+    expect(combineActivities({ main: a(2, 4800, 1140) }).phases.warmup).toBeUndefined()
+    expect(combineActivities({})).toEqual({ total: { distanceKm: undefined, durationMin: undefined, avgPace: undefined }, phases: {} })
+  })
+  it('il feedback con le fasi sopravvive a lettura e scrittura del file; il resto viene scartato', () => {
+    const fb = parseFeedback({ distanceKm: 10, loggedAt: 'x', phases: { warmup: { distanceKm: 2, avgPace: '5:50 /km', gps: 'segreto' }, main: {}, altro: { distanceKm: 1 } } })
+    expect(fb?.phases).toEqual({ warmup: { distanceKm: 2, durationMin: undefined, avgPace: '5:50 /km' } })
+    expect(parseFeedback({ loggedAt: 'x' })?.phases).toBeUndefined()
+  })
+})

@@ -111,10 +111,23 @@ export const parseMeasurement = (raw: unknown): Measurement | null => {
 /** Tiene al massimo MAX_MEASUREMENTS misurazioni (le più recenti). */
 const capMeasurements = (ms: Measurement[]): Measurement[] => (ms.length > MAX_MEASUREMENTS ? [...ms].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_MEASUREMENTS) : ms)
 
+const parsePhases = (raw: unknown): WorkoutFeedback['phases'] => {
+  if (!isObj(raw)) return undefined
+  const out: NonNullable<WorkoutFeedback['phases']> = {}
+  for (const ph of ['warmup', 'main', 'cooldown'] as const) {
+    const r = raw[ph]
+    if (!isObj(r)) continue
+    const x = { distanceKm: num(r.distanceKm), durationMin: num(r.durationMin), avgPace: opt(r.avgPace) }
+    if (x.distanceKm !== undefined || x.durationMin !== undefined || x.avgPace) out[ph] = x
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   if (!isObj(raw)) return null
   const rpe = num(raw.rpe)
   return {
+    phases: parsePhases(raw.phases),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
     feel: FEELS.includes(raw.feel as string) ? (raw.feel as WorkoutFeedback['feel']) : undefined,

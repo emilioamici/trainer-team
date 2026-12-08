@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
+import { StravaPicker, type StravaPick } from './StravaPicker'
+import { stravaAvailable } from '../services/stravaService'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
 import { parseNum, saveFile } from '../lib/files'
@@ -117,6 +119,18 @@ export function BlockList({ blocks, onTimer, interval = false, fits }: { blocks:
   )
 }
 
+/** Risultati per fase (Warm up · Main set · Cool down) di una corsa a intervalli. */
+export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['phases']> }) {
+  return (
+    <ul className="space-y-0.5 text-sm text-muted" data-testid="phase-results">
+      {PHASE_ORDER.filter((ph) => phases[ph]).map((ph) => {
+        const r = phases[ph]!
+        return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}</li>
+      })}
+    </ul>
+  )
+}
+
 export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; status: SessionStatus }) {
   if (status === 'planned') return null
   const feel = FEELS.find((f) => f.id === fb?.feel)
@@ -137,6 +151,7 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
         )}
       </p>
       {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}</p>}
+      {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
       {fb?.comment && (
         <p className="mt-1.5 flex gap-1.5">
           <MessageSquare size={14} className="mt-0.5 shrink-0 text-muted" />
@@ -977,9 +992,20 @@ function FeedbackForm({
   const [km, setKm] = useState(fb?.distanceKm?.toString() ?? '')
   const [pace, setPace] = useState(fb?.avgPace ?? '')
   const skipped = status === 'skipped'
+  const [phases, setPhases] = useState(fb?.phases)
+  const [stravaOn, setStravaOn] = useState(false)
+  const [stravaOpen, setStravaOpen] = useState(false)
+  useEffect(() => { if (run) void stravaAvailable().then(setStravaOn) }, [run])
+  const fromStrava = (p: StravaPick) => {
+    if (p.distanceKm !== undefined) setKm(String(p.distanceKm))
+    if (p.durationMin !== undefined) setDur(String(p.durationMin))
+    if (p.avgPace) setPace(p.avgPace)
+    setPhases(p.phases && Object.keys(p.phases).length ? p.phases : undefined)
+  }
 
   const save = () => {
     onSave(status, {
+      phases: skipped ? undefined : phases,
       durationMin: skipped ? undefined : parseNum(dur),
       distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
       avgPace: skipped ? undefined : run ? pace.trim() || undefined : fb?.avgPace,
@@ -1008,6 +1034,13 @@ function FeedbackForm({
           {run && (
             <div className="space-y-2" data-testid="run-feedback">
               {(s.target?.distance || s.target?.duration || s.target?.pace) && <RunTargetView target={s.target} />}
+              {stravaOn && (
+                <>
+                  <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}>{t('Compila da Strava')}</button>
+                  <StravaPicker open={stravaOpen} date={s.date} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
+                </>
+              )}
+              {phases && <PhasesLine phases={phases} />}
               <div className="grid grid-cols-2 gap-2">
                 <Field label={t('Distanza (km)')}>
                   <input className="input" inputMode="decimal" value={km} placeholder="10" onChange={(e) => setKm(e.target.value)} />

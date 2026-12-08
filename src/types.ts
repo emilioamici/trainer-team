@@ -26,7 +26,11 @@ export interface WorkoutBlock {
   supersetId?: string // blocchi consecutivi con lo stesso id formano un superset
 }
 
+/** Risultato di una fase di una corsa a intervalli (Warm up · Main set · Cool down), per esempio da Strava. */
+export interface PhaseResult { distanceKm?: number; durationMin?: number; avgPace?: string }
+
 export interface WorkoutFeedback {
+  phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>>
   durationMin?: number
   distanceKm?: number
   avgPace?: string

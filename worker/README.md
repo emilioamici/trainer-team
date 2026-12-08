@@ -50,9 +50,9 @@ Il workflow **Deploy del Worker** (Actions → *Deploy del Worker* → *Run work
 
 - **Secrets**: `CLOUDFLARE_API_TOKEN` (dash.cloudflare.com → My Profile → API Tokens → modello *Edit Cloudflare Workers*) e `CLOUDFLARE_ACCOUNT_ID` (la trovi nella pagina *Workers & Pages*).
 - **Variables** (gli stessi valori del tuo `wrangler.toml`): `WORKER_KV_ID`, `WORKER_ALLOWED_ORIGINS`, `WORKER_VAPID_SUBJECT`. `VITE_GOOGLE_CLIENT_ID` e `VITE_VAPID_PUBLIC_KEY` ci sono già (se il Client ID del Worker è diverso usa `WORKER_GOOGLE_CLIENT_ID`).
-- Facoltative: `WORKER_AI_MONTHLY_LIMIT`, `WORKER_AI_GLOBAL_LIMIT`, `WORKER_AI_ALLOWED_EMAILS`, `WORKER_GEMINI_MODEL`.
+- Facoltative: `WORKER_AI_MONTHLY_LIMIT`, `WORKER_AI_GLOBAL_LIMIT`, `WORKER_AI_ALLOWED_EMAILS`, `WORKER_GEMINI_MODEL`, `WORKER_STRAVA_CLIENT_ID`.
 
-I segreti (`GOOGLE_CLIENT_SECRET`, `SESSION_KEY`, `VAPID_PRIVATE_KEY`, `GEMINI_API_KEY`) restano su Cloudflare e non vengono toccati. Attenzione: le variabili del Worker (non i segreti) vengono riscritte con quelle del workflow, quindi compilale tutte.
+I segreti (`GOOGLE_CLIENT_SECRET`, `SESSION_KEY`, `VAPID_PRIVATE_KEY`, `GEMINI_API_KEY`, `STRAVA_CLIENT_SECRET`) restano su Cloudflare e non vengono toccati. Attenzione: le variabili del Worker (non i segreti) vengono riscritte con quelle del workflow, quindi compilale tutte.
 
 Dopo ogni modifica al Worker: `npx wrangler deploy` (a mano). Senza Git: scarica lo ZIP del repository e sostituisci per intero la cartella `worker/src`.
 
@@ -77,6 +77,17 @@ Dopo ogni modifica al Worker: `npx wrangler deploy` (a mano). Senza Git: scarica
 3. Rilancia `npx wrangler deploy`. `/health` mostra `ai: true` e nell'app (ruolo Coach) compare «Converti un file con l'AI» in Importa.
 - Formati: PDF, immagini, testo, CSV (Word/Excel vanno esportati in PDF). Massimo 5 MB.
 - Il contatore si consuma prima della chiamata e viene restituito se Gemini fallisce. Il piano gratuito di Google ha limiti propri (richieste al minuto/giorno) e può usare i contenuti per migliorare i suoi prodotti: per dati sensibili collega la fatturazione.
+
+## Strava (facoltativo, sola lettura)
+L'atleta collega il suo profilo Strava e, nel feedback di una corsa, compila distanza, durata e passo da un'attività (per le corse a intervalli assegna i giri a Warm up, Main set e Cool down).
+1. Su <https://www.strava.com/settings/api> crea un'applicazione. **Authorization Callback Domain** = il dominio del Worker, senza `https://` (es. `trainer-team.tuo-account.workers.dev`).
+2. In `wrangler.toml` (o variabile `WORKER_STRAVA_CLIENT_ID` su GitHub per il workflow di deploy): `STRAVA_CLIENT_ID = "…"`.
+3. Il segreto: `npx wrangler secret put STRAVA_CLIENT_SECRET` (dalla stessa pagina Strava).
+4. Ripubblica. `/health` mostra `strava: true` e nel Profilo compare la sezione Strava.
+
+Cosa fa il Worker: chiede solo il permesso `activity:read_all`, tiene i token cifrati nel KV (`strava:<email>`, come le sessioni Google) e rinnova da solo il token d'accesso (dura 6 ore). All'app passa solo i dati minimi: elenco attività (nome, data, distanza, tempo) e giri (distanza, tempo). Nel piano condiviso entrano solo distanza, durata e passo.
+
+**Attenzione alle regole di Strava.** Le [condizioni dell'API](https://www.strava.com/legal/api) dicono che i dati di un atleta si possono mostrare solo a lui. Il feedback copiato nel piano è visibile anche al coach: è una zona grigia, Strava può contestarla. Un'app nuova ha inoltre un limite di atleti collegabili (di norma 1 finché Strava non approva un aumento): per più atleti va chiesto l'aumento dalla stessa pagina.
 
 ## Ponte verso i piani (invitati senza Picker)
 Con il permesso ristretto `drive.file` un file creato dal coach non è accessibile direttamente a un altro account, a meno di passare dal Picker di Google (che richiede una chiave API valida e su iPhone spesso non funziona). Il ponte lo risolve:
