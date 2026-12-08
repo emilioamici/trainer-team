@@ -1,4 +1,4 @@
-import type { PhaseResult } from '../types'
+import type { PhaseResult, Split } from '../types'
 
 /** Dati minimi che il Worker passa dall'elenco delle attività Strava. */
 export interface StravaActivity { id: number; name: string; sport: string; date: string; distanceM: number; movingS: number; elapsedS: number }
@@ -11,6 +11,9 @@ const RUN_SPORTS = ['Run', 'TrailRun', 'VirtualRun']
 export const filterBySport = (acts: StravaActivity[], run: boolean): StravaActivity[] => acts.filter((a) => RUN_SPORTS.includes(a.sport) === run)
 
 const p2 = (n: number) => String(n).padStart(2, '0')
+
+/** Tempo come m:ss (o h:mm:ss). */
+export const clock = (sec: number): string => { const s = Math.round(sec); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}:${p2(m)}:${p2(s % 60)}` : `${m}:${p2(s % 60)}` }
 
 /** Passo al km come testo («5:30 /km»); vuoto se non c'è distanza. */
 export const paceOf = (distanceM: number, movingS: number): string | undefined => {
@@ -25,6 +28,10 @@ export const resultOf = (distanceM: number, movingS: number): PhaseResult => ({
   avgPace: paceOf(distanceM, movingS),
 })
 
+/** Giri come split (tempo e passo di ognuno); con un solo giro non aggiungono nulla. */
+export const splitsOf = (laps: StravaLap[]): Split[] | undefined =>
+  laps.length > 1 ? laps.filter((l) => l.distanceM > 0 || l.movingS > 0).map((l) => ({ distanceM: l.distanceM, sec: l.movingS, pace: paceOf(l.distanceM, l.movingS) })) : undefined
+
 /** Assegnazione iniziale dei giri: il primo è warm up, l'ultimo cool down, in mezzo il main set (con meno di 3 giri è tutto main set). */
 export const autoPhases = (laps: StravaLap[]): LapPhase[] =>
   laps.map((_, i) => (laps.length < 3 ? 'main' : i === 0 ? 'warmup' : i === laps.length - 1 ? 'cooldown' : 'main'))
@@ -34,8 +41,9 @@ export const phaseResults = (laps: StravaLap[], assign: LapPhase[]): Partial<Rec
   const out: Partial<Record<Phase, PhaseResult>> = {}
   for (const ph of ['warmup', 'main', 'cooldown'] as const) {
     let d = 0, s = 0, n = 0
-    laps.forEach((l, i) => { if (assign[i] === ph) { d += l.distanceM; s += l.movingS; n++ } })
-    if (n) out[ph] = resultOf(d, s)
+    const mine: StravaLap[] = []
+    laps.forEach((l, i) => { if (assign[i] === ph) { d += l.distanceM; s += l.movingS; n++; mine.push(l) } })
+    if (n) { const sp = splitsOf(mine); out[ph] = { ...resultOf(d, s), ...(sp ? { splits: sp } : {}) } }
   }
   return out
 }

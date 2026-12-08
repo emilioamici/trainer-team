@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeedback } from './db'
-import { autoPhases, combineActivities, filterBySport, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
+import { autoPhases, clock, combineActivities, filterBySport, splitsOf, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
 
 const laps: StravaLap[] = [
   { i: 1, name: '', distanceM: 2000, movingS: 700 },
@@ -15,6 +15,26 @@ describe('Strava: corse e altre attività', () => {
     const all = [a(1, 'Run'), a(2, 'TrailRun'), a(3, 'WeightTraining'), a(4, 'Ride'), a(5, '')]
     expect(filterBySport(all, true).map((x) => x.id)).toEqual([1, 2])
     expect(filterBySport(all, false).map((x) => x.id)).toEqual([3, 4, 5])
+  })
+})
+
+describe('Strava: split', () => {
+  const reps: StravaLap[] = [{ i: 1, name: '', distanceM: 2000, movingS: 700 }, ...[125, 124, 126, 123, 125].map((sec, k) => ({ i: k + 2, name: '', distanceM: 600, movingS: sec })), { i: 7, name: '', distanceM: 1000, movingS: 360 }]
+  it('5×600: tempo e passo di ogni ripetuta nel main set, niente split per fasi di un solo giro', () => {
+    const r = phaseResults(reps, ['warmup', 'main', 'main', 'main', 'main', 'main', 'cooldown'])
+    expect(r.warmup?.splits).toBeUndefined()
+    expect(r.main?.splits).toHaveLength(5)
+    expect(r.main?.splits?.[0]).toEqual({ distanceM: 600, sec: 125, pace: '3:28 /km' })
+  })
+  it('un solo giro non produce split; clock formatta m:ss', () => {
+    expect(splitsOf(reps.slice(0, 1))).toBeUndefined()
+    expect(clock(125)).toBe('2:05')
+    expect(clock(3725)).toBe('1:02:05')
+  })
+  it('gli split sopravvivono al salvataggio (parseFeedback)', () => {
+    const fb = parseFeedback({ loggedAt: 'x', splits: [{ distanceM: 1000, sec: 300, pace: '5:00 /km' }, { foo: 1 }], phases: { main: { distanceKm: 3, splits: phaseResults(reps, ['skip', 'main', 'main', 'skip', 'skip', 'skip', 'skip']).main?.splits } } })
+    expect(fb?.splits).toEqual([{ distanceM: 1000, sec: 300, pace: '5:00 /km' }])
+    expect(fb?.phases?.main?.splits).toHaveLength(2)
   })
 })
 
