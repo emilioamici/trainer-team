@@ -833,4 +833,9 @@ export const en: Record<string, string> = {
   "1 riga": "1 row",
   "{n} righe": "{n} rows",
   "Importa i fogli scelti": "Import the chosen sheets",
+  "Importato da Strava": "Imported from Strava",
+  "Distanza, durata e passo vengono da Strava.": "Distance, duration and pace come from Strava.",
+  "Non ancora attivo su questo server": "Not yet active on this server",
+  "Strava non è ancora attivo su questo server: chi gestisce il Worker deve configurarlo (vedi worker/README.md, sezione Strava).": "Strava is not yet active on this server: whoever manages the Worker has to configure it (see worker/README.md, Strava section).",
+  "Strava richiede il server (Worker): vedi worker/README.md.": "Strava needs the server (Worker): see worker/README.md.",
 }

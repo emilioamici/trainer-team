@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
 import { StravaPicker, type StravaPick } from './StravaPicker'
+import { StravaBadge, StravaLogo } from './StravaBadge'
 import { stravaAvailable } from '../services/stravaService'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
@@ -125,7 +126,7 @@ export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['ph
     <ul className="space-y-0.5 text-sm text-muted" data-testid="phase-results">
       {PHASE_ORDER.filter((ph) => phases[ph]).map((ph) => {
         const r = phases[ph]!
-        return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}</li>
+        return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}{r.strava && <> <StravaBadge label={false} /></>}</li>
       })}
     </ul>
   )
@@ -150,7 +151,7 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
           </span>
         )}
       </p>
-      {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}</p>}
+      {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
       {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
       {fb?.comment && (
         <p className="mt-1.5 flex gap-1.5">
@@ -993,6 +994,7 @@ function FeedbackForm({
   const [pace, setPace] = useState(fb?.avgPace ?? '')
   const skipped = status === 'skipped'
   const [phases, setPhases] = useState(fb?.phases)
+  const [fromStravaFlag, setFromStravaFlag] = useState(!!fb?.strava)
   const [stravaOn, setStravaOn] = useState(false)
   const [stravaOpen, setStravaOpen] = useState(false)
   useEffect(() => { if (run) void stravaAvailable().then(setStravaOn) }, [run])
@@ -1000,12 +1002,14 @@ function FeedbackForm({
     if (p.distanceKm !== undefined) setKm(String(p.distanceKm))
     if (p.durationMin !== undefined) setDur(String(p.durationMin))
     if (p.avgPace) setPace(p.avgPace)
-    setPhases(p.phases && Object.keys(p.phases).length ? p.phases : undefined)
+    setPhases(p.phases && Object.keys(p.phases).length ? Object.fromEntries(Object.entries(p.phases).map(([k, v]) => [k, { ...v, strava: true }])) : undefined)
+    setFromStravaFlag(true)
   }
 
   const save = () => {
     onSave(status, {
       phases: skipped ? undefined : phases,
+      strava: skipped || !fromStravaFlag ? undefined : true,
       durationMin: skipped ? undefined : parseNum(dur),
       distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
       avgPace: skipped ? undefined : run ? pace.trim() || undefined : fb?.avgPace,
@@ -1036,24 +1040,25 @@ function FeedbackForm({
               {(s.target?.distance || s.target?.duration || s.target?.pace) && <RunTargetView target={s.target} />}
               {stravaOn && (
                 <>
-                  <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}>{t('Compila da Strava')}</button>
+                  <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
                   <StravaPicker open={stravaOpen} date={s.date} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
                 </>
               )}
+              {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}
               {phases && <PhasesLine phases={phases} />}
               <div className="grid grid-cols-2 gap-2">
                 <Field label={t('Distanza (km)')}>
-                  <input className="input" inputMode="decimal" value={km} placeholder="10" onChange={(e) => setKm(e.target.value)} />
+                  <input className="input" inputMode="decimal" value={km} placeholder="10" onChange={(e) => { setKm(e.target.value); setFromStravaFlag(false) }} />
                 </Field>
                 <Field label={t('Passo medio al km')}>
-                  <input className="input" value={pace} placeholder="5:30 /km" onChange={(e) => setPace(e.target.value)} />
+                  <input className="input" value={pace} placeholder="5:30 /km" onChange={(e) => { setPace(e.target.value); setFromStravaFlag(false) }} />
                 </Field>
               </div>
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Field label={t('Durata (min)')}>
-              <input className="input" inputMode="decimal" value={dur} onChange={(e) => setDur(e.target.value)} />
+              <input className="input" inputMode="decimal" value={dur} onChange={(e) => { setDur(e.target.value); setFromStravaFlag(false) }} />
             </Field>
             <div>
               <span className="label">{t('Sforzo (RPE 1-10)')}</span>

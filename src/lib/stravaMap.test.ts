@@ -41,5 +41,11 @@ describe('Strava → allenamento', () => {
     const fb = parseFeedback({ distanceKm: 10, loggedAt: 'x', phases: { warmup: { distanceKm: 2, avgPace: '5:50 /km', gps: 'segreto' }, main: {}, altro: { distanceKm: 1 } } })
     expect(fb?.phases).toEqual({ warmup: { distanceKm: 2, durationMin: undefined, avgPace: '5:50 /km' } })
     expect(parseFeedback({ loggedAt: 'x' })?.phases).toBeUndefined()
+    // il badge «da Strava»: solo se vero, per il totale e per ogni fase
+    const b = parseFeedback({ loggedAt: 'x', strava: true, phases: { warmup: { distanceKm: 2, strava: true }, main: { distanceKm: 3, strava: 'sì' } } })
+    expect(b?.strava).toBe(true)
+    expect(b?.phases?.warmup?.strava).toBe(true)
+    expect(b?.phases?.main?.strava).toBeUndefined()
+    expect(parseFeedback({ loggedAt: 'x', strava: 'true' })?.strava).toBeUndefined()
   })
 })

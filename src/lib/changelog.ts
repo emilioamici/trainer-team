@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.72',
+    date: '2026-12-08',
+    title: { it: 'Logo e badge Strava', en: 'Strava logo and badge' },
+    items: [
+      { it: 'La sezione Strava è sempre nelle Impostazioni, con il logo ufficiale: se il server non la supporta ancora lo spiega.', en: 'The Strava section is always in Settings, with the official logo: if the server does not support it yet, it explains why.' },
+      { it: 'Distanza, durata e passo importati da Strava (e ogni fase) hanno il badge con il logo di Strava.', en: 'Distance, duration and pace imported from Strava (and each phase) carry a badge with the Strava logo.' },
+    ],
+  },
+  {
     version: '1.0.71',
     date: '2026-12-08',
     title: { it: 'Scegli il foglio dell’Excel', en: 'Pick the Excel sheet' },
