@@ -842,4 +842,5 @@ export const en: Record<string, string> = {
   "Se acceso, l’atleta può collegare il suo profilo Strava e compilare il feedback dalle attività. L’app Strava ha un numero limitato di atleti: abilita solo chi serve.": "If on, the athlete can connect their Strava profile and fill in feedback from activities. The Strava app has a limited number of athletes: enable only who needs it.",
   "Il tuo coach non ha ancora abilitato Strava per te: chiediglielo.": "Your coach has not enabled Strava for you yet: ask them.",
   "Non abilitato dal coach": "Not enabled by the coach",
+  "Dalla libreria (usa un posto libero)": "From the library (uses a free slot)",
 }

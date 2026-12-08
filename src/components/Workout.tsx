@@ -13,7 +13,7 @@ import { fitFilesFor, type FitFile } from '../lib/fit'
 export const saveFit = (f: FitFile) => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')
 export const fitLabels = () => ({ fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') })
 import { uid } from '../lib/ids'
-import { applyTemplate, parseTarget } from '../lib/db'
+import { applyTemplate, parseTarget, sheetFromTemplate } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
 import type { Discipline, RunTarget, SessionStatus, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
@@ -488,7 +488,8 @@ interface EditorProps {
   open: boolean
   initial: WorkoutSession | null
   onClose: () => void
-  onSave: (s: WorkoutSession) => void
+  /** `newSheet`: scheda presa dalla libreria e messa in un posto libero (da salvare insieme all'allenamento) */
+  onSave: (s: WorkoutSession, newSheet?: StrengthSheet) => void
   suggestions: string[]
   templates?: WorkoutTemplate[]
   onDeleteTemplate?: (id: string) => void
@@ -805,7 +806,7 @@ function EditorForm({
   sheets,
 }: {
   initial: WorkoutSession
-  onSave: (s: WorkoutSession) => void
+  onSave: (s: WorkoutSession, newSheet?: StrengthSheet) => void
   onClose: () => void
   suggestions: string[]
   templates?: WorkoutTemplate[]
@@ -814,6 +815,7 @@ function EditorForm({
 }) {
   const [s, setS] = useState<WorkoutSession>(initial)
   const [tplOpen, setTplOpen] = useState(false)
+  const [libPick, setLibPick] = useState<StrengthSheet | null>(null)
   const [showSug, setShowSug] = useState(false)
   const sug = useMemo(() => {
     const q = s.title.trim().toLowerCase()
@@ -821,6 +823,8 @@ function EditorForm({
   }, [s.title, suggestions])
 
   const valid = s.title.trim().length > 0
+  const library = (templates ?? []).filter((x) => x.discipline === 'potenziamento')
+  const freeSlot = libPick ? libPick.slot : (([1, 2, 3] as SheetSlot[]).find((n) => !sheets?.some((x) => x.slot === n)))
 
   return (
     <div className="space-y-4 pb-2 w-full max-w-full overflow-x-hidden">
@@ -905,13 +909,27 @@ function EditorForm({
 
       {s.discipline === 'potenziamento' && (
         <Field label={t('Scheda')}>
-          <select className="input" value={s.sheet ?? ''} aria-label={t('Scheda')}
-            onChange={(e) => setS({ ...s, sheet: e.target.value ? (Number(e.target.value) as SheetSlot) : undefined })}>
+          <select className="input" value={libPick ? `tpl:${libPick.id}` : s.sheet ?? ''} aria-label={t('Scheda')}
+            onChange={(e) => {
+              const v = e.target.value
+              if (v.startsWith('tpl:')) {
+                const tpl = library.find((x) => `tpl:${x.id}` === v)
+                const slot = freeSlot
+                if (!tpl || !slot) return
+                setLibPick({ ...sheetFromTemplate(tpl, slot), id: `tpl:${tpl.id}` })
+                setS({ ...s, sheet: slot })
+              } else { setLibPick(null); setS({ ...s, sheet: v ? (Number(v) as SheetSlot) : undefined }) }
+            }}>
             <option value="">{t('Nessuna scheda')}</option>
             {([1, 2, 3] as SheetSlot[]).map((n) => {
               const sh = sheets?.find((x) => x.slot === n)
               return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
             })}
+            {library.length > 0 && (
+              <optgroup label={t('Dalla libreria (usa un posto libero)')}>
+                {library.map((x) => <option key={x.id} value={`tpl:${x.id}`} disabled={!freeSlot && libPick?.id !== `tpl:${x.id}`}>{x.name}</option>)}
+              </optgroup>
+            )}
           </select>
         </Field>
       )}
@@ -942,7 +960,7 @@ function EditorForm({
               blocks: s.discipline === 'fondo_lento' || s.discipline === 'fondo_veloce' || s.discipline === 'fondo_progressivo' ? [] : cleanSupersets(s.blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load || b.distance || b.pace || b.sets)),
               target: isFondo(s.discipline) ? parseTarget(s.target) : undefined,
               sheet: s.discipline === 'potenziamento' ? s.sheet : undefined,
-            })
+            }, s.discipline === 'potenziamento' && libPick && s.sheet === libPick.slot ? { ...libPick, id: `sheet-${libPick.slot}` } : undefined)
             onClose()
           }}
         >
