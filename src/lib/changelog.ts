@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.79',
+    date: '2026-12-08',
+    title: { it: 'Split da Strava', en: 'Splits from Strava' },
+    items: [
+      { it: 'Importando una corsa da Strava, i giri entrano come split: tempo e passo di ogni ripetuta (es. tutti i 600 di una 5×600) nel dettaglio della fase, o dell’allenamento se non è a intervalli.', en: 'Importing a run from Strava, laps come in as splits: time and pace of every repeat (e.g. all the 600s of a 5×600) in the phase detail, or in the workout detail if it is not an interval session.' },
+    ],
+  },
+  {
     version: '1.0.78',
     date: '2026-12-08',
     title: { it: 'Grafici di Progressi sistemati', en: 'Progress charts fixed' },

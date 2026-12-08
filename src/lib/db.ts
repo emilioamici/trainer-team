@@ -1,4 +1,5 @@
 import type {
+  Split,
   AthleteProfile, CoachRegistry, DbMeta, RegistryEntry, ScheduleSlot, SessionStatus, TargetKind, TrainingPlanDatabase,
   Discipline, SportId, UserRole, RunTarget, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, AthleteMascotId, WorkoutTemplate, Measurement } from '../types'
 import { CUSTOM_METRIC, isIsoDate, MAX_MEASUREMENTS, METRICS } from './measurements'
@@ -111,13 +112,19 @@ export const parseMeasurement = (raw: unknown): Measurement | null => {
 /** Tiene al massimo MAX_MEASUREMENTS misurazioni (le più recenti). */
 const capMeasurements = (ms: Measurement[]): Measurement[] => (ms.length > MAX_MEASUREMENTS ? [...ms].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_MEASUREMENTS) : ms)
 
+const parseSplits = (raw: unknown): Split[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const out = raw.slice(0, 100).filter(isObj).map((r) => ({ distanceM: num(r.distanceM), sec: num(r.sec), pace: opt(r.pace) })).filter((x) => x.distanceM !== undefined || x.sec !== undefined)
+  return out.length ? out : undefined
+}
+
 const parsePhases = (raw: unknown): WorkoutFeedback['phases'] => {
   if (!isObj(raw)) return undefined
   const out: NonNullable<WorkoutFeedback['phases']> = {}
   for (const ph of ['warmup', 'main', 'cooldown'] as const) {
     const r = raw[ph]
     if (!isObj(r)) continue
-    const x = { distanceKm: num(r.distanceKm), durationMin: num(r.durationMin), avgPace: opt(r.avgPace), ...(r.strava === true ? { strava: true } : {}) }
+    const x = { distanceKm: num(r.distanceKm), durationMin: num(r.durationMin), avgPace: opt(r.avgPace), ...(r.strava === true ? { strava: true } : {}), ...(parseSplits(r.splits) ? { splits: parseSplits(r.splits) } : {}) }
     if (x.distanceKm !== undefined || x.durationMin !== undefined || x.avgPace) out[ph] = x
   }
   return Object.keys(out).length ? out : undefined
@@ -130,6 +137,7 @@ export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
     phases: parsePhases(raw.phases),
     ...(raw.strava === true ? { strava: true } : {}),
     ...(parseSlot(raw.sheet) ? { sheet: parseSlot(raw.sheet) } : {}),
+    ...(parseSplits(raw.splits) ? { splits: parseSplits(raw.splits) } : {}),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
     feel: FEELS.includes(raw.feel as string) ? (raw.feel as WorkoutFeedback['feel']) : undefined,

@@ -814,7 +814,7 @@ export const en: Record<string, string> = {
   "Giro": "Lap",
   "Usa le fasi scelte": "Use the chosen phases",
   "Usa solo i totali dell’attività": "Use only the activity totals",
-  "Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.": "Data provided by Strava. Only distance, duration and pace go into the plan.",
+  "Dati forniti da Strava. Nel piano entrano solo distanza, durata, passo e tempi dei giri.": "Data provided by Strava. Only distance, duration, pace and lap times go into the plan.",
   "Compila da Strava": "Fill in from Strava",
   "Collegato{name}": "Connected{name}",
   "Collega il tuo profilo Strava: nel feedback di una corsa puoi compilare distanza, durata e passo dall’attività, e per le ripetute assegnare i giri a Warm up, Main set e Cool down.": "Connect your Strava profile: in a run's feedback you can fill in distance, duration and pace from the activity, and for intervals assign laps to Warm up, Main set and Cool down.",
@@ -848,4 +848,5 @@ export const en: Record<string, string> = {
   "Nessuna attività Strava (non di corsa) vicino a questa data.": "No non-running Strava activity near this date.",
   "Dati forniti da Strava. Nel piano entra solo la durata.": "Data provided by Strava. Only the duration goes into the plan.",
   "La durata viene da Strava.": "The duration comes from Strava.",
+  "Split ({n})": "Splits ({n})",
 }

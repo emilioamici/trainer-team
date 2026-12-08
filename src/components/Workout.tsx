@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, FileText, Link2, Link2Off, MessageSquare, Pencil, Timer, Trash2, X, Loader2, Download } from 'lucide-react'
 import { t } from '../i18n'
 import { StravaPicker, type StravaPick } from './StravaPicker'
+import { clock } from '../lib/stravaMap'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { useEngine } from '../state/store'
 import { stravaAvailable } from '../services/stravaService'
@@ -16,7 +17,7 @@ import { uid } from '../lib/ids'
 import { applyTemplate, parseTarget, sheetFromTemplate } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
-import type { Discipline, RunTarget, SessionStatus, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
+import type { Discipline, RunTarget, SessionStatus, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
 import { TemplatePickerSheet } from './TemplateSheets'
 import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
 
@@ -121,13 +122,29 @@ export function BlockList({ blocks, onTimer, interval = false, fits }: { blocks:
   )
 }
 
+/** Tempo e passo di ogni giro/ripetuta importati da Strava (es. 5 × 600 m). */
+export function SplitsList({ splits }: { splits: Split[] }) {
+  return (
+    <details className="mt-0.5 text-xs" data-testid="splits">
+      <summary className="cursor-pointer select-none font-semibold text-brand">{t('Split ({n})', { n: splits.length })}</summary>
+      <ol className="mt-1 space-y-0.5 tabular-nums">
+        {splits.map((x, i) => (
+          <li key={i}>
+            <b>{i + 1}</b> · {x.distanceM !== undefined ? (x.distanceM < 1000 ? `${x.distanceM} m` : `${Math.round(x.distanceM / 10) / 100} km`) : ''}{x.sec ? ` · ${clock(x.sec)}` : ''}{x.pace ? ` · ${x.pace}` : ''}
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
 /** Risultati per fase (Warm up · Main set · Cool down) di una corsa a intervalli. */
 export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['phases']> }) {
   return (
     <ul className="space-y-0.5 text-sm text-muted" data-testid="phase-results">
       {PHASE_ORDER.filter((ph) => phases[ph]).map((ph) => {
         const r = phases[ph]!
-        return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}{r.strava && <> <StravaBadge label={false} /></>}</li>
+        return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}{r.strava && <> <StravaBadge label={false} /></>}{r.splits && <SplitsList splits={r.splits} />}</li>
       })}
     </ul>
   )
@@ -154,6 +171,7 @@ export function FeedbackSummary({ fb, status, sheets }: { fb: WorkoutFeedback | 
       </p>
       {fb?.sheet && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="text-warn" />{t('Scheda eseguita')}: {t('Scheda {n}', { n: fb.sheet })}{sheets?.find((x) => x.slot === fb.sheet) ? ` · ${sheets.find((x) => x.slot === fb.sheet)?.name}` : ''}</p>}
       {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
+      {fb?.splits && <div className="mt-1.5"><SplitsList splits={fb.splits} /></div>}
       {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
       {fb?.comment && (
         <p className="mt-1.5 flex gap-1.5">
@@ -1020,6 +1038,7 @@ function FeedbackForm({
   const [pace, setPace] = useState(fb?.avgPace ?? '')
   const skipped = status === 'skipped'
   const [phases, setPhases] = useState(fb?.phases)
+  const [splits, setSplits] = useState(fb?.splits)
   const [fromStravaFlag, setFromStravaFlag] = useState(!!fb?.strava)
   const [stravaOn, setStravaOn] = useState(false)
   const [stravaOpen, setStravaOpen] = useState(false)
@@ -1030,12 +1049,14 @@ function FeedbackForm({
     if (p.durationMin !== undefined) setDur(String(p.durationMin))
     if (run && p.avgPace) setPace(p.avgPace)
     setPhases(p.phases && Object.keys(p.phases).length ? Object.fromEntries(Object.entries(p.phases).map(([k, v]) => [k, { ...v, strava: true }])) : undefined)
+    setSplits(p.splits)
     setFromStravaFlag(true)
   }
 
   const save = () => {
     onSave(status, {
       phases: skipped ? undefined : phases,
+      splits: skipped || !fromStravaFlag ? undefined : splits,
       strava: skipped || !fromStravaFlag ? undefined : true,
       durationMin: skipped ? undefined : parseNum(dur),
       distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
@@ -1081,6 +1102,7 @@ function FeedbackForm({
                 </>
               )}
               {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}
+              {splits && fromStravaFlag && <SplitsList splits={splits} />}
               {phases && <PhasesLine phases={phases} />}
               <div className="grid grid-cols-2 gap-2">
                 <Field label={t('Distanza (km)')}>

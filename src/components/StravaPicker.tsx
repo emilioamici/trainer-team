@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { t } from '../i18n'
-import { autoPhases, combineActivities, filterBySport, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
+import { autoPhases, combineActivities, filterBySport, splitsOf, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
-import type { PhaseResult } from '../types'
+import type { PhaseResult, Split } from '../types'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { Notice, Sheet } from './ui'
 
-export interface StravaPick { distanceKm?: number; durationMin?: number; avgPace?: string; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
+export interface StravaPick { distanceKm?: number; durationMin?: number; avgPace?: string; splits?: Split[]; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
 
 const phaseOpts = (): { v: LapPhase; label: string }[] => [
   { v: 'warmup', label: t('Warm up') }, { v: 'main', label: t('Main set') }, { v: 'cooldown', label: t('Cool down') }, { v: 'skip', label: t('Escludi') },
@@ -39,7 +39,12 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
 
   const whole = (a: StravaActivity) => resultOf(a.distanceM, a.movingS)
   const choose = async (a: StravaActivity) => {
-    if (!interval) { onPick(whole(a)); onClose(); return }
+    if (!interval) {
+      // corsa non a intervalli: i giri (di solito uno per km) diventano gli split dell'allenamento; se non si leggono, restano i totali
+      let splits: Split[] | undefined
+      if (run) { setBusy(true); try { splits = splitsOf(await activityLaps(a.id)) } catch { /* solo totali */ } finally { setBusy(false) } }
+      onPick({ ...whole(a), ...(splits ? { splits } : {}) }); onClose(); return
+    }
     setSel(a); setBusy(true); setErr('')
     try { const l = await activityLaps(a.id); setLaps(l); setAssign(autoPhases(l)) } catch (x) { setErr(x instanceof Error ? x.message : String(x)); setSel(null) }
     finally { setBusy(false) }
@@ -69,10 +74,17 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
                 </select>
               </label>
             ))}
-            <button type="button" className="btn btn-primary w-full" disabled={!Object.values(byPhase).some(Boolean)} onClick={() => {
+            <button type="button" className="btn btn-primary w-full" disabled={busy || !Object.values(byPhase).some(Boolean)} onClick={async () => {
               const chosen: Partial<Record<Phase, StravaActivity>> = {}
               for (const ph of ['warmup', 'main', 'cooldown'] as const) { const a = acts.find((x) => x.id === byPhase[ph]); if (a) chosen[ph] = a }
               const r = combineActivities(chosen)
+              setBusy(true)
+              for (const ph of ['warmup', 'main', 'cooldown'] as const) {
+                const a = chosen[ph]; const res = r.phases[ph]
+                if (!a || !res) continue
+                try { const sp = splitsOf(await activityLaps(a.id)); if (sp) res.splits = sp } catch { /* solo totali */ }
+              }
+              setBusy(false)
               onPick({ ...r.total, phases: r.phases }); onClose()
             }}>{t('Usa le attività scelte')}</button>
           </div>
@@ -105,10 +117,10 @@ export function StravaPicker({ open, date, interval, run = true, onClose, onPick
               ))}
             </ul>
             <button type="button" className="btn btn-primary w-full" onClick={() => { onPick({ ...whole(sel), phases: phaseResults(laps, assign) }); onClose() }}>{t('Usa le fasi scelte')}</button>
-            <button type="button" className="btn btn-soft w-full" onClick={() => { onPick(whole(sel)); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
+            <button type="button" className="btn btn-soft w-full" onClick={() => { const sp = splitsOf(laps); onPick({ ...whole(sel), ...(sp ? { splits: sp } : {}) }); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
           </div>
         )}
-        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata, passo e tempi dei giri.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
       </div>
     </Sheet>
   )
