@@ -81,7 +81,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           sheets={db?.strengthSheets}
           onSave={(s, newSheet) => { if (src) { e.mutate(src.id, (d) => upsertSession(newSheet ? putSheet(d, newSheet, e.by()) : d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Allenamento salvato')) } }}
         />
-        <FeedbackSheet s={fb} defaultDurationMin={fbMin} onClose={() => setFbId(null)}
+        <FeedbackSheet s={fb} sheets={db?.strengthSheets} defaultDurationMin={fbMin} onClose={() => setFbId(null)}
           onSave={(status, f) => { if (src && fb) { e.mutate(src.id, (d) => setLog(d, fb.id, status, f, e.by())); e.announce(src.id, { type: 'log', session: { ...fb, feedback: f }, status }); e.notify(t('Feedback salvato: il coach lo vedrà alla prossima sincronizzazione')) } }} />
         <WorkoutTimer
           open={!!timerS}

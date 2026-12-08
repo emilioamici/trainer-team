@@ -133,7 +133,7 @@ export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['ph
   )
 }
 
-export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; status: SessionStatus }) {
+export function FeedbackSummary({ fb, status, sheets }: { fb: WorkoutFeedback | null; status: SessionStatus; sheets?: StrengthSheet[] }) {
   if (status === 'planned') return null
   const feel = FEELS.find((f) => f.id === fb?.feel)
   const bits = [
@@ -152,6 +152,7 @@ export function FeedbackSummary({ fb, status }: { fb: WorkoutFeedback | null; st
           </span>
         )}
       </p>
+      {fb?.sheet && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="text-warn" />{t('Scheda eseguita')}: {t('Scheda {n}', { n: fb.sheet })}{sheets?.find((x) => x.slot === fb.sheet) ? ` · ${sheets.find((x) => x.slot === fb.sheet)?.name}` : ''}</p>}
       {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
       {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
       {fb?.comment && (
@@ -321,7 +322,7 @@ export function WorkoutDetail({
               <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
             ) : null}
 
-            <FeedbackSummary fb={s.feedback} status={s.status} />
+            <FeedbackSummary fb={s.feedback} status={s.status} sheets={sheets} />
 
             {fitFiles.length > 0 && !fitFiles[0].phase && (
               <div className="space-y-1.5" data-testid="fit-files">
@@ -978,15 +979,17 @@ export function FeedbackSheet({
   onClose,
   onSave,
   defaultDurationMin,
+  sheets,
 }: {
   s: WorkoutSession | null
+  sheets?: StrengthSheet[]
   onClose: () => void
   onSave: (status: SessionStatus, fb: WorkoutFeedback | null) => void
   defaultDurationMin?: number
 }) {
   return (
     <Sheet open={!!s} onClose={onClose} title={t('Com’è andata?')}>
-      {s && <FeedbackForm key={s.id} s={s} onSave={onSave} onClose={onClose} defaultDurationMin={defaultDurationMin} />}
+      {s && <FeedbackForm key={s.id} s={s} onSave={onSave} onClose={onClose} defaultDurationMin={defaultDurationMin} sheets={sheets} />}
     </Sheet>
   )
 }
@@ -996,13 +999,17 @@ function FeedbackForm({
   onSave,
   onClose,
   defaultDurationMin,
+  sheets,
 }: {
   s: WorkoutSession
   onSave: (status: SessionStatus, fb: WorkoutFeedback | null) => void
   onClose: () => void
   defaultDurationMin?: number
+  sheets?: StrengthSheet[]
 }) {
   const fb = s.feedback
+  const [doneSheet, setDoneSheet] = useState<SheetSlot | undefined>(fb?.sheet)
+  const askSheet = s.discipline === 'potenziamento' && !s.sheet && (sheets?.length ?? 0) > 0
   const [status, setStatus] = useState<SessionStatus>(s.status === 'planned' ? 'done' : s.status)
   const [dur, setDur] = useState((fb?.durationMin ?? defaultDurationMin)?.toString() ?? '')
   const [rpe, setRpe] = useState<number | undefined>(fb?.rpe)
@@ -1033,6 +1040,7 @@ function FeedbackForm({
       durationMin: skipped ? undefined : parseNum(dur),
       distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
       avgPace: skipped ? undefined : run ? pace.trim() || undefined : fb?.avgPace,
+      ...(askSheet && !skipped && doneSheet ? { sheet: doneSheet } : {}),
       rpe: skipped ? undefined : rpe,
       feel,
       comment: comment.trim() || undefined,
@@ -1055,6 +1063,14 @@ function FeedbackForm({
       />
       {!skipped && (
         <>
+          {askSheet && (
+            <Field label={t('Quale scheda hai fatto?')}>
+              <select className="input" value={doneSheet ?? ''} aria-label={t('Scheda eseguita')} onChange={(e) => setDoneSheet(e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
+                <option value="">{t('Nessuna scheda')}</option>
+                {sheets?.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
+              </select>
+            </Field>
+          )}
           {run && (
             <div className="space-y-2" data-testid="run-feedback">
               {(s.target?.distance || s.target?.duration || s.target?.pace) && <RunTargetView target={s.target} />}

@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.76',
+    date: '2026-12-08',
+    title: { it: 'Scheda eseguita nel feedback', en: 'Sheet done in feedback' },
+    items: [
+      { it: 'Se il coach non ha assegnato una scheda, l’atleta dice quale ha eseguito nel feedback e il coach lo vede nel riepilogo.', en: 'If the coach did not assign a sheet, the athlete says which one they did in the feedback and the coach sees it in the summary.' },
+    ],
+  },
+  {
     version: '1.0.75',
     date: '2026-12-08',
     title: { it: 'Scheda nelle sessioni di potenziamento', en: 'Sheet in strength sessions' },

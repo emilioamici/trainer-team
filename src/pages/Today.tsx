@@ -57,7 +57,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         {isFondo(s.discipline) && fitFilesFor(s, fitLabels()).map((f) => <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}><Download size={14} />{f.label}</button>)}
         {s.discipline === 'potenziamento' && s.sheet && <p className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold" data-testid="sheet-ref">{t('Scheda {n}', { n: s.sheet })}{db.strengthSheets?.find((x) => x.slot === s.sheet) ? ` · ${db.strengthSheets.find((x) => x.slot === s.sheet)!.name}` : ''}</p>}
         <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} fits={fitFilesFor(s, fitLabels())} onTimer={(canLog || canEdit) && !isRun(s.discipline) ? (ids) => sheets.openTimer(s, ids) : undefined} />
-        <FeedbackSummary fb={s.feedback} status={s.status} />
+        <FeedbackSummary fb={s.feedback} status={s.status} sheets={db.strengthSheets} />
         <div className="flex gap-2">
           {(canLog || canEdit) && s.blocks.length > 0 && !isRun(s.discipline) && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
           {canLog && <button data-tour="today-feedback" className={`btn flex-1 !py-2.5 ${s.status === 'planned' ? 'btn-primary' : 'btn-soft'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}</button>}
