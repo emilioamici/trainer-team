@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeedback } from './db'
-import { autoPhases, clock, combineActivities, filterBySport, splitsOf, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
+import { autoPhases, clock, matchLevel, parseKm, plannedKm, combineActivities, filterBySport, splitsOf, paceOf, phaseResults, resultOf, type StravaLap } from './stravaMap'
 
 const laps: StravaLap[] = [
   { i: 1, name: '', distanceM: 2000, movingS: 700 },
@@ -15,6 +15,25 @@ describe('Strava: corse e altre attività', () => {
     const all = [a(1, 'Run'), a(2, 'TrailRun'), a(3, 'WeightTraining'), a(4, 'Ride'), a(5, '')]
     expect(filterBySport(all, true).map((x) => x.id)).toEqual([1, 2])
     expect(filterBySport(all, false).map((x) => x.id)).toEqual([3, 4, 5])
+  })
+})
+
+describe('Strava: corrispondenza con l’allenamento', () => {
+  const act = (date: string, distanceM: number) => ({ id: 1, name: '', sport: 'Run', date, distanceM, movingS: 1, elapsedS: 1 })
+  it('legge le distanze in km e metri', () => {
+    expect(parseKm('12 km')).toBe(12); expect(parseKm('1,5 km')).toBe(1.5); expect(parseKm('400 m')).toBe(0.4); expect(parseKm('veloce')).toBeUndefined()
+  })
+  it('km previsti: obiettivo dei fondi o blocchi × ripetizioni, per fase', () => {
+    const b = (phase: 'warmup' | 'main' | 'cooldown', distance: string, reps?: string) => ({ id: phase + distance, phase, title: '', distance, reps })
+    const p = plannedKm({ discipline: 'corsa_intervalli', blocks: [b('warmup', '2 km'), b('main', '600 m', '5'), b('cooldown', '1 km')] })
+    expect(p.km).toBe(6); expect(p.phases).toEqual({ warmup: 2, main: 3, cooldown: 1 })
+    expect(plannedKm({ discipline: 'fondo_lento', target: { distance: '12 km' }, blocks: [] }).km).toBe(12)
+  })
+  it('verde: stessa data e distanza simile; giallo: distanza simile ma altro giorno; altrimenti niente', () => {
+    expect(matchLevel(act('2026-03-02T07:00', 11000), '2026-03-02', 12)).toBe('good')
+    expect(matchLevel(act('2026-03-01T07:00', 12100), '2026-03-02', 12)).toBe('near')
+    expect(matchLevel(act('2026-03-02T07:00', 5000), '2026-03-02', 12)).toBe('none')
+    expect(matchLevel(act('2026-03-02T07:00', 5000), '2026-03-02', undefined)).toBe('good')
   })
 })
 

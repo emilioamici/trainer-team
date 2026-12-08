@@ -849,4 +849,8 @@ export const en: Record<string, string> = {
   "Dati forniti da Strava. Nel piano entra solo la durata.": "Data provided by Strava. Only the duration goes into the plan.",
   "La durata viene da Strava.": "The duration comes from Strava.",
   "Split ({n})": "Splits ({n})",
+  "Verde": "Green",
+  "Giallo": "Yellow",
+  "stessa data e distanza simile": "same date and similar distance",
+  "distanza simile ma un altro giorno": "similar distance but another day",
 }
