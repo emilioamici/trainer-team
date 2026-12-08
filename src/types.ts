@@ -32,6 +32,7 @@ export interface PhaseResult { distanceKm?: number; durationMin?: number; avgPac
 export interface WorkoutFeedback {
   phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>>
   strava?: boolean // distanza, durata e passo importati da Strava
+  sheet?: SheetSlot // potenziamento: scheda eseguita dall'atleta (se il coach non ne ha assegnata una)
   durationMin?: number
   distanceKm?: number
   avgPace?: string

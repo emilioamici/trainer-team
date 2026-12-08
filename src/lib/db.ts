@@ -129,6 +129,7 @@ export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   return {
     phases: parsePhases(raw.phases),
     ...(raw.strava === true ? { strava: true } : {}),
+    ...(parseSlot(raw.sheet) ? { sheet: parseSlot(raw.sheet) } : {}),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
     feel: FEELS.includes(raw.feel as string) ? (raw.feel as WorkoutFeedback['feel']) : undefined,
