@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { ArrowDown, ArrowUp, Bell, Cloud, Compass, Database, Info, Instagram, Link2, ListOrdered, LogOut, Megaphone, Palette, RefreshCw, Smartphone, UserRound, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bell, Cloud, Compass, Database, Info, Instagram, Link2, ListOrdered, LogOut, Megaphone, Palette, RefreshCw, Smartphone, UserRound, Users, Activity } from 'lucide-react'
 import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
 import { LinkedinFilled } from '../components/BrandIcons'
 import { promptInstall, useInstallState } from '../lib/install'
@@ -18,6 +18,7 @@ import { fmtDay } from '../lib/dates'
 import { config, pickerAvailable } from '../services/googleDriveService'
 import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
+import { connectStrava, disconnectStrava, stravaStatus } from '../services/stravaService'
 import type { UserRole } from '../types'
 
 const ABOUT_ICONS: Record<AboutLinkId, ComponentType<{ size?: string | number; className?: string }>> = { linkedin: LinkedinFilled, instagram: Instagram }
@@ -40,6 +41,10 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const [vapid, setVapid] = useState(vapidKey())
   const [pushMsg, setPushMsg] = useState('')
   const [pushBusy, setPushBusy] = useState(false)
+  const [strava, setStrava] = useState<{ connected: boolean; name: string } | null>(null)
+  const [stravaBusy, setStravaBusy] = useState(false)
+  const [stravaErr, setStravaErr] = useState('')
+  useEffect(() => { if (e.workerHealth?.strava) stravaStatus().then(setStrava).catch(() => setStrava(null)) }, [e.workerHealth?.strava])
   const [mode, setMode] = useState<'merge' | 'replace'>('merge')
   const [importMsg, setImportMsg] = useState('')
   const file = useRef<HTMLInputElement>(null)
@@ -257,6 +262,18 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
           </>
         )}
       </Accordion>
+
+      {e.workerHealth?.strava && (
+        <Accordion id="strava" icon={<Activity size={22} />} title="Strava" summary={strava?.connected ? t('Collegato{name}', { name: strava.name ? ` · ${strava.name}` : '' }) : t('Non collegato')}>
+          <p className="text-sm">{t('Collega il tuo profilo Strava: nel feedback di una corsa puoi compilare distanza, durata e passo dall’attività, e per le ripetute assegnare i giri a Warm up, Main set e Cool down.')}</p>
+          {strava?.connected
+            ? <button className="btn btn-soft w-full" disabled={stravaBusy} onClick={async () => { setStravaBusy(true); setStravaErr(''); try { await disconnectStrava(); setStrava({ connected: false, name: '' }) } catch (x) { setStravaErr(x instanceof Error ? x.message : String(x)) } setStravaBusy(false) }}>{t('Scollega Strava')}</button>
+            : <button className="btn btn-primary w-full" disabled={stravaBusy} onClick={async () => { setStravaBusy(true); setStravaErr(''); try { await connectStrava() } catch (x) { setStravaErr(x instanceof Error ? x.message : String(x)); setStravaBusy(false) } }}>{t('Collega Strava')}</button>}
+          {stravaErr && <Notice kind="warn">{stravaErr}</Notice>}
+          <p className="text-xs text-muted">{t('L’app legge le tue attività solo quando le scegli tu e copia nel piano soltanto distanza, durata e passo (anche per fase). Giri, frequenza cardiaca e percorso non vengono salvati. Puoi scollegare Strava in qualsiasi momento.')}</p>
+          <p className="text-xs font-semibold text-muted">{t('Powered by Strava')}</p>
+        </Accordion>
+      )}
 
       <Accordion id="link" icon={<Link2 size={22} />} title={t('Collegati a un Coach')} summary={e.invites.length ? t('{n} inviti ricevuti', { n: e.invites.length }) : linked.length ? linked.map((l) => l.name).join(', ') : t('Nessun piano collegato')} defaultOpen={!!pendingJoin() || e.invites.length > 0}>
         {e.invites.map((h) => (

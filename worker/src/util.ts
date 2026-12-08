@@ -12,6 +12,8 @@ export interface Env {
   AI_MONTHLY_LIMIT?: string // importazioni AI al mese per account (default 10)
   AI_GLOBAL_LIMIT?: string // importazioni AI al mese in totale (default 60)
   AI_ALLOWED_EMAILS?: string // facoltativo: solo questi account (separati da virgola)
+  STRAVA_CLIENT_ID?: string // ID dell'app Strava (strava.com/settings/api)
+  STRAVA_CLIENT_SECRET?: string // secret: segreto dell'app Strava
   ALLOWED_ORIGINS: string // origini dell'app, separate da virgola (schema+dominio, senza percorso)
 }
 

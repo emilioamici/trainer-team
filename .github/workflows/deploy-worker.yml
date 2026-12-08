@@ -23,6 +23,7 @@ jobs:
           AI_GLOBAL: ${{ vars.WORKER_AI_GLOBAL_LIMIT }}
           AI_ALLOWED: ${{ vars.WORKER_AI_ALLOWED_EMAILS }}
           GEMINI_MODEL: ${{ vars.WORKER_GEMINI_MODEL }}
+          STRAVA_ID: ${{ vars.WORKER_STRAVA_CLIENT_ID }}
         run: |
           for v in KV_ID CLIENT_ID ORIGINS VAPID_PUB VAPID_SUBJECT; do
             if [ -z "${!v}" ]; then echo "::error::Manca la variabile per $v (vedi worker/README.md → Deploy da GitHub)"; exit 1; fi
@@ -43,6 +44,7 @@ jobs:
             [ -n "$AI_GLOBAL" ] && echo "AI_GLOBAL_LIMIT = \"$AI_GLOBAL\""
             [ -n "$AI_ALLOWED" ] && echo "AI_ALLOWED_EMAILS = \"$AI_ALLOWED\""
             [ -n "$GEMINI_MODEL" ] && echo "GEMINI_MODEL = \"$GEMINI_MODEL\""
+            [ -n "$STRAVA_ID" ] && echo "STRAVA_CLIENT_ID = \"$STRAVA_ID\""
             true
           } > worker/wrangler.toml
       - name: Deploy (i segreti già impostati su Cloudflare restano)

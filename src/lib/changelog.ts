@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.70',
+    date: '2026-12-08',
+    title: { it: 'Collega Strava', en: 'Connect Strava' },
+    items: [
+      { it: 'Profilo → Strava: collega il tuo account. Nel feedback di una corsa, «Compila da Strava» porta distanza, durata e passo dall’attività.', en: 'Profile → Strava: connect your account. In a run’s feedback, “Fill in from Strava” brings distance, duration and pace from the activity.' },
+      { it: 'Nelle ripetute assegni i giri a Warm up, Main set e Cool down: i risultati di ogni fase compaiono nell’allenamento.', en: 'For intervals you assign laps to Warm up, Main set and Cool down: each phase’s results show in the workout.' },
+    ],
+  },
+  {
     version: '1.0.69',
     date: '2026-12-08',
     title: { it: 'Excel letto come lo vedi', en: 'Excel read as you see it' },

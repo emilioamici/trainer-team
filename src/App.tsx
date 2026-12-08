@@ -6,7 +6,7 @@ import { Background, Logo, ToastHost } from './components/ui'
 import { InviteWall } from './components/InviteWall'
 import { NotificationCenter, TopHeader } from './components/HeaderControls'
 import { SettingsSheet } from './pages/Profile'
-import { isLangChosen, useLangPref } from './i18n'
+import { isLangChosen, t, useLangPref } from './i18n'
 import { Gate } from './components/Gate'
 import { LanguageGate } from './components/LanguageGate'
 import { InstallBanner, startVisitCount } from './components/InstallBanner'
@@ -18,6 +18,7 @@ import { shouldAutoStartTour, type TourTab } from './lib/walkthrough'
 import Plan from './pages/Plan'
 import Team from './pages/Team'
 import Today from './pages/Today'
+import { captureStrava } from './services/stravaService'
 import { useEngine } from './state/store'
 import { WhatsNew } from './components/WhatsNew'
 import { CHANGELOG, type ChangelogEntry } from './lib/changelog'
@@ -44,6 +45,15 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [tab])
+
+  // ritorno dalla pagina di autorizzazione di Strava
+  useEffect(() => {
+    const r = captureStrava()
+    if (!r) return
+    if (r === 'ok') { e.notify(t('Strava collegato')); return }
+    e.notify(r === 'denied' ? t('Collegamento a Strava annullato.') : r === 'scope' ? t('Per collegare Strava serve il permesso di leggere le attività.') : t('Collegamento a Strava non riuscito.'), 'err')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const gate = e.gateMode()
   // Ordine delle schermate a tutto campo: lingua → dedica → accesso → tour → Novità. Gli avvisi (aggiornamento, installazione) solo quando nessuna è aperta.
