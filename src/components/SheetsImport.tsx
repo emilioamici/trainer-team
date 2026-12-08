@@ -84,7 +84,7 @@ export function SheetsImportSheet({ open, onClose }: { open: boolean; onClose: (
             <Download size={16} />{t('Esporta le tue schede ({n})', { n: library.length })}
           </button>
         )}
-        <p className="text-xs text-muted">{t('Le schede importate si aggiungono alla tua libreria: poi le condividi con gli atleti come scheda 1, 2 o 3.')}</p>
+        <p className="text-xs text-muted">{t('Le schede importate si aggiungono alla tua libreria: poi le condividi con gli atleti come scheda da 1 a 5.')}</p>
       </div>
     </Sheet>
   )

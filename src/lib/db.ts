@@ -152,7 +152,8 @@ export const parseTarget = (raw: unknown): RunTarget | undefined => {
   const distance = tr(raw.distance), duration = tr(raw.duration), pace = tr(raw.pace)
   return distance || duration || pace ? { ...(distance ? { distance } : {}), ...(duration ? { duration } : {}), ...(pace ? { pace } : {}) } : undefined
 }
-export const parseSlot = (v: unknown): SheetSlot | undefined => (v === 1 || v === 2 || v === 3 ? v : undefined)
+export const SHEET_SLOTS: SheetSlot[] = [1, 2, 3, 4, 5]
+export const parseSlot = (v: unknown): SheetSlot | undefined => (SHEET_SLOTS.find((n) => n === v))
 
 export const parseSheet = (raw: unknown): StrengthSheet | null => {
   if (!isObj(raw)) return null
@@ -320,7 +321,7 @@ export const mergeDb = (local: TrainingPlanDatabase, remote: TrainingPlanDatabas
   const measurements = capMeasurements(
     mergeById(local.measurements ?? [], remote.measurements ?? [], (x) => x.id, (x, y) => (x.updatedAt >= y.updatedAt ? x : y)).filter((x) => !deleted[x.id] || x.updatedAt > deleted[x.id]),
   ).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-  // schede di potenziamento: unione per id (= posto 1-3), vince l'ultima modifica; le lapidi valgono come sopra
+  // schede di potenziamento: unione per id (= posto 1-5), vince l'ultima modifica; le lapidi valgono come sopra
   const strengthSheets = mergeById(local.strengthSheets ?? [], remote.strengthSheets ?? [], (x) => x.id, (x, y) => (x.updatedAt >= y.updatedAt ? x : y))
     .filter((x) => !deleted[x.id] || x.updatedAt > deleted[x.id])
     .sort((a, b) => a.slot - b.slot)
@@ -481,7 +482,7 @@ export const applyTemplate = (s: WorkoutSession, tpl: WorkoutTemplate): WorkoutS
   ...s, title: tpl.name, discipline: tpl.discipline, coachNotes: tpl.coachNotes, blocks: cloneBlocks(tpl.blocks),
 })
 
-/** Scheda condivisa con un atleta (posto 1-3) a partire da un modello del coach: blocchi copiati con id nuovi, poi il coach la può affinare. */
+/** Scheda condivisa con un atleta (posto 1-5) a partire da un modello del coach: blocchi copiati con id nuovi, poi il coach la può affinare. */
 export const sheetFromTemplate = (tpl: WorkoutTemplate, slot: SheetSlot): StrengthSheet => ({
   id: `sheet-${slot}`, slot, name: tpl.name, notes: tpl.coachNotes, blocks: cloneBlocks(tpl.blocks), updatedAt: nowISO(),
 })

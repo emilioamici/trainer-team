@@ -4,12 +4,12 @@ import { t } from '../i18n'
 import { BlockList, BlocksEditor } from '../components/Workout'
 import { SheetsImportSheet } from '../components/SheetsImport'
 import { Badge, Confirm, EmptyState, Field, PageHeader, Sheet } from '../components/ui'
-import { dropSheet, putSheet, sheetFromTemplate } from '../lib/db'
+import { dropSheet, putSheet, SHEET_SLOTS, sheetFromTemplate } from '../lib/db'
 import { uid } from '../lib/ids'
 import { useEngine } from '../state/store'
 import type { SheetSlot, Source, StrengthSheet, WorkoutBlock, WorkoutTemplate } from '../types'
 
-const SLOTS: SheetSlot[] = [1, 2, 3]
+const SLOTS = SHEET_SLOTS
 const cleanBlocks = (blocks: WorkoutBlock[]) => blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load || b.sets)
 
 interface Draft { name: string; notes: string; blocks: WorkoutBlock[] }
@@ -97,7 +97,7 @@ function CoachStrength() {
 
       <section className="space-y-2" aria-label={t('Modelli di scheda')}>
         <h2 className="label">{t('Le tue schede modello')}</h2>
-        {library.length === 0 && <EmptyState title={t('Nessuna scheda modello')} text={t('Crea una scheda di potenziamento: poi la condividi come scheda 1, 2 o 3 con gli atleti.')} />}
+        {library.length === 0 && <EmptyState title={t('Nessuna scheda modello')} text={t('Crea una scheda di potenziamento: poi la condividi come scheda da 1 a 5 con gli atleti.')} />}
         {library.map((tpl) => (
           <SheetCard key={tpl.id} sheet={{ name: tpl.name, notes: tpl.coachNotes, blocks: tpl.blocks }} actions={
             <div className="flex shrink-0 gap-1">

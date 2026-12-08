@@ -52,9 +52,9 @@ export interface RunTarget {
   pace?: string // es. "5:30 /km"
 }
 
-export type SheetSlot = 1 | 2 | 3
+export type SheetSlot = 1 | 2 | 3 | 4 | 5
 
-/** Scheda di potenziamento condivisa dal coach con un atleta: 3 posti (scheda 1, 2, 3), nel file dell'atleta. */
+/** Scheda di potenziamento condivisa dal coach con un atleta: 5 posti (scheda 1-5), nel file dell'atleta. */
 export interface StrengthSheet {
   id: string // "sheet-1" … "sheet-3"
   slot: SheetSlot

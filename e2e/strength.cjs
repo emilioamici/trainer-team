@@ -81,7 +81,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ed = await newSession()
   await ed.getByRole('combobox', { name: 'Disciplina' }).selectOption('potenziamento')
   const sheetSel = ed.getByRole('combobox', { name: 'Scheda' })
-  ok(await sheetSel.count() === 1 && (await sheetSel.locator('option').allInnerTexts()).join('|').startsWith('Nessuna scheda|Scheda 1|Scheda 2|Scheda 3'), 'potenziamento: scelta della scheda 1 · 2 · 3')
+  ok(await sheetSel.count() === 1 && (await sheetSel.locator('option').allInnerTexts()).join('|').startsWith('Nessuna scheda|Scheda 1|Scheda 2|Scheda 3|Scheda 4|Scheda 5'), 'potenziamento: scelta della scheda 1-5')
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
 
   // ---- sezione Potenziamento (coach): crea modello, condividi come scheda 2 ----
@@ -101,6 +101,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(await p.getByText('Squat bulgaro').count() === 0, 'e si richiude')
   await p.getByRole('button', { name: /Condividi con un atleta: Gambe e core/ }).click(); await p.waitForTimeout(400)
   const sh = p.getByRole('dialog', { name: 'Condividi con un atleta' })
+  ok(await sh.getByRole('combobox', { name: 'Come' }).locator('option').count() === 5, 'condivisione: cinque posti (scheda 1-5)')
   await sh.getByRole('combobox', { name: 'Come' }).selectOption('2')
   const athleteName = (await sh.getByRole('combobox', { name: 'Atleta' }).locator('option:checked').innerText()).trim()
   await sh.getByRole('button', { name: 'Condividi', exact: true }).click(); await p.waitForTimeout(600)

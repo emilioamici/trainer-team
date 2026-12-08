@@ -156,7 +156,7 @@ export const parsePlanFile = (text: string, startMonday: string, by: 'coach' | '
 export const templatePlan = () => ({
   format: PLAN_FORMAT,
   version: 1,
-  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: fondo_lento, fondo_veloce, fondo_progressivo, corsa_intervalli, potenziamento. Fondi: "target": {"distance","duration","pace"}. Potenziamento: "sheet": 1, 2 o 3. Fasi: warmup, main, cooldown.',
+  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: fondo_lento, fondo_veloce, fondo_progressivo, corsa_intervalli, potenziamento. Fondi: "target": {"distance","duration","pace"}. Potenziamento: "sheet": da 1 a 5. Fasi: warmup, main, cooldown.',
   sessions: [
     {
       day: 1, title: 'Potenziamento: scheda 1', discipline: 'potenziamento', sheet: 1,
