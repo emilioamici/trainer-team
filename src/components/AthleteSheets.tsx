@@ -530,6 +530,18 @@ export function ManageAthleteSheet({
               </div>
             )}
 
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg p-3">
+              <div>
+                <p className="font-semibold">{t('L’atleta può collegare Strava')}</p>
+                <p className="text-xs text-muted">{t('Se acceso, l’atleta può collegare il suo profilo Strava e compilare il feedback dalle attività. L’app Strava ha un numero limitato di atleti: abilita solo chi serve.')}</p>
+              </div>
+              <Toggle
+                checked={db.athlete.stravaEnabled === true}
+                onChange={(v) => patch({ stravaEnabled: v })}
+                label={t('L’atleta può collegare Strava')}
+              />
+            </div>
+
             <div className="space-y-2">
               <p className="label">{t('Piano di allenamento (JSON)')}</p>
               <button

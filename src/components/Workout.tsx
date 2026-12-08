@@ -3,6 +3,7 @@ import { Share2, BookmarkPlus, BookMarked, Check, CirclePlus, Copy, Dumbbell, Fi
 import { t } from '../i18n'
 import { StravaPicker, type StravaPick } from './StravaPicker'
 import { StravaBadge, StravaLogo } from './StravaBadge'
+import { useEngine } from '../state/store'
 import { stravaAvailable } from '../services/stravaService'
 import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
@@ -997,7 +998,8 @@ function FeedbackForm({
   const [fromStravaFlag, setFromStravaFlag] = useState(!!fb?.strava)
   const [stravaOn, setStravaOn] = useState(false)
   const [stravaOpen, setStravaOpen] = useState(false)
-  useEffect(() => { if (run) void stravaAvailable().then(setStravaOn) }, [run])
+  const stravaAllowed = useEngine().stravaAllowed()
+  useEffect(() => { if (run && stravaAllowed) void stravaAvailable().then(setStravaOn); else setStravaOn(false) }, [run, stravaAllowed])
   const fromStrava = (p: StravaPick) => {
     if (p.distanceKm !== undefined) setKm(String(p.distanceKm))
     if (p.durationMin !== undefined) setDur(String(p.durationMin))

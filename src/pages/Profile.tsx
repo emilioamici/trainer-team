@@ -264,10 +264,12 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         )}
       </Accordion>
 
-      <Accordion id="strava" icon={<StravaLogo className="h-6" />} title="Strava" summary={!e.workerHealth?.strava ? t('Non ancora attivo su questo server') : strava?.connected ? t('Collegato{name}', { name: strava.name ? ` · ${strava.name}` : '' }) : t('Non collegato')}>
+      <Accordion id="strava" icon={<StravaLogo className="h-6" />} title="Strava" summary={!e.workerHealth?.strava ? t('Non ancora attivo su questo server') : !e.stravaAllowed() && !strava?.connected ? t('Non abilitato dal coach') : strava?.connected ? t('Collegato{name}', { name: strava.name ? ` · ${strava.name}` : '' }) : t('Non collegato')}>
         <p className="text-sm">{t('Collega il tuo profilo Strava: nel feedback di una corsa puoi compilare distanza, durata e passo dall’attività, e per le ripetute assegnare i giri a Warm up, Main set e Cool down.')}</p>
         {!e.workerHealth?.strava ? (
           <Notice kind="warn">{workerUrl() ? t('Strava non è ancora attivo su questo server: chi gestisce il Worker deve configurarlo (vedi worker/README.md, sezione Strava).') : t('Strava richiede il server (Worker): vedi worker/README.md.')}</Notice>
+        ) : !e.stravaAllowed() && !strava?.connected ? (
+          <Notice kind="trf">{t('Il tuo coach non ha ancora abilitato Strava per te: chiediglielo.')}</Notice>
         ) : strava?.connected ? (
           <button className="btn btn-soft w-full" disabled={stravaBusy} onClick={async () => { setStravaBusy(true); setStravaErr(''); try { await disconnectStrava(); setStrava({ connected: false, name: '' }) } catch (x) { setStravaErr(x instanceof Error ? x.message : String(x)) } setStravaBusy(false) }}>{t('Scollega Strava')}</button>
         ) : (
