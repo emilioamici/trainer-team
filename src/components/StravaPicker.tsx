@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { t } from '../i18n'
-import { autoPhases, combineActivities, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
+import { autoPhases, combineActivities, filterBySport, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult } from '../types'
 import { StravaBadge, StravaLogo } from './StravaBadge'
@@ -15,7 +15,7 @@ const phaseOpts = (): { v: LapPhase; label: string }[] => [
 const km = (m: number) => (m / 1000).toFixed(m >= 10000 ? 1 : 2)
 
 /** Atleta: sceglie un'attività Strava del giorno e ne porta i risultati nel feedback; per le corse a intervalli può assegnare i giri alle fasi. */
-export function StravaPicker({ open, date, interval, onClose, onPick }: { open: boolean; date: string; interval: boolean; onClose: () => void; onPick: (p: StravaPick) => void }) {
+export function StravaPicker({ open, date, interval, run = true, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; onClose: () => void; onPick: (p: StravaPick) => void }) {
   const [state, setState] = useState<'load' | 'off' | 'ok'>('load')
   const [acts, setActs] = useState<StravaActivity[]>([])
   const [err, setErr] = useState('')
@@ -32,10 +32,10 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
     void (async () => {
       try {
         if (!(await stravaStatus()).connected) { setState('off'); return }
-        setActs(await listActivities(date)); setState('ok')
+        setActs(filterBySport(await listActivities(date), run)); setState('ok')
       } catch (x) { setErr(x instanceof Error ? x.message : String(x)); setState('ok') }
     })()
-  }, [open, date])
+  }, [open, date, run])
 
   const whole = (a: StravaActivity) => resultOf(a.distanceM, a.movingS)
   const choose = async (a: StravaActivity) => {
@@ -79,7 +79,7 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
         )}
         {state === 'ok' && !sel && !(interval && mode === 'phases' && acts.length > 0) && (
           acts.length === 0 && !err
-            ? <p className="text-sm text-muted">{t('Nessuna attività Strava vicino a questa data.')}</p>
+            ? <p className="text-sm text-muted">{run ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
             : <ul className="space-y-2">
                 {acts.map((a) => (
                   <li key={a.id}>
@@ -108,7 +108,7 @@ export function StravaPicker({ open, date, interval, onClose, onPick }: { open: 
             <button type="button" className="btn btn-soft w-full" onClick={() => { onPick(whole(sel)); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
           </div>
         )}
-        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{t('Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.')}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata e passo.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
       </div>
     </Sheet>
   )

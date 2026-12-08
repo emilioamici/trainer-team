@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.77',
+    date: '2026-12-08',
+    title: { it: 'Strava anche per palestra e altri sport', en: 'Strava for gym and other sports too' },
+    items: [
+      { it: 'Nel feedback di un allenamento non di corsa (potenziamento ecc.) «Compila da Strava» porta la durata dall’attività: l’elenco mostra solo le attività non di corsa. Per le corse restano solo le corse.', en: 'In the feedback of a non-running workout (strength etc.) “Fill from Strava” takes the duration from the activity: the list shows only non-running activities. For runs only runs are shown.' },
+    ],
+  },
+  {
     version: '1.0.76',
     date: '2026-12-08',
     title: { it: 'Scheda eseguita nel feedback', en: 'Sheet done in feedback' },

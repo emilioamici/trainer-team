@@ -845,4 +845,7 @@ export const en: Record<string, string> = {
   "Dalla libreria (usa un posto libero)": "From the library (uses a free slot)",
   "Scheda eseguita": "Sheet done",
   "Quale scheda hai fatto?": "Which sheet did you do?",
+  "Nessuna attività Strava (non di corsa) vicino a questa data.": "No non-running Strava activity near this date.",
+  "Dati forniti da Strava. Nel piano entra solo la durata.": "Data provided by Strava. Only the duration goes into the plan.",
+  "La durata viene da Strava.": "The duration comes from Strava.",
 }

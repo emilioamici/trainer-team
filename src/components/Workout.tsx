@@ -1024,11 +1024,11 @@ function FeedbackForm({
   const [stravaOn, setStravaOn] = useState(false)
   const [stravaOpen, setStravaOpen] = useState(false)
   const stravaAllowed = useEngine().stravaAllowed()
-  useEffect(() => { if (run && stravaAllowed) void stravaAvailable().then(setStravaOn); else setStravaOn(false) }, [run, stravaAllowed])
+  useEffect(() => { if (stravaAllowed) void stravaAvailable().then(setStravaOn); else setStravaOn(false) }, [stravaAllowed])
   const fromStrava = (p: StravaPick) => {
-    if (p.distanceKm !== undefined) setKm(String(p.distanceKm))
+    if (run && p.distanceKm !== undefined) setKm(String(p.distanceKm))
     if (p.durationMin !== undefined) setDur(String(p.durationMin))
-    if (p.avgPace) setPace(p.avgPace)
+    if (run && p.avgPace) setPace(p.avgPace)
     setPhases(p.phases && Object.keys(p.phases).length ? Object.fromEntries(Object.entries(p.phases).map(([k, v]) => [k, { ...v, strava: true }])) : undefined)
     setFromStravaFlag(true)
   }
@@ -1077,7 +1077,7 @@ function FeedbackForm({
               {stravaOn && (
                 <>
                   <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
-                  <StravaPicker open={stravaOpen} date={s.date} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
+                  <StravaPicker open={stravaOpen} date={s.date} run interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
                 </>
               )}
               {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}
@@ -1091,6 +1091,13 @@ function FeedbackForm({
                 </Field>
               </div>
             </div>
+          )}
+          {!run && stravaOn && (
+            <>
+              <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
+              <StravaPicker open={stravaOpen} date={s.date} run={false} interval={false} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
+              {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('La durata viene da Strava.')}</p>}
+            </>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Field label={t('Durata (min)')}>
