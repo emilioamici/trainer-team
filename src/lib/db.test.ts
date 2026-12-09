@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
+import { parseSlot, blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
 import { sampleDb } from './sample'
 import { athleteMascotOf, parseMascot } from './mascots'
 
@@ -9,6 +9,14 @@ const sess = (db: ReturnType<typeof mk>, date = '2026-03-02') => {
   return { db: upsertSession(db, s, 'x'), id: s.id }
 }
 const wait = () => new Promise((r) => setTimeout(r, 5))
+
+describe('schede: cinque posti', () => {
+  it('i posti validi sono 1-5', () => {
+    expect([0, 1, 5, 6, '3', undefined].map(parseSlot)).toEqual([undefined, 1, 5, undefined, undefined, undefined])
+    expect(parseDb({ athlete: { name: 'A' }, strengthSheets: [{ slot: 5, name: 'Quinta' }, { slot: 6, name: 'No' }] }).strengthSheets?.map((x) => x.slot)).toEqual([5])
+    expect(parseDb({ athlete: { name: 'A' }, sessions: [{ date: '2026-03-02', title: 'x', discipline: 'potenziamento', sheet: 4 }] }).sessions[0].sheet).toBe(4)
+  })
+})
 
 describe('parseDb', () => {
   it('normalizza i campi mancanti', () => {

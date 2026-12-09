@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.82',
+    date: '2026-12-08',
+    title: { it: 'Cinque schede per atleta', en: 'Five sheets per athlete' },
+    items: [
+      { it: 'Il coach può associare fino a 5 schede di potenziamento a ogni atleta (prima 3): condivisione, allenamenti e feedback usano i posti da 1 a 5.', en: 'The coach can attach up to 5 strength sheets to each athlete (was 3): sharing, workouts and feedback use slots 1 to 5.' },
+    ],
+  },
+  {
     version: '1.0.81',
     date: '2026-12-08',
     title: { it: 'Badge Strava in Oggi', en: 'Strava badge in Today' },

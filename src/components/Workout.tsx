@@ -14,7 +14,7 @@ import { fitFilesFor, type FitFile } from '../lib/fit'
 export const saveFit = (f: FitFile) => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')
 export const fitLabels = () => ({ fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') })
 import { uid } from '../lib/ids'
-import { applyTemplate, parseTarget, sheetFromTemplate } from '../lib/db'
+import { applyTemplate, parseTarget, SHEET_SLOTS, sheetFromTemplate } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
 import type { Discipline, RunTarget, SessionStatus, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
@@ -843,7 +843,7 @@ function EditorForm({
 
   const valid = s.title.trim().length > 0
   const library = (templates ?? []).filter((x) => x.discipline === 'potenziamento')
-  const freeSlot = libPick ? libPick.slot : (([1, 2, 3] as SheetSlot[]).find((n) => !sheets?.some((x) => x.slot === n)))
+  const freeSlot = libPick ? libPick.slot : (SHEET_SLOTS.find((n) => !sheets?.some((x) => x.slot === n)))
 
   return (
     <div className="space-y-4 pb-2 w-full max-w-full overflow-x-hidden">
@@ -940,7 +940,7 @@ function EditorForm({
               } else { setLibPick(null); setS({ ...s, sheet: v ? (Number(v) as SheetSlot) : undefined }) }
             }}>
             <option value="">{t('Nessuna scheda')}</option>
-            {([1, 2, 3] as SheetSlot[]).map((n) => {
+            {SHEET_SLOTS.map((n) => {
               const sh = sheets?.find((x) => x.slot === n)
               return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
             })}
