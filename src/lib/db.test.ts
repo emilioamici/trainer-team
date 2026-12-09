@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSlot, blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
+import { blankGoal, setChosenSheet, mergeSession, parseSlot, blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
 import { sampleDb } from './sample'
 import { athleteMascotOf, parseMascot } from './mascots'
 
@@ -9,6 +9,24 @@ const sess = (db: ReturnType<typeof mk>, date = '2026-03-02') => {
   return { db: upsertSession(db, s, 'x'), id: s.id }
 }
 const wait = () => new Promise((r) => setTimeout(r, 5))
+
+describe('scheda scelta dall’atleta e obiettivi', () => {
+  it('chosenSheet: si legge, sta nella parte «log» e non passa ai duplicati', () => {
+    let db = parseDb({ athlete: { name: 'A' }, sessions: [{ id: 's1', date: '2026-03-02', title: 'x', discipline: 'potenziamento', chosenSheet: 2, planUpdatedAt: '2026-01-01', logUpdatedAt: '2026-01-01' }] })
+    expect(db.sessions[0].chosenSheet).toBe(2)
+    db = setChosenSheet(db, 's1', 4, 'a')
+    expect(db.sessions[0].chosenSheet).toBe(4)
+    const coach = { ...db.sessions[0], title: 'nuovo titolo', chosenSheet: undefined, planUpdatedAt: '2099-01-01', logUpdatedAt: '2026-01-01' }
+    const m = mergeSession(db.sessions[0], coach)
+    expect(m.title).toBe('nuovo titolo'); expect(m.chosenSheet).toBe(4)
+  })
+  it('gara: disciplina valida, sopravvive al parse', () => {
+    const g = blankGoal('2026-04-12', 'athlete')
+    expect(g.discipline).toBe('gara')
+    const db = parseDb({ athlete: { name: 'A' }, sessions: [{ ...g, title: 'Maratona', target: { distance: '42.2 km', duration: '3:30:00' } }] })
+    expect(db.sessions[0]).toMatchObject({ discipline: 'gara', title: 'Maratona', target: { distance: '42.2 km', duration: '3:30:00' } })
+  })
+})
 
 describe('schede: cinque posti', () => {
   it('i posti validi sono 1-5', () => {

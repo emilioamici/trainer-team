@@ -69,7 +69,7 @@ export const planPdfFileName = (db: TrainingPlanDatabase, suffix = 'piano'): str
 
 // ---------- aspetto ----------
 const DISCIPLINE_HEX: Record<Discipline, string> = {
-  fondo_lento: '#16a34a', fondo_veloce: '#ea580c', fondo_progressivo: '#0d9488', corsa_intervalli: '#2563eb', potenziamento: '#d97706',
+  fondo_lento: '#16a34a', fondo_veloce: '#ea580c', fondo_progressivo: '#0d9488', corsa_intervalli: '#2563eb', potenziamento: '#d97706', gara: '#7c3aed',
 }
 export const INK: RGB = [31, 34, 38]
 export const MUTED: RGB = [105, 112, 122]

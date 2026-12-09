@@ -12,7 +12,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await p.goto(BASE); await p.waitForSelector('text=Oggi')
   const nav = (name) => p.getByRole('navigation').getByRole('button', { name, exact: true }).click()
   await nav('Piano'); await p.waitForTimeout(600)
-  const newSession = async () => { await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(500); return p.getByRole('dialog', { name: 'Nuovo allenamento' }) }
+  const newSession = async () => { await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(400); await p.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await p.waitForTimeout(400); return p.getByRole('dialog', { name: 'Nuovo allenamento' }) }
   const save = async (ed) => { await ed.getByRole('button', { name: 'Salva', exact: true }).click(); await p.waitForTimeout(700) }
 
   // ---- disciplina: tendina con le sole 5 voci ----

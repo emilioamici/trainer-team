@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
-import { blankSession, duplicateSession, putSheet, removeSession, setLog, upsertSession } from '../lib/db'
+import { blankGoal, blankSession, duplicateSession, putSheet, removeSession, setChosenSheet, setLog, upsertSession } from '../lib/db'
+import { isGoal, timerBlocksOf } from '../lib/disciplines'
+import { AddChoiceSheet, GoalEditor } from './GoalEditor'
 import { addDays } from '../lib/dates'
 import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
@@ -28,6 +30,8 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const [quick, setQuick] = useState(false)
   const [tplFor, setTplFor] = useState<WorkoutSession | null>(null) // allenamento da salvare come modello
   const [fbMin, setFbMin] = useState<number | undefined>(undefined)
+  const [choiceDate, setChoiceDate] = useState<string | null>(null) // «+»: allenamento o obiettivo
+  const [goal, setGoal] = useState<WorkoutSession | null>(null)
   const by: UserRole = src?.kind === 'linked' ? 'athlete' : e.role
   const pdf = usePdfExport()
   const planName = db?.athlete.name
@@ -44,10 +48,12 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const detail = live(detailId)
   const fb = live(fbId)
   const timerS = live(timerId)
-  const timerSteps = useMemo(() => (timerS ? buildSteps(timerBlocks ? timerS.blocks.filter((b) => timerBlocks.includes(b.id)) : timerS.blocks) : []), [timerS?.id, timerS?.blocks, timerBlocks]) // eslint-disable-line react-hooks/exhaustive-deps
+  const timerAll = useMemo(() => (timerS ? timerBlocksOf(timerS, db?.strengthSheets) : []), [timerS, db?.strengthSheets])
+  const timerSteps = useMemo(() => buildSteps(timerBlocks ? timerAll.filter((b) => timerBlocks.includes(b.id)) : timerAll), [timerAll, timerBlocks])
   const suggestions = [...new Set((db?.sessions ?? []).map((s) => s.title).filter(Boolean))]
 
-  const openNew = useCallback((date: string) => setEditing(blankSession(date, by)), [by])
+  // il coach (o chi può modificare il piano) sceglie tra allenamento e obiettivo; l'atleta che può solo registrare aggiunge un obiettivo
+  const openNew = useCallback((date: string) => { if (canEdit) setChoiceDate(date); else if (canLog) setGoal(blankGoal(date, by)) }, [by, canEdit, canLog])
 
   return {
     openDetail: (s) => setDetailId(s.id),
@@ -60,9 +66,10 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
         <WorkoutDetail
           s={detail}
           onClose={() => setDetailId(null)}
-          canEdit={canEdit}
+          canEdit={canEdit || (!!detail && isGoal(detail.discipline) && canLog)}
           canLog={canLog}
-          onEdit={(s) => { setDetailId(null); setEditing(s) }}
+          onEdit={(s) => { setDetailId(null); if (isGoal(s.discipline)) setGoal(s); else setEditing(s) }}
+          onChooseSheet={canLog ? (s, slot) => { if (src) e.mutate(src.id, (d) => setChosenSheet(d, s.id, slot, e.by())) } : undefined}
           onFeedback={(s) => { setDetailId(null); setFbMin(undefined); setFbId(s.id) }}
           share={share}
           sheets={db?.strengthSheets}
@@ -85,11 +92,16 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           onSave={(status, f) => { if (src && fb) { e.mutate(src.id, (d) => setLog(d, fb.id, status, f, e.by())); e.announce(src.id, { type: 'log', session: { ...fb, feedback: f }, status }); e.notify(t('Feedback salvato: il coach lo vedrà alla prossima sincronizzazione')) } }} />
         <WorkoutTimer
           open={!!timerS}
-          title={timerBlocks && timerS ? timerS.blocks.filter((b) => timerBlocks.includes(b.id)).map((b) => b.title).filter(Boolean).join(' + ') || t('Timer') : timerS?.title || t('Allenamento')}
+          title={timerBlocks && timerS ? timerAll.filter((b) => timerBlocks.includes(b.id)).map((b) => b.title).filter(Boolean).join(' + ') || t('Timer') : timerS?.title || t('Allenamento')}
           steps={timerSteps}
           onClose={() => setTimerId(null)}
           onFinish={canLog && timerS && !timerBlocks ? (min) => { setTimerId(null); setFbMin(min); setFbId(timerS.id) } : undefined}
         />
+        <AddChoiceSheet open={!!choiceDate} onClose={() => setChoiceDate(null)}
+          onWorkout={() => { if (choiceDate) setEditing(blankSession(choiceDate, by)) }}
+          onGoal={() => { if (choiceDate) setGoal(blankGoal(choiceDate, by)) }} />
+        <GoalEditor initial={goal} onClose={() => setGoal(null)}
+          onSave={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Obiettivo salvato')) } }} />
         <QuickTimer open={quick} onClose={() => setQuick(false)} />
         <TemplateNameSheet s={tplFor} onSave={(name) => { if (tplFor) { e.saveTemplate(tplFor, name); e.notify(t('Modello salvato')) } }} onClose={() => setTplFor(null)} />
       </>

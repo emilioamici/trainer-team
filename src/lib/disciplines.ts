@@ -1,6 +1,6 @@
-import { Dumbbell, Route, Timer, Zap, type LucideIcon } from 'lucide-react'
+import { Dumbbell, Route, Timer, Trophy, Zap, type LucideIcon } from 'lucide-react'
 import { T, t } from '../i18n'
-import type { Discipline, Feel, Phase, SessionStatus, WorkoutBlock, WorkoutSession } from '../types'
+import type { Discipline, Feel, Phase, SessionStatus, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutSession } from '../types'
 
 export interface DisciplineInfo {
   label: string
@@ -17,6 +17,7 @@ export const DISCIPLINES: Record<Discipline, DisciplineInfo> = {
   fondo_progressivo: { label: T('Fondo Progressivo'), icon: Route, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
   corsa_intervalli: { label: T('Corsa Intervalli'), icon: Timer, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
   potenziamento: { label: T('Potenziamento'), icon: Dumbbell, badge: 'bg-warn/15 text-warn', dot: 'bg-warn', text: 'text-warn' },
+  gara: { label: T('Gara'), icon: Trophy, badge: 'bg-ink/10 text-ink', dot: 'bg-ink', text: 'text-ink' },
 }
 
 /** Le sole discipline che si possono scegliere; gli altri id restano leggibili (piani già creati) ma non si offrono più. */
@@ -25,6 +26,20 @@ export const DISCIPLINE_ORDER: Discipline[] = ['fondo_lento', 'fondo_veloce', 'f
 /** Corsa continua («i fondi»): si imposta un obiettivo e si registra il passo medio. */
 export const isFondo = (d: Discipline) => d === 'fondo_lento' || d === 'fondo_veloce' || d === 'fondo_progressivo'
 export const isRun = (d: Discipline) => isFondo(d) || d === 'corsa_intervalli'
+/** Obiettivo (gara): non è un allenamento del coach, lo aggiungono e modificano coach e atleta. */
+export const isGoal = (d: Discipline) => d === 'gara'
+/** Tipi di obiettivo (per ora solo la gara). */
+export const GOAL_KINDS: { id: Discipline; label: string }[] = [{ id: 'gara', label: T('Gara') }]
+
+/** Scheda da fare: quella assegnata dal coach, altrimenti quella scelta dall'atleta (prima o nel feedback). */
+export const sheetSlotOf = (s: WorkoutSession): SheetSlot | undefined =>
+  s.discipline === 'potenziamento' ? s.sheet ?? s.chosenSheet ?? s.feedback?.sheet : undefined
+export const sheetOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): StrengthSheet | undefined => {
+  const slot = sheetSlotOf(s)
+  return slot ? sheets?.find((x) => x.slot === slot) : undefined
+}
+/** Blocchi per il timer: quelli dell'allenamento più quelli della scheda da fare. */
+export const timerBlocksOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): WorkoutBlock[] => [...s.blocks, ...(sheetOf(s, sheets)?.blocks ?? [])]
 
 export const PHASES: Record<Phase, string> = {
   warmup: T('Riscaldamento'),
@@ -65,7 +80,7 @@ export const phaseNames = (d: Discipline): Record<Phase, string> => (d === 'cors
  */
 export const printBlocks = (s: WorkoutSession): WorkoutBlock[] => {
   const extra: WorkoutBlock[] = []
-  if (isFondo(s.discipline) && s.target && (s.target.distance || s.target.duration || s.target.pace)) {
+  if ((isFondo(s.discipline) || s.discipline === 'gara') && s.target && (s.target.distance || s.target.duration || s.target.pace)) {
     extra.push({ id: `${s.id}-target`, phase: 'main', title: t('Obiettivo'), ...(s.target.distance ? { distance: s.target.distance } : {}), ...(s.target.duration ? { duration: s.target.duration } : {}), ...(s.target.pace ? { pace: s.target.pace } : {}) })
   }
   if (s.discipline === 'potenziamento' && s.sheet) extra.push({ id: `${s.id}-sheet`, phase: 'main', title: t('Scheda {n}', { n: s.sheet }) })

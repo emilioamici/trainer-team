@@ -2,7 +2,8 @@ export type UserRole = 'athlete' | 'coach'
 
 export type TargetKind = 'individual' | 'group'
 
-export type Discipline = 'fondo_lento' | 'fondo_veloce' | 'fondo_progressivo' | 'corsa_intervalli' | 'potenziamento'
+/** 'gara' = obiettivo dell'atleta (per ora l'unico tipo): occupa una giornata del piano, la aggiungono e modificano coach e atleta. */
+export type Discipline = 'fondo_lento' | 'fondo_veloce' | 'fondo_progressivo' | 'corsa_intervalli' | 'potenziamento' | 'gara'
 
 export type Phase = 'warmup' | 'main' | 'cooldown'
 export type SessionStatus = 'planned' | 'done' | 'partial' | 'skipped'
@@ -74,6 +75,8 @@ export interface WorkoutSession {
   target?: RunTarget
   /** potenziamento: quale scheda (1, 2, 3) condivisa con l'atleta */
   sheet?: SheetSlot
+  /** potenziamento senza scheda del coach: la scheda che l'atleta sceglie di fare (parte «log», la scrive l'atleta) */
+  chosenSheet?: SheetSlot
   coachNotes: string
   createdBy: UserRole
   // parte "piano" (coach/autore) e parte "log" (atleta) hanno marche temporali separate:
