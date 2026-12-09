@@ -124,7 +124,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   ok(houses.has(f.id), 'il piano dell’atleta è registrato sul ponte dal coach')
   await cp.keyboard.press('Escape')
   await cp.getByRole('button', { name: /Vedi piano/ }).first().click(); await cp.waitForSelector('text=Piano')
-  await cp.getByRole('button', { name: 'Nuovo allenamento' }).click(); await cp.getByLabel('Titolo').fill('Test 10 km'); await cp.getByRole('button', { name: 'Salva', exact: true }).click()
+  await cp.getByRole('button', { name: 'Nuovo allenamento' }).click(); await cp.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await cp.getByLabel('Titolo').fill('Test 10 km'); await cp.getByRole('button', { name: 'Salva', exact: true }).click()
   await sleep(3500)
 
   // ---- ATLETA: solo il codice, chiave API del Picker NON valida ----

@@ -48,7 +48,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/session-sheet-chosen.png` })
   await det2.getByRole('button', { name: 'Avvia timer' }).click(); await p.waitForTimeout(600)
   ok(await p.getByRole('dialog').last().innerText().then((x) => x.length > 0), 'il timer parte con gli esercizi della scheda')
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+  await p.getByRole('button', { name: 'Chiudi timer' }).click(); await p.waitForTimeout(500)
   if (await p.getByRole('dialog').count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(400) }
   await p.locator('main').getByText('Palestra libera').first().click(); await p.waitForTimeout(500)
   await p.getByRole('button', { name: /Completa & inserisci feedback/ }).first().click(); await p.waitForTimeout(500)

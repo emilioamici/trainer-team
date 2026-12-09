@@ -23,7 +23,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   // Piano: editor allenamento e import
   await nav('Piano'); await p.waitForSelector('[aria-label="Nuovo allenamento"]')
-  await p.getByRole('button', { name: 'Nuovo allenamento' }).click(); await p.waitForTimeout(800); await check('editor allenamento')
+  await p.getByRole('button', { name: 'Nuovo allenamento' }).click(); await p.waitForTimeout(400); await p.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await p.waitForTimeout(800); await check('editor allenamento')
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   await p.getByRole('button', { name: 'Importa / Esporta' }).click(); await p.getByRole('tab', { name: 'Importa' }).click(); await p.waitForTimeout(500); await check('importa')
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
