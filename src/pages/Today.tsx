@@ -3,11 +3,12 @@ import { CalendarOff, Check, ChevronDown, Download, Plus, Timer, UserCheck } fro
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { StravaBadge } from '../components/StravaBadge'
-import { BlockList, FeedbackSummary, RunTargetView, fitLabels, saveFit } from '../components/Workout'
+import { BlockList, FeedbackSummary, RunTargetView, SheetChooser, fitLabels, saveFit } from '../components/Workout'
+import { setChosenSheet } from '../lib/db'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
 import { fitFilesFor } from '../lib/fit'
-import { DISCIPLINES, isFondo, isRun, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { DISCIPLINES, isFondo, isGoal, isRun, sheetOf, sheetSlotOf, STATUS_BADGE, STATUS_LABEL, timerBlocksOf } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
 import type { WorkoutSession } from '../types'
 
@@ -15,7 +16,7 @@ const CLOSED_KEY = 'trainer:today_closed'
 const readClosed = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
 
 export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void }) {
-  const { src, db, canEdit, canLog, role } = useActive()
+  const { e, src, db, canEdit, canLog, role } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const [closed, setClosed] = useState<string[]>(readClosed)
   const toggle = (id: string) => setClosed((c) => {
@@ -55,15 +56,21 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         {!open && s.blocks.length > 0 && <p className="text-xs text-muted">{s.blocks.length === 1 ? t('1 esercizio') : t('{n} esercizi', { n: s.blocks.length })}</p>}
         {open && <>
         {s.coachNotes && <p className="rounded-xl bg-brand/10 px-3 py-2 text-sm"><span className="font-semibold text-brand">{t('Note del coach')}: </span>{s.coachNotes}</p>}
-        {isFondo(s.discipline) && <RunTargetView target={s.target} />}
+        {(isFondo(s.discipline) || isGoal(s.discipline)) && <RunTargetView target={s.target} />}
         {isFondo(s.discipline) && fitFilesFor(s, fitLabels()).map((f) => <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}><Download size={14} />{f.label}</button>)}
-        {s.discipline === 'potenziamento' && s.sheet && <p className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold" data-testid="sheet-ref">{t('Scheda {n}', { n: s.sheet })}{db.strengthSheets?.find((x) => x.slot === s.sheet) ? ` · ${db.strengthSheets.find((x) => x.slot === s.sheet)!.name}` : ''}</p>}
+        {s.discipline === 'potenziamento' && !s.sheet && canLog && (db.strengthSheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={db.strengthSheets!} onChoose={(x, slot) => e.mutate(src.id, (d) => setChosenSheet(d, x.id, slot, e.by()))} />}
+        {sheetSlotOf(s) && (
+          <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="sheet-ref">
+            <p className="text-sm font-semibold">{t('Scheda {n}', { n: sheetSlotOf(s)! })}{sheetOf(s, db.strengthSheets) ? ` · ${sheetOf(s, db.strengthSheets)!.name}` : ''}</p>
+            {sheetOf(s, db.strengthSheets) && <div className="mt-2"><BlockList blocks={sheetOf(s, db.strengthSheets)!.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} /></div>}
+          </div>
+        )}
         <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} fits={fitFilesFor(s, fitLabels())} onTimer={(canLog || canEdit) && !isRun(s.discipline) ? (ids) => sheets.openTimer(s, ids) : undefined} />
         <FeedbackSummary fb={s.feedback} status={s.status} sheets={db.strengthSheets} />
         <div className="flex gap-2">
-          {(canLog || canEdit) && s.blocks.length > 0 && !isRun(s.discipline) && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
-          {canLog && <button data-tour="today-feedback" className={`btn flex-1 !py-2.5 ${s.status === 'planned' ? 'btn-primary' : 'btn-soft'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}</button>}
-          {canEdit && <button className="btn btn-soft" onClick={() => sheets.openDetail(s)}>{t('Dettagli')}</button>}
+          {(canLog || canEdit) && timerBlocksOf(s, db.strengthSheets).length > 0 && !isRun(s.discipline) && <button data-tour="today-timer" className="btn btn-soft !py-2.5" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
+          {canLog && <button data-tour="today-feedback" className={`btn flex-1 !py-2.5 ${s.status === 'planned' ? 'btn-primary' : 'btn-soft'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{isGoal(s.discipline) ? (s.status === 'planned' ? t('Inserisci il risultato') : t('Modifica il risultato')) : s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}</button>}
+          {(canEdit || (isGoal(s.discipline) && canLog)) && <button className="btn btn-soft" onClick={() => sheets.openDetail(s)}>{t('Dettagli')}</button>}
         </div>
         </>}
       </article>

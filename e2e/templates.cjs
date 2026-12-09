@@ -10,7 +10,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
   await p.goto(BASE); await p.waitForSelector('text=Oggi')
   await p.getByRole('button', { name: 'Piano' }).first().click(); await p.waitForTimeout(600)
-  const newSession = async () => { await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(500); return p.getByRole('dialog', { name: 'Nuovo allenamento' }) }
+  const newSession = async () => { await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(400); await p.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await p.waitForTimeout(400); return p.getByRole('dialog', { name: 'Nuovo allenamento' }) }
 
   // senza modelli, nel nuovo allenamento non c'è «Da modello»
   let ed = await newSession()

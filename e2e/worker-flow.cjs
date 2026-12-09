@@ -112,6 +112,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   await cp.keyboard.press('Escape')
   await cp.getByRole('button', { name: /Vedi piano/ }).first().click(); await cp.waitForSelector('text=Piano')
   await cp.getByRole('button', { name: 'Nuovo allenamento' }).click()
+  await cp.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click();
   await cp.getByLabel('Titolo').fill('Test 10 km'); await cp.getByRole('button', { name: 'Salva', exact: true }).click()
   await sleep(4500)
   const n1 = log.filter((x) => x.startsWith('notify:'))

@@ -17,7 +17,7 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export const PHASES_LIST = ['warmup', 'main', 'cooldown'] as const
-export const DISCIPLINES_LIST = ['fondo_lento', 'fondo_veloce', 'fondo_progressivo', 'corsa_intervalli', 'potenziamento'] as const
+export const DISCIPLINES_LIST = ['fondo_lento', 'fondo_veloce', 'fondo_progressivo', 'corsa_intervalli', 'potenziamento', 'gara'] as const
 /** Le vecchie discipline (file già salvati, import) si traducono nelle cinque attuali. */
 const LEGACY_DISCIPLINE: Record<string, Discipline> = { run_long: 'fondo_lento', run_quality: 'corsa_intervalli' }
 export const parseDiscipline = (v: unknown, fallback: Discipline = 'potenziamento'): Discipline =>
@@ -170,6 +170,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
   const attendance = Array.isArray(raw.attendance) ? raw.attendance.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : undefined
   const target = parseTarget(raw.target)
   const sheet = parseSlot(raw.sheet)
+  const chosenSheet = parseSlot(raw.chosenSheet)
   return {
     id: str(raw.id) || uid('s-'),
     date: str(raw.date),
@@ -178,6 +179,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
     blocks,
     ...(target ? { target } : {}),
     ...(sheet ? { sheet } : {}),
+    ...(chosenSheet ? { chosenSheet } : {}),
     coachNotes: str(raw.coachNotes),
     createdBy: raw.createdBy === 'athlete' ? 'athlete' : 'coach',
     planUpdatedAt: str(raw.planUpdatedAt) || base,
@@ -290,7 +292,7 @@ export const mergeSession = (a: WorkoutSession, b: WorkoutSession): WorkoutSessi
   const log = newerOrEqual(a.logUpdatedAt, b.logUpdatedAt) ? a : b
   return {
     ...plan,
-    status: log.status, feedback: log.feedback, logUpdatedAt: log.logUpdatedAt,
+    status: log.status, feedback: log.feedback, logUpdatedAt: log.logUpdatedAt, chosenSheet: log.chosenSheet,
     attendance: newerOrEqual(a.planUpdatedAt, b.planUpdatedAt) ? (a.attendance ?? b.attendance) : (b.attendance ?? a.attendance),
     updatedAt: a.updatedAt > b.updatedAt ? a.updatedAt : b.updatedAt,
   }
@@ -381,6 +383,15 @@ export const setLog = (db: TrainingPlanDatabase, id: string, status: SessionStat
   }
 }
 
+/** L'atleta sceglie quale scheda fare (parte «log»: non tocca il piano del coach). */
+export const setChosenSheet = (db: TrainingPlanDatabase, id: string, slot: SheetSlot | undefined, by: string): TrainingPlanDatabase => {
+  const now = nowISO()
+  return { ...db, meta: touch(db, by), sessions: db.sessions.map((s) => (s.id === id ? { ...s, chosenSheet: slot, logUpdatedAt: now, updatedAt: now } : s)) }
+}
+
+/** Nuovo obiettivo (per ora solo «gara») nel giorno indicato. */
+export const blankGoal = (date: string, createdBy: UserRole): WorkoutSession => ({ ...blankSession(date, createdBy), discipline: 'gara' })
+
 // ---------- test e misurazioni ----------
 export const newMeasurement = (input: { date: string; metric: string; value: number; label?: string; unit?: string; note?: string }): Measurement => ({
   id: uid('m-'), date: input.date, metric: input.metric, value: input.value,
@@ -431,7 +442,7 @@ export const duplicateSession = (s: WorkoutSession, date: string): WorkoutSessio
   const ss = new Map<string, string>()
   const remap = (id?: string) => (id ? (ss.get(id) ?? (ss.set(id, uid('ss-')), ss.get(id)!)) : undefined)
   return {
-    ...s, id: uid('s-'), date, status: 'planned', feedback: null,
+    ...s, id: uid('s-'), date, status: 'planned', feedback: null, chosenSheet: undefined,
     blocks: s.blocks.map((b) => ({ ...b, id: uid('b-'), ...(b.supersetId ? { supersetId: remap(b.supersetId) } : {}) })), planUpdatedAt: now, logUpdatedAt: now, updatedAt: now,
   }
 }

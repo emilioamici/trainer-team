@@ -20,7 +20,7 @@ const TONE = { good: 'text-inc', near: 'text-warn', none: '' } as const
 const DOT = { good: '🟢 ', near: '🟡 ', none: '' } as const
 
 /** Atleta: sceglie un'attività Strava del giorno e ne porta i risultati nel feedback; per le corse a intervalli può assegnare i giri alle fasi. */
-export function StravaPicker({ open, date, interval, run = true, plan, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; plan?: { km?: number; phases: Partial<Record<Phase, number>> }; onClose: () => void; onPick: (p: StravaPick) => void }) {
+export function StravaPicker({ open, date, interval, run = true, all = false, plan, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; /** gara: tutte le attività (corsa o no) */ all?: boolean; plan?: { km?: number; phases: Partial<Record<Phase, number>> }; onClose: () => void; onPick: (p: StravaPick) => void }) {
   const [state, setState] = useState<'load' | 'off' | 'ok'>('load')
   const [acts, setActs] = useState<StravaActivity[]>([])
   const [err, setErr] = useState('')
@@ -37,10 +37,10 @@ export function StravaPicker({ open, date, interval, run = true, plan, onClose, 
     void (async () => {
       try {
         if (!(await stravaStatus()).connected) { setState('off'); return }
-        setActs(filterBySport(await listActivities(date), run)); setState('ok')
+        setActs(all ? await listActivities(date) : filterBySport(await listActivities(date), run)); setState('ok')
       } catch (x) { setErr(x instanceof Error ? x.message : String(x)); setState('ok') }
     })()
-  }, [open, date, run])
+  }, [open, date, run, all])
 
   const whole = (a: StravaActivity) => resultOf(a.distanceM, a.movingS)
   const choose = async (a: StravaActivity) => {
@@ -96,7 +96,7 @@ export function StravaPicker({ open, date, interval, run = true, plan, onClose, 
         )}
         {state === 'ok' && !sel && !(interval && mode === 'phases' && acts.length > 0) && (
           acts.length === 0 && !err
-            ? <p className="text-sm text-muted">{run ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
+            ? <p className="text-sm text-muted">{run || all ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
             : <ul className="space-y-2">
                 {acts.map((a) => {
                   const m = matchLevel(a, date, plan?.km)

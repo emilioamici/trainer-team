@@ -6,7 +6,7 @@ import { clock, plannedKm } from '../lib/stravaMap'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { useEngine } from '../state/store'
 import { stravaAvailable } from '../services/stravaService'
-import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isRun, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isGoal, isRun, sheetOf, sheetSlotOf, timerBlocksOf, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
 import { parseNum, saveFile } from '../lib/files'
 import { fitFilesFor, type FitFile } from '../lib/fit'
@@ -138,6 +138,19 @@ export function SplitsList({ splits }: { splits: Split[] }) {
   )
 }
 
+/** L'atleta sceglie prima quale scheda fare (se il coach non l'ha assegnata): così ha gli esercizi e il timer. */
+export function SheetChooser({ s, sheets, onChoose }: { s: WorkoutSession; sheets: StrengthSheet[]; onChoose: (s: WorkoutSession, slot: SheetSlot | undefined) => void }) {
+  return (
+    <Field label={t('Quale scheda fai?')}>
+      <select className="input" value={s.chosenSheet ?? s.feedback?.sheet ?? ''} aria-label={t('Scheda da fare')} data-testid="sheet-chooser"
+        onChange={(e) => onChoose(s, e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
+        <option value="">{t('Nessuna scheda')}</option>
+        {sheets.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
+      </select>
+    </Field>
+  )
+}
+
 /** Risultati per fase (Warm up · Main set · Cool down) di una corsa a intervalli. */
 export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['phases']> }) {
   return (
@@ -235,6 +248,8 @@ interface DetailProps {
   onSaveTemplate?: (s: WorkoutSession) => void
   /** condivisione dell'allenamento: testo per WhatsApp, copia del testo, PDF da stampare */
   sheets?: StrengthSheet[]
+  /** atleta: sceglie la scheda da fare quando il coach non l'ha assegnata */
+  onChooseSheet?: (s: WorkoutSession, slot: SheetSlot | undefined) => void
   share?: { whatsapp: (s: WorkoutSession) => void; copy: (s: WorkoutSession) => void; pdf: (s: WorkoutSession) => void; pdfBusy: boolean; pdfReady: boolean; pdfSave: () => void }
 }
 
@@ -251,6 +266,7 @@ export function WorkoutDetail({
   onSaveTemplate,
   share,
   sheets,
+  onChooseSheet,
 }: DetailProps) {
   const [ask, setAsk] = useState(false)
   const d = s ? DISCIPLINES[s.discipline] : null
@@ -258,7 +274,10 @@ export function WorkoutDetail({
   const fitFiles = s ? fitFilesFor(s, fitLabels()) : []
   const run = !!s && isRun(s.discipline)
   const [shareOpen, setShareOpen] = useState(false)
-  const sheet = s?.sheet ? sheets?.find((x) => x.slot === s.sheet) : undefined
+  const slot = s ? sheetSlotOf(s) : undefined
+  const sheet = s ? sheetOf(s, sheets) : undefined
+  const timerCount = s ? timerBlocksOf(s, sheets).length : 0
+  const goal = !!s && isGoal(s.discipline)
 
   const shareBlock = share && s ? (
               <div className="space-y-2">
@@ -282,14 +301,14 @@ export function WorkoutDetail({
         onClose={onClose}
         title={s?.title || t('Allenamento')}
         footer={
-          s && (canLog || (!run && onStartTimer && s.blocks.length > 0) || (run && share)) && (
+          s && (canLog || (!run && onStartTimer && timerCount > 0) || (run && share)) && (
             <div className="flex gap-2">
               {run && share && (
                 <button className="btn btn-soft flex-1 !py-3" onClick={() => setShareOpen(true)}>
                   <Share2 size={18} />{t('Condividi')}
                 </button>
               )}
-              {!run && onStartTimer && s.blocks.length > 0 && (
+              {!run && !goal && onStartTimer && timerCount > 0 && (
                 <button className="btn btn-soft flex-1 !py-3" onClick={() => onStartTimer(s)}>
                   <Timer size={18} />{t('Avvia timer')}
                 </button>
@@ -297,7 +316,7 @@ export function WorkoutDetail({
               {canLog && (
                 <button className="btn btn-primary flex-[2] !py-3" onClick={() => onFeedback(s)}>
                   <Check size={18} />
-                  {s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}
+                  {goal ? (s.status === 'planned' ? t('Inserisci il risultato') : t('Modifica il risultato')) : s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}
                 </button>
               )}
             </div>
@@ -321,14 +340,15 @@ export function WorkoutDetail({
               </p>
             )}
 
-            {isFondo(s.discipline) && <RunTargetView target={s.target} />}
-            {s.discipline === 'potenziamento' && s.sheet && (
+            {(isFondo(s.discipline) || goal) && <RunTargetView target={s.target} />}
+            {s.discipline === 'potenziamento' && !s.sheet && onChooseSheet && (sheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={sheets!} onChoose={onChooseSheet} />}
+            {s.discipline === 'potenziamento' && slot && (
               <div className="rounded-2xl border border-line bg-surface p-3" data-testid="sheet-ref">
-                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warn" />{t('Scheda {n}', { n: s.sheet })}{sheet ? ` · ${sheet.name}` : ''}</p>
+                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warn" />{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
                 {sheet ? (
                   <div className="mt-2 space-y-2">
                     {sheet.notes && <p className="text-xs text-muted whitespace-pre-wrap">{sheet.notes}</p>}
-                    <BlockList blocks={sheet.blocks} />
+                    <BlockList blocks={sheet.blocks} onTimer={onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
                   </div>
                 ) : <p className="mt-1 text-xs text-muted">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
               </div>
@@ -336,7 +356,7 @@ export function WorkoutDetail({
 
             {s.blocks.length ? (
               <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} fits={fitFiles} onTimer={!run && onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
-            ) : !isFondo(s.discipline) && !(s.discipline === 'potenziamento' && s.sheet) ? (
+            ) : !isFondo(s.discipline) && !goal && !(s.discipline === 'potenziamento' && slot) ? (
               <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
             ) : null}
 
@@ -363,16 +383,16 @@ export function WorkoutDetail({
                   <Pencil size={16} />
                   {t('Modifica')}
                 </button>
-                <button className="btn btn-soft flex-1" onClick={() => onDuplicate(s)}>
+                {!goal && <button className="btn btn-soft flex-1" onClick={() => onDuplicate(s)}>
                   <Copy size={16} />
                   {t('Duplica')}
-                </button>
+                </button>}
                 <button className="btn btn-danger" onClick={() => setAsk(true)} aria-label={t('Elimina')}>
                   <Trash2 size={16} />
                 </button>
               </div>
             )}
-            {canEdit && onSaveTemplate && s.blocks.length > 0 && (
+            {canEdit && !goal && onSaveTemplate && s.blocks.length > 0 && (
               <button className="btn btn-ghost w-full" onClick={() => onSaveTemplate(s)}>
                 <BookmarkPlus size={16} />{t('Salva come modello')}
               </button>
@@ -1026,14 +1046,14 @@ function FeedbackForm({
   sheets?: StrengthSheet[]
 }) {
   const fb = s.feedback
-  const [doneSheet, setDoneSheet] = useState<SheetSlot | undefined>(fb?.sheet)
+  const [doneSheet, setDoneSheet] = useState<SheetSlot | undefined>(fb?.sheet ?? s.chosenSheet)
   const askSheet = s.discipline === 'potenziamento' && !s.sheet && (sheets?.length ?? 0) > 0
   const [status, setStatus] = useState<SessionStatus>(s.status === 'planned' ? 'done' : s.status)
   const [dur, setDur] = useState((fb?.durationMin ?? defaultDurationMin)?.toString() ?? '')
   const [rpe, setRpe] = useState<number | undefined>(fb?.rpe)
   const [feel, setFeel] = useState(fb?.feel)
   const [comment, setComment] = useState(fb?.comment ?? '')
-  const run = isRun(s.discipline)
+  const run = isRun(s.discipline) || isGoal(s.discipline) // la gara: distanza, tempo e passo come una corsa
   const [km, setKm] = useState(fb?.distanceKm?.toString() ?? '')
   const [pace, setPace] = useState(fb?.avgPace ?? '')
   const skipped = status === 'skipped'
@@ -1098,7 +1118,7 @@ function FeedbackForm({
               {stravaOn && (
                 <>
                   <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
-                  <StravaPicker open={stravaOpen} date={s.date} run plan={plannedKm(s)} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
+                  <StravaPicker open={stravaOpen} date={s.date} run all={isGoal(s.discipline)} plan={plannedKm(s)} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
                 </>
               )}
               {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}

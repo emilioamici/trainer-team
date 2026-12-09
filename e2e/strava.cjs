@@ -45,7 +45,7 @@ const W = 'https://worker.test'
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   // ---- Piano: corsa a intervalli del 2 marzo 2026 → feedback ----
   await p.getByRole('navigation').getByRole('button', { name: 'Piano', exact: true }).click(); await p.waitForTimeout(500)
-  await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(500)
+  await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(400); await p.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await p.waitForTimeout(400)
   const ed = p.getByRole('dialog', { name: 'Nuovo allenamento' })
   await ed.getByRole('combobox', { name: 'Disciplina' }).selectOption('corsa_intervalli')
   await ed.getByRole('textbox').first().fill('Ripetute del lunedì')
@@ -103,7 +103,7 @@ const W = 'https://worker.test'
 
   // ---- potenziamento: solo le attività non di corsa, solo la durata ----
   await p.getByRole('navigation').getByRole('button', { name: 'Piano', exact: true }).click(); await p.waitForTimeout(500)
-  await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(500)
+  await p.locator('[data-tour="plan-add"]').click(); await p.waitForTimeout(400); await p.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await p.waitForTimeout(400)
   const ed3 = p.getByRole('dialog', { name: 'Nuovo allenamento' })
   await ed3.getByRole('textbox').first().fill('Palestra del lunedì')
   await ed3.getByRole('button', { name: 'Salva', exact: true }).click(); await p.waitForTimeout(700)

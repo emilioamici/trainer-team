@@ -11,6 +11,7 @@ const DISC: Record<string, { it: string; en: string }> = {
   fondo_veloce: { it: 'corsa continua veloce: fondo medio, soglia, ritmo gara continuo', en: 'fast steady running: tempo, threshold, continuous race pace' },
   fondo_progressivo: { it: 'corsa continua a ritmo crescente: progressivo, fartlek crescente', en: 'steady running with increasing pace: progression run' },
   corsa_intervalli: { it: 'ripetute e intervalli di corsa: warm up, uno o più main set (ripetute × distanza a un passo, con recupero), cool down', en: 'running intervals: warm up, one or more main sets (reps × distance at a pace, with recovery), cool down' },
+  gara: { it: 'gara o competizione (obiettivo dell’atleta): nome della gara, in "target" distanza e tempo obiettivo; niente blocchi', en: 'race or competition (the athlete’s goal): race name, distance and target time in "target"; no blocks' },
   potenziamento: { it: 'palestra e potenziamento: schede di forza, pesi, core, pliometria, mobilità', en: 'gym and strengthening: strength sheets, weights, core, plyometrics, mobility' },
 }
 export const disciplineHint = (id: string, lang: 'it' | 'en') => DISC[id]?.[lang]

@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.83',
+    date: '2026-12-09',
+    title: { it: 'Obiettivi (gara) e scheda scelta prima', en: 'Goals (race) and sheet picked in advance' },
+    items: [
+      { it: 'Il tasto + del Piano chiede se aggiungere un allenamento o un obiettivo. Per ora l’obiettivo è la gara: nome, giorno, distanza e tempo obiettivo; coach e atleta la aggiungono e la modificano, e il risultato si compila anche da Strava.', en: 'The Plan + button asks whether to add a workout or a goal. For now the goal is a race: name, day, distance and target time; coach and athlete add and edit it, and the result can be filled from Strava.' },
+      { it: 'Nelle sessioni di forza senza scheda del coach l’atleta sceglie prima quale scheda fare: vede gli esercizi e può usare il timer.', en: 'In strength sessions without a sheet from the coach, the athlete picks the sheet in advance: they see the exercises and can use the timer.' },
+    ],
+  },
+  {
     version: '1.0.82',
     date: '2026-12-08',
     title: { it: 'Cinque schede per atleta', en: 'Five sheets per athlete' },

@@ -88,7 +88,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
                     )}
                     {ss.some((x) => x.feedback?.strava || x.feedback?.phases && Object.values(x.feedback.phases).some((p) => p?.strava)) && <StravaBadge label={false} />}
                     {ss.length > 0 && <Badge className={`shrink-0 !text-[11px] ${tone}`}>{badge}</Badge>}
-                    {canEdit && <button className="icon-btn !min-h-7 !min-w-7 !p-1" onClick={() => sheets.openNew(d)} aria-label={t('Aggiungi allenamento')}><Plus size={15} /></button>}
+                    {(canEdit || canLog) && <button className="icon-btn !min-h-7 !min-w-7 !p-1" onClick={() => sheets.openNew(d)} aria-label={canEdit ? t('Aggiungi allenamento o obiettivo') : t('Aggiungi obiettivo')}><Plus size={15} /></button>}
                   </div>
                   {open && ss.length > 0 && <div className="divide-y divide-line/60">{ss.map((s) => <WorkoutRow key={s.id} flat hideStatus={ss.length === 1} s={s} onClick={() => sheets.openDetail(s)} />)}</div>}
                 </section>
@@ -118,7 +118,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
         </div>
       )}
 
-      {canEdit && (
+      {(canEdit || canLog) && (
         <Fixed><m.button data-tour="plan-add" whileTap={{ scale: 0.9 }} onClick={() => sheets.openNew(cursor.slice(0, 7) === today.slice(0, 7) && view === 'month' ? today : view === 'week' ? (weekDays(start).includes(today) ? today : start) : cursor)}
           className="fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-onbrand md:right-10" style={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom))', boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 20px -8px rgb(var(--brand) / 0.7)' }} aria-label={t('Nuovo allenamento')}>
           <Plus size={26} />
