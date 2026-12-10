@@ -14,11 +14,11 @@ export const loadLogoDataUrl = (): Promise<string | undefined> => {
 }
 
 let mascotCache: Promise<string | undefined> | null = null
-/** La mascotte del coach come PNG (data URL) per il PDF: jsPDF non legge il WebP, quindi passa da un canvas. Facoltativa. */
+/** La mascotte del coach a mezzobusto (con la felpa) come PNG (data URL) per il PDF: jsPDF non legge il WebP, quindi passa da un canvas. Facoltativa. */
 export const loadCoachMascotDataUrl = (): Promise<string | undefined> => {
   mascotCache ??= (async () => {
     try {
-      const r = await fetch(`${import.meta.env.BASE_URL}brand/mascot-coach-face.webp`)
+      const r = await fetch(`${import.meta.env.BASE_URL}brand/mascot-coach-bust.webp`)
       if (!r.ok) return undefined
       const bmp = await createImageBitmap(await r.blob())
       const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height

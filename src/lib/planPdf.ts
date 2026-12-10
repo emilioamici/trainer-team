@@ -190,9 +190,16 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
 
   // --- intestazione di pagina: titolo, mascotte e nome del coach, settimana e atleta ---
   const TOP = M + 22 // dove parte la tabella
+  const MASCOT_H = 21 // mm: dal margine alto fin quasi alla tabella
   const pageHeader = (label: string, value: string) => {
     let rx = W - M
-    if (opts.mascotDataUrl) { try { doc.addImage(opts.mascotDataUrl, 'PNG', W - M - 15, M - 3, 15, 15); rx = W - M - 17 } catch { /* facoltativa */ } }
+    if (opts.mascotDataUrl) {
+      // mascotte a mezzobusto: alta quanto l'intestazione, larga secondo le sue proporzioni
+      try {
+        const p = doc.getImageProperties(opts.mascotDataUrl), h = MASCOT_H, w = h * (p.width / p.height)
+        doc.addImage(opts.mascotDataUrl, 'PNG', W - M - w, M - 3, w, h); rx = W - M - w - 2
+      } catch { /* facoltativa */ }
+    }
     const coachLine = coach ? `${t('Coach')}: ${coach}` : ''
     if (coachLine) txt(coachLine, rx, M + 2.6, { fs: 9.5, bold: true, color: INK, align: 'right' })
     const titleW = rx - M - (coachLine ? width(coachLine, 9.5, true) + 6 : 0)
@@ -209,7 +216,7 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
       stroke(LINE, 0.3); doc.line(x + lw, y0 + 4.6, x + w, y0 + 4.6)
     }
     field(label, value, M, 78)
-    field(t('Atleta').toUpperCase(), [a.name, focusText(a.focus)].filter(Boolean).join(' · '), M + 84, CW - 84)
+    field(t('Atleta').toUpperCase(), [a.name, focusText(a.focus)].filter(Boolean).join(' · '), M + 84, rx - M - 84)
   }
   const tableHead = (yy: number) => {
     fill(HEAD); doc.rect(M, yy, CW, 8, 'F')
