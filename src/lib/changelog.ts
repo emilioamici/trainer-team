@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.85',
+    date: '2026-12-10',
+    title: { it: 'PDF: una settimana per pagina', en: 'PDF: one week per page' },
+    items: [
+      { it: 'Il PDF del piano è una tabella settimanale, una settimana per foglio: giorno, focus, esercizi, serie × rip, target/carico, durata/recupero. Ogni esercizio ha i suoi valori sulla stessa riga.', en: 'The plan PDF is a weekly table, one week per page: day, focus, exercises, sets × reps, target/load, duration/rest. Each exercise has its values on the same row.' },
+      { it: 'Restano i colori delle discipline; in testa la mascotte e il nome del coach, in fondo il volume della settimana (allenamenti, km previsti e, con il feedback, svolti, km, tempo e RPE medio).', en: 'Discipline colours stay; the coach mascot and name are at the top, the week’s volume at the bottom (workouts, planned km and, with feedback, done, km, time and average RPE).' },
+      { it: 'Le schede di potenziamento collegate si stampano con i loro esercizi. Se la settimana è piena il testo si rimpicciolisce per stare in una pagina.', en: 'Linked strength sheets are printed with their exercises. A busy week shrinks its text to fit one page.' },
+    ],
+  },
+  {
     version: '1.0.84',
     date: '2026-12-10',
     title: { it: 'Excel letto senza AI', en: 'Excel read without AI' },

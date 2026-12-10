@@ -1,15 +1,15 @@
 import type { jsPDF } from 'jspdf'
 import { locale, T, t } from '../i18n'
 import type { Discipline, TrainingPlanDatabase, WorkoutBlock, WorkoutSession } from '../types'
-import { getGroupColor } from './branding'
 import { addDays, fmtDay, weekStart } from './dates'
 import { focusText } from './labels'
-import { DISCIPLINES, FEELS, PHASE_ORDER, STATUS_LABEL, printBlocks, phaseNames } from './disciplines'
+import { DISCIPLINES, FEELS, PHASE_ORDER, STATUS_LABEL, printBlocks, phaseNames, sheetOf } from './disciplines'
+import { plannedKm } from './stravaMap'
 import { groupBlocks } from './timer'
 
 /**
- * PDF del piano completo, pensato per la stampa: pagina bianca, solo filetti colorati (ogni colore ha anche l'etichetta
- * scritta, quindi si legge anche in bianco e nero). A4 verticale, settimane → allenamenti → blocchi, piè di pagina su ogni pagina.
+ * PDF del piano, pensato per la stampa: A4 verticale, una settimana per pagina in una tabella; i colori delle discipline hanno
+ * sempre anche l'etichetta scritta, quindi si legge anche in bianco e nero. Piè di pagina su ogni pagina.
  * La libreria (jsPDF) si carica solo quando serve.
  */
 
@@ -79,7 +79,6 @@ export type RGB = [number, number, number]
 export const hexRgb = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
 
 export const W = 210, H = 297, M = 14, CW = W - M * 2
-const BOTTOM = H - 18 // sotto questa quota c'è il piè di pagina
 export const PT = 0.3528 // mm per punto tipografico
 export const LH = 1.28
 export const lineH = (fs: number) => fs * PT * LH
@@ -95,6 +94,10 @@ export interface PlanPdfOptions {
   sessionIds?: string[]
   /** aggiunge a ogni allenamento già svolto stato, durata, distanza, RPE, sensazione e commento dell'atleta */
   withFeedback?: boolean
+  /** mascotte del coach (data URL PNG) in alto a destra: facoltativa */
+  mascotDataUrl?: string
+  /** nome del coach («Coach: …»); senza, quello salvato nel piano */
+  coachName?: string
 }
 
 /** Gli allenamenti da stampare, in ordine di data, secondo le opzioni. */
@@ -119,36 +122,65 @@ export const feedbackSummary = (s: WorkoutSession): { head: string; comment: str
   return { head, comment: fb?.comment?.trim() ?? '' }
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? t(one) : t(many, { n }))
+// ---------- tabella settimanale ----------
+/** Colonne della tabella: larghezze in mm (totale = CW). */
+const COLS = [
+  { key: 'day', label: T('Giorno'), w: 22 },
+  { key: 'focus', label: T('Focus'), w: 26 },
+  { key: 'ex', label: T('Esercizi / Sessione'), w: 62 },
+  { key: 'sets', label: T('Serie × Rip'), w: 20 },
+  { key: 'target', label: T('Target / Carico'), w: 30 },
+  { key: 'dur', label: T('Durata / Rec'), w: 22 },
+] as const
+type ColKey = (typeof COLS)[number]['key']
+const COL_X = COLS.reduce<Record<ColKey, number>>((acc, c, i) => ({ ...acc, [c.key]: i ? acc[COLS[i - 1]!.key] + COLS[i - 1]!.w : M }), {} as Record<ColKey, number>)
+const COL_W = Object.fromEntries(COLS.map((c) => [c.key, c.w])) as Record<ColKey, number>
 
-/** Crea il PDF del piano completo (tutti gli allenamenti, in ordine di data). */
+/** Le tre colonne dei parametri di un esercizio: serie × ripetizioni, target/carico, durata/recupero. */
+export const blockCells = (b: WorkoutBlock): { sets: string; target: string; dur: string } => ({
+  sets: b.sets && b.reps ? `${b.sets} × ${b.reps}` : b.sets ? t('{n} serie', { n: b.sets }) : b.reps ? t('{n} rip.', { n: b.reps }) : '',
+  target: [b.distance, b.pace, b.zone, b.load, b.equipment && !(b.load ?? '').toLowerCase().includes(b.equipment.toLowerCase()) ? b.equipment : ''].filter(Boolean).join('\n'),
+  dur: [b.duration, b.rest ? t('Rec {v}', { v: b.rest }) : ''].filter(Boolean).join('\n'),
+})
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? t(one) : t(many, { n }))
+const mix = (c: RGB, k: number): RGB => [Math.round(255 - (255 - c[0]) * k), Math.round(255 - (255 - c[1]) * k), Math.round(255 - (255 - c[2]) * k)]
+const ZEBRA: RGB = [247, 249, 252]
+const HEAD: RGB = [36, 48, 66]
+
+/**
+ * Crea il PDF del piano: una settimana per pagina, in una tabella (giorno · focus · esercizi · serie × rip · target/carico · durata/rec),
+ * con i colori delle discipline e in testa la mascotte e il nome del coach.
+ */
 export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOptions = {}): Promise<Blob> {
   const { jsPDF } = await import('jspdf')
   const doc: jsPDF = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   doc.setLineHeightFactor(LH)
 
   const a = db.athlete
-  const accent = hexRgb(getGroupColor(a.color, false).hex)
   const sessions = sessionsForPdf(db, opts)
   const weeks = groupByWeek(sessions)
-  const total = sessions.length
   const single = opts.sessionIds?.length === 1
   const now = opts.now ?? new Date()
   const longDate = (d: Date) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
   const day = (iso: string, o: Intl.DateTimeFormatOptions) => fmtDay(iso, o)
+  const coach = (opts.coachName ?? a.coachName ?? '').trim()
 
-  doc.setProperties({ title: `${t('Piano di allenamento')} - ${sanitizePdfText(a.name)}`, author: 'Trainer Team', creator: 'Trainer Team', subject: sanitizePdfText(a.focus) })
+  doc.setProperties({ title: `${t('Piano di allenamento')} - ${sanitizePdfText(a.name)}`, author: coach || 'Trainer Team', creator: 'Trainer Team', subject: sanitizePdfText(a.focus) })
 
   // --- primitive ---
   const txt = (s: string, x: number, yy: number, o: { fs: number; bold?: boolean; italic?: boolean; color?: RGB; align?: 'left' | 'center' | 'right' }) => {
     doc.setFont('helvetica', o.bold ? 'bold' : o.italic ? 'italic' : 'normal'); doc.setFontSize(o.fs); doc.setTextColor(...(o.color ?? INK))
     doc.text(sanitizePdfText(s), x, yy, { baseline: 'top', align: o.align ?? 'left' })
   }
-  const wrap = (s: string, fs: number, width: number, style: 'normal' | 'bold' | 'italic' = 'normal'): string[] => {
+  const width = (s: string, fs: number, bold = false) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(fs); return doc.getTextWidth(sanitizePdfText(s)) }
+  const wrap = (s: string, fs: number, w: number, style: 'normal' | 'bold' | 'italic' = 'normal'): string[] => {
+    if (!s.trim()) return []
     doc.setFont('helvetica', style); doc.setFontSize(fs)
-    return doc.splitTextToSize(sanitizePdfText(s), width) as string[]
+    return doc.splitTextToSize(sanitizePdfText(s), w) as string[]
   }
   const paras = (lines: string[], x: number, yy: number, o: { fs: number; bold?: boolean; italic?: boolean; color?: RGB }) => {
+    if (!lines.length) return 0
     doc.setFont('helvetica', o.bold ? 'bold' : o.italic ? 'italic' : 'normal'); doc.setFontSize(o.fs); doc.setTextColor(...(o.color ?? INK))
     doc.text(lines, x, yy, { baseline: 'top' })
     return lines.length * lineH(o.fs)
@@ -156,197 +188,223 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
   const fill = (c: RGB) => doc.setFillColor(...c)
   const stroke = (c: RGB, w = 0.25) => { doc.setDrawColor(...c); doc.setLineWidth(w) }
 
-  let y = M
-  // sessione in corso: serve per riprendere l'intestazione («segue») e il filetto laterale dopo un salto pagina
-  let cur: { s: WorkoutSession; color: RGB } | null = null
-  let stripTop = 0
-
-  const endStrip = () => {
-    if (cur && y > stripTop) { fill(cur.color); doc.rect(M, stripTop, 1.3, y - stripTop, 'F') }
-  }
-  const pageBreak = () => {
-    endStrip()
-    doc.addPage(); y = M
-    if (cur) {
-      stripTop = y
-      txt(`${cur.s.title || t('Senza titolo')}  ${t('(segue)')}`, M + 5, y, { fs: 8.5, italic: true, color: MUTED })
-      y += lineH(8.5) + 2
+  // --- intestazione di pagina: titolo, mascotte e nome del coach, settimana e atleta ---
+  const TOP = M + 22 // dove parte la tabella
+  const pageHeader = (label: string, value: string) => {
+    let rx = W - M
+    if (opts.mascotDataUrl) { try { doc.addImage(opts.mascotDataUrl, 'PNG', W - M - 15, M - 3, 15, 15); rx = W - M - 17 } catch { /* facoltativa */ } }
+    const coachLine = coach ? `${t('Coach')}: ${coach}` : ''
+    if (coachLine) txt(coachLine, rx, M + 2.6, { fs: 9.5, bold: true, color: INK, align: 'right' })
+    const titleW = rx - M - (coachLine ? width(coachLine, 9.5, true) + 6 : 0)
+    const title = (single ? t('Allenamento') : t('Piano di allenamento settimanale')).toUpperCase()
+    let fs = 17; while (fs > 11 && width(title, fs, true) > titleW) fs -= 0.5
+    txt(title, M, M + 1, { fs, bold: true, color: HEAD })
+    // riga «SETTIMANA: … · ATLETA: …» come su un modulo, con il filetto sotto i valori
+    const y0 = M + 12.5
+    const field = (lab: string, val: string, x: number, w: number) => {
+      txt(`${lab}:`, x, y0, { fs: 9, bold: true })
+      const lw = width(`${lab}:`, 9, true) + 1.6
+      const v = wrap(val, 9, w - lw)[0] ?? ''
+      txt(v, x + lw, y0, { fs: 9 })
+      stroke(LINE, 0.3); doc.line(x + lw, y0 + 4.6, x + w, y0 + 4.6)
     }
+    field(label, value, M, 78)
+    field(t('Atleta').toUpperCase(), [a.name, focusText(a.focus)].filter(Boolean).join(' · '), M + 84, CW - 84)
   }
-  const ensure = (h: number) => { if (y + h > BOTTOM) pageBreak() }
+  const tableHead = (yy: number) => {
+    fill(HEAD); doc.rect(M, yy, CW, 8, 'F')
+    for (const c of COLS) txt(t(c.label).toUpperCase(), COL_X[c.key] + c.w / 2, yy + 2.6, { fs: 7, bold: true, color: [255, 255, 255], align: 'center' })
+    stroke([90, 102, 120], 0.2); for (const c of COLS.slice(1)) doc.line(COL_X[c.key], yy, COL_X[c.key], yy + 8)
+    return yy + 8
+  }
 
-  // --- intestazione (prima pagina) ---
-  const header = () => {
-    let x = M
-    if (opts.logoDataUrl) {
-      try { doc.addImage(opts.logoDataUrl, 'PNG', M, y, 15, 15); x = M + 19 } catch { /* il logo è facoltativo */ }
+  // --- righe di un giorno: ogni esercizio è una riga, così serie/target/durata stanno allineati al loro esercizio ---
+  interface Line { lines: string[]; fs: number; bold?: boolean; italic?: boolean; color?: RGB }
+  interface Row { cells: Partial<Record<ColKey, Line>>; span?: boolean /* esercizi su tutte le colonne a destra */; tag?: string; h: number; box?: 'note' | 'fb'; s: WorkoutSession; first?: boolean; last?: boolean; notes?: string[] }
+  let K = 1 // scala del testo: si riduce per far stare la settimana in una pagina
+  const PX = 1.8
+  let PY = 1.3
+  const EMPTY_H = () => 10 * K
+  const setScale = (k: number) => { K = k; PY = 1.3 * k }
+  const cell = (s: string, key: ColKey, fs: number, o: Omit<Line, 'lines' | 'fs'> = {}, w = COL_W[key] - PX * 2): Line => ({ lines: wrap(s, fs, w, o.bold ? 'bold' : o.italic ? 'italic' : 'normal'), fs, ...o })
+  const lineHeight = (l?: Line) => (l ? l.lines.length * lineH(l.fs) : 0)
+  const rowsOf = (s: WorkoutSession): Row[] => {
+    const out: Row[] = []
+    const push = (r: Omit<Row, 'h' | 's'>, extra = 0) => out.push({ ...r, s, h: Math.max(...Object.values(r.cells).map(lineHeight), 0) + PY * 2 + extra })
+    push({ cells: { ex: cell(s.title || t('Senza titolo'), 'ex', 9 * K, { bold: true }) } })
+    const sheet = sheetOf(s, db.strengthSheets)
+    const blocks = [...printBlocks(s), ...(sheet?.blocks ?? []).map((b) => ({ ...b, phase: b.phase ?? 'main' }))]
+    const phases = PHASE_ORDER.filter((ph) => blocks.some((b) => b.phase === ph))
+    for (const ph of phases) {
+      if (phases.length > 1 || ph !== 'main') push({ cells: { ex: cell(t(phaseNames(s.discipline)[ph]).toUpperCase(), 'ex', 6.5 * K, { bold: true, color: MUTED }) } }, -0.8)
+      for (const g of groupBlocks(blocks.filter((b) => b.phase === ph))) {
+        g.forEach((b, i) => {
+          const tag = g.length > 1 ? `${String.fromCharCode(65 + (i % 26))}1` : undefined
+          const c = blockCells(b)
+          const exW = COL_W.ex - PX * 2 - (tag ? 6 : 0)
+          const title = cell(b.title || t('Senza titolo'), 'ex', 8.5 * K, {}, exW)
+          const notes = b.notes ? wrap(b.notes, 7.5 * K, exW, 'italic') : []
+          const ex: Line = { lines: [...title.lines], fs: 8.5 * K }
+          push({ tag, cells: { ex, sets: cell(c.sets, 'sets', 8 * K), target: cell(c.target, 'target', 8 * K), dur: cell(c.dur, 'dur', 8 * K) } }, notes.length ? notes.length * lineH(7.5 * K) + 0.3 : 0)
+          if (notes.length) out[out.length - 1]!.notes = notes
+        })
+      }
     }
-    txt(t('Piano di allenamento').toUpperCase(), x, y + 0.5, { fs: 8, bold: true, color: accent })
-    const nameLines = wrap(a.name, 21, CW - (x - M) - 48, 'bold')
-    y += lineH(8) + 1
-    y += paras(nameLines.slice(0, 2), x, y, { fs: 21, bold: true })
-    const sub = [focusText(a.focus), a.coachName].filter(Boolean).join('  ·  ')
-    if (sub) y += paras(wrap(sub, 10, CW - (x - M) - 48), x, y + 0.5, { fs: 10, color: MUTED }) + 0.5
-    // colonna destra: marchio e data
-    txt('Trainer Team', W - M, M + 0.5, { fs: 10, bold: true, align: 'right' })
-    txt(t('Generato il {d}', { d: longDate(now) }), W - M, M + 9.2, { fs: 8, color: MUTED, align: 'right' })
-    y = Math.max(y, M + 15) + 2.5
-    fill(accent); doc.rect(M, y, CW, 1, 'F'); y += 4.5
-    // riepilogo
-    const first = sessions[0]?.date, last = sessions.length ? sessions[sessions.length - 1].date : undefined
-    const parts = [plural(total, T('1 allenamento'), T('{n} allenamenti'))]
-    if (!single) parts.push(plural(weeks.length, T('1 settimana'), T('{n} settimane')))
-    if (first && last) parts.push(first === last ? day(first, { day: 'numeric', month: 'long', year: 'numeric' }) : `${day(first, { day: 'numeric', month: 'long', year: 'numeric' })} - ${day(last, { day: 'numeric', month: 'long', year: 'numeric' })}`)
+    if (s.coachNotes.trim()) push({ span: true, box: 'note', cells: { ex: { lines: wrap(`${t('Note del coach')}: ${s.coachNotes.trim()}`, 7.5 * K, CW - COL_W.day - COL_W.focus - PX * 4, 'italic'), fs: 7.5 * K, italic: true, color: [70, 76, 86] } } }, 1.4)
+    const f = opts.withFeedback ? feedbackSummary(s) : null
+    if (f) {
+      const w = CW - COL_W.day - COL_W.focus - PX * 4
+      const lines = [...wrap(`${t('Feedback').toUpperCase()}: ${f.head}`, 7.5 * K, w, 'bold')]
+      const comment = f.comment ? wrap(f.comment, 7.5 * K, w, 'italic') : []
+      push({ span: true, box: 'fb', cells: { ex: { lines, fs: 7.5 * K, bold: true } } }, comment.length * lineH(7.5 * K) + 1.4)
+      ;out[out.length - 1]!.notes = comment
+    }
+    out[0]!.first = true; out[out.length - 1]!.last = true
+    return out
+  }
+
+  // --- disegno di un pezzo di giorno (le righe che stanno nella stessa pagina) ---
+  const drawPiece = (date: string, rows: Row[], y0: number, zebra: boolean, cont: boolean) => {
+    const h = rows.reduce((n, r) => n + r.h, 0) || EMPTY_H()
+    if (zebra) { fill(ZEBRA); doc.rect(M, y0, CW, h, 'F') }
+    // focus: fondo tinto del colore della disciplina, per ogni allenamento
+    let yy = y0
+    for (const r of rows) {
+      const color = hexRgb(DISCIPLINE_HEX[r.s.discipline] ?? DISCIPLINE_HEX.potenziamento)
+      fill(mix(color, 0.12)); doc.rect(COL_X.focus, yy, COL_W.focus, r.h, 'F')
+      fill(color); doc.rect(COL_X.focus, yy, 1.2, r.h, 'F')
+      yy += r.h
+    }
+    // giorno
+    txt(day(date, { weekday: 'long' }).toUpperCase(), COL_X.day + PX, y0 + 2, { fs: 8 * K, bold: true })
+    txt(cont ? t('(segue)') : day(date, { day: 'numeric', month: 'short' }).replace('.', ''), COL_X.day + PX, y0 + 2 + lineH(8 * K), { fs: 7.5 * K, color: MUTED })
+    if (!rows.length) txt(t('Riposo'), COL_X.ex + PX, y0 + 3, { fs: 8 * K, italic: true, color: MUTED })
+    yy = y0
+    for (const r of rows) {
+      const color = hexRgb(DISCIPLINE_HEX[r.s.discipline] ?? DISCIPLINE_HEX.potenziamento)
+      if (r.first) {
+        const dl = wrap(t((DISCIPLINES[r.s.discipline] ?? DISCIPLINES.potenziamento).label), 7.5 * K, COL_W.focus - PX * 2 - 1.2, 'bold')
+        paras(dl, COL_X.focus + PX + 1, yy + PY + 0.4, { fs: 7.5 * K, bold: true, color: [Math.round(color[0] * 0.75), Math.round(color[1] * 0.75), Math.round(color[2] * 0.75)] })
+        stroke(LINE, 0.25); if (yy > y0) doc.line(COL_X.focus, yy, M + CW, yy)
+      }
+      const notes = r.notes ?? []
+      if (r.box) {
+        const bx = COL_X.ex + 1, bw = M + CW - bx - 1
+        if (r.box === 'note') { fill([243, 244, 246]); doc.roundedRect(bx, yy + 0.5, bw, r.h - 1, 1, 1, 'F') }
+        else { stroke(color, 0.35); doc.roundedRect(bx, yy + 0.5, bw, r.h - 1, 1, 1, 'S') }
+        const l = r.cells.ex!
+        let ty = yy + PY + 0.4
+        ty += paras(l.lines, COL_X.ex + PX, ty, l)
+        if (notes.length) paras(notes, COL_X.ex + PX, ty, { fs: 7.5 * K, italic: true, color: [70, 76, 86] })
+      } else {
+        let ex = COL_X.ex + PX
+        if (r.tag) { fill(color); doc.roundedRect(ex, yy + PY + 0.1, 5, 3.6, 0.8, 0.8, 'F'); txt(r.tag, ex + 2.5, yy + PY + 0.55, { fs: 6.5 * K, bold: true, color: [255, 255, 255], align: 'center' }); ex += 6 }
+        for (const k of ['ex', 'sets', 'target', 'dur'] as const) {
+          const l = r.cells[k]; if (!l) continue
+          const used = paras(l.lines, k === 'ex' ? ex : COL_X[k] + PX, yy + PY, l)
+          if (k === 'ex' && notes.length) paras(notes, ex, yy + PY + used + 0.3, { fs: 7.5 * K, italic: true, color: MUTED })
+        }
+      }
+      yy += r.h
+    }
+    // griglia
+    stroke(LINE, 0.3)
+    for (const c of COLS.slice(1)) {
+      if (c.key === 'ex' || c.key === 'focus') { doc.line(COL_X[c.key], y0, COL_X[c.key], y0 + h); continue }
+      // le colonne dei parametri non tagliano le note e il feedback, che vanno su tutta la riga
+      let y1 = y0
+      for (const r of rows.length ? rows : [{ h, span: false } as Row]) { if (!r.span) doc.line(COL_X[c.key], y1, COL_X[c.key], y1 + r.h); y1 += r.h }
+    }
+    doc.rect(M, y0, CW, h, 'S')
+    return h
+  }
+
+  // --- riepilogo della settimana ---
+  const summaryLines = (list: WorkoutSession[]) => {
+    const km = list.reduce((n, s) => n + (plannedKm(s).km ?? 0), 0)
+    const plan = [plural(list.length, T('1 allenamento'), T('{n} allenamenti'))]
+    if (km) plan.push(t('{n} km previsti', { n: (Math.round(km * 10) / 10).toString().replace('.', ',') }))
+    const goals = list.filter((s) => s.discipline === 'gara').length
+    if (goals) plan.push(plural(goals, T('1 gara'), T('{n} gare')))
+    const out = [plan.join('   ·   ')]
     if (opts.withFeedback) {
-      const done = sessions.filter((s) => s.status === 'done' || s.status === 'partial').length
-      const rpes = sessions.map((s) => s.feedback?.rpe).filter((n): n is number => !!n)
-      parts.push(t('Svolti {done} su {total}', { done, total }))
-      if (rpes.length) parts.push(t('RPE medio {v}', { v: (rpes.reduce((x, y) => x + y, 0) / rpes.length).toFixed(1).replace('.', ',') }))
+      const done = list.filter((s) => s.status === 'done' || s.status === 'partial')
+      const rpes = list.map((s) => s.feedback?.rpe).filter((n): n is number => !!n)
+      const dkm = done.reduce((n, s) => n + (s.feedback?.distanceKm ?? 0), 0)
+      const min = done.reduce((n, s) => n + (s.feedback?.durationMin ?? 0), 0)
+      const fb = [t('Svolti {done} su {total}', { done: done.length, total: list.length })]
+      if (dkm) fb.push(t('{n} km fatti', { n: (Math.round(dkm * 10) / 10).toString().replace('.', ',') }))
+      if (min) fb.push(t('Tempo {v}', { v: min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}'` : `${min}'` }))
+      if (rpes.length) fb.push(t('RPE medio {v}', { v: (rpes.reduce((x, y) => x + y, 0) / rpes.length).toFixed(1).replace('.', ',') }))
+      out.push(fb.join('   ·   '))
     }
-    txt(parts.join('   |   '), M, y, { fs: 9.5, bold: true })
-    y += lineH(9.5) + 1
-    if (a.schedule) y += paras(wrap(`${t('Orari')}: ${a.schedule}`, 8.5, CW), M, y, { fs: 8.5, color: MUTED }) + 0.5
-    y += 3
+    return out
+  }
+  const drawSummary = (yy: number, list: WorkoutSession[]) => {
+    const lines = summaryLines(list)
+    const h = 6 + lines.length * lineH(9) + 2
+    stroke(LINE, 0.3); doc.rect(M, yy, CW, h, 'S')
+    txt(t('Volume totale').toUpperCase(), M + 3, yy + 2, { fs: 8, bold: true, color: HEAD })
+    lines.forEach((l, i) => txt(l, M + 3, yy + 6 + i * lineH(9), { fs: 9, bold: i === 0 }))
+    // legenda dei colori delle discipline della settimana
+    const used = [...new Set(list.map((s) => s.discipline))]
+    let lx = W - M - 3
+    for (const d of used.reverse()) {
+      const lab = t((DISCIPLINES[d] ?? DISCIPLINES.potenziamento).label)
+      const w = width(lab, 7) + 4.5
+      lx -= w
+      fill(hexRgb(DISCIPLINE_HEX[d] ?? DISCIPLINE_HEX.potenziamento)); doc.rect(lx, yy + 2.6, 2.4, 2.4, 'F')
+      txt(lab, lx + 3.4, yy + 2.1, { fs: 7, color: MUTED })
+      lx -= 2.5
+    }
+    return h
   }
 
-  // --- blocchi ---
-  const BX = M + 5          // inizio colonna del contenuto di un allenamento
-  const BW = CW - 5         // larghezza del contenuto
-  const rowGeometry = (b: WorkoutBlock, tag: string | null, inSuper: boolean) => {
-    const indent = inSuper ? 6 : 0
-    const tagW = tag ? 8 : 0
-    const w = BW - indent - tagW
-    const title = wrap(b.title || t('Senza titolo'), 9.5, w, 'bold')
-    const params = blockLine(b) ? wrap(blockLine(b), 8.5, w) : []
-    const notes = b.notes ? wrap(b.notes, 8.5, w, 'italic') : []
-    const h = title.length * lineH(9.5) + (params.length ? params.length * lineH(8.5) + 0.4 : 0) + (notes.length ? notes.length * lineH(8.5) + 0.4 : 0) + 1.6
-    return { indent, tagW, title, params, notes, h }
+  // --- composizione: una settimana per pagina ---
+  const LIMIT = H - 18
+  const weekValue = (start: string, i: number) => {
+    const end = addDays(start, 6)
+    const range = `${day(start, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'short' }).replace('.', '')} - ${day(end, { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')}`
+    return weeks.length > 1 ? `${t('{n} di {total}', { n: i + 1, total: weeks.length })} · ${range}` : range
   }
-  const drawRow = (b: WorkoutBlock, tag: string | null, inSuper: boolean, color: RGB) => {
-    const g = rowGeometry(b, tag, inSuper)
-    ensure(g.h)
-    const x = BX + g.indent + g.tagW
-    if (tag) { fill(color); doc.roundedRect(BX + g.indent, y + 0.15, 6.2, 4.3, 0.9, 0.9, 'F'); txt(tag, BX + g.indent + 3.1, y + 0.75, { fs: 7.5, bold: true, color: [255, 255, 255], align: 'center' }) }
-    let yy = y
-    yy += paras(g.title, x, yy, { fs: 9.5, bold: true })
-    if (g.params.length) yy += paras(g.params, x, yy + 0.4, { fs: 8.5, color: [70, 76, 86] }) + 0.4
-    if (g.notes.length) yy += paras(g.notes, x, yy + 0.4, { fs: 8.5, italic: true, color: MUTED }) + 0.4
-    y += g.h
+  if (!weeks.length) {
+    pageHeader(t('Settimana').toUpperCase(), '')
+    txt(t('Nessun allenamento in programma.'), M, TOP + 4, { fs: 11, italic: true, color: MUTED })
   }
-
-  // --- riquadro del feedback dell'atleta (solo con withFeedback e solo per gli allenamenti già svolti) ---
-  const feedbackBox = (s: WorkoutSession) => {
-    if (!opts.withFeedback) return null
-    const f = feedbackSummary(s)
-    if (!f) return null
-    const head = wrap(f.head, 8.5, BW - 6, 'bold')
-    const comment = f.comment ? wrap(f.comment, 8.5, BW - 6, 'italic') : []
-    return { head, comment, h: lineH(7) + 0.6 + head.length * lineH(8.5) + (comment.length ? comment.length * lineH(8.5) + 0.4 : 0) + 4.4 }
-  }
-
-  // --- altezza di un allenamento (per non spezzarlo tra due pagine quando entra in una pagina intera) ---
-  const sessionHeight = (s: WorkoutSession): number => {
-    const titleLines = wrap(s.title || t('Senza titolo'), 12, BW - 22, 'bold')
-    let h = Math.max(Math.max(titleLines.length * lineH(12) + lineH(8.5) + 1.5, 11), 12.5)
-    for (const ph of PHASE_ORDER) {
-      const list = printBlocks(s).filter((b) => b.phase === ph)
-      if (!list.length) continue
-      h += lineH(7.5) + 1
-      for (const g of groupBlocks(list)) {
-        if (g.length > 1) h += lineH(6.5) + 0.6
-        g.forEach((b, i) => { h += rowGeometry(b, g.length > 1 ? `${String.fromCharCode(65 + (i % 26))}1` : null, g.length > 1).h })
-      }
-      h += 0.8
+  weeks.forEach((w, wi) => {
+    if (wi) doc.addPage()
+    const label = single ? t('Data').toUpperCase() : t('Settimana').toUpperCase()
+    const value = single ? day(w.sessions[0]!.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : weekValue(w.start, wi)
+    pageHeader(label, value)
+    let y = tableHead(TOP)
+    const dates = single ? [w.sessions[0]!.date] : Array.from({ length: 7 }, (_, k) => addDays(w.start, k))
+    // la settimana sta in una pagina: se serve il testo si rimpicciolisce (fino al 70%), poi si va a capo pagina
+    const room = LIMIT - y - (single ? 0 : 6 + summaryLines(w.sessions).length * lineH(9) + 2 + 4)
+    const weekH = () => dates.reduce((n, d) => n + (w.sessions.filter((s) => s.date === d).flatMap(rowsOf).reduce((m, r) => m + r.h, 0) || EMPTY_H()), 0)
+    for (const k of [1, 0.93, 0.86, 0.8, 0.75, 0.7]) { setScale(k); if (weekH() <= room) break }
+    dates.forEach((date, di) => {
+      const rows = w.sessions.filter((s) => s.date === date).flatMap(rowsOf)
+      const total = rows.reduce((n, r) => n + r.h, 0) || EMPTY_H()
+      if (y + total > LIMIT && total <= LIMIT - TOP - 8) { doc.addPage(); pageHeader(label, value); y = tableHead(TOP) }
+      // un giorno più lungo di una pagina si spezza tra le righe
+      let rest = rows, cont = false
+      do {
+        let n = 0, h = 0
+        while (n < rest.length && y + h + rest[n]!.h <= LIMIT) { h += rest[n]!.h; n++ }
+        if (!n && rest.length) {
+          if (y > TOP + 8) { doc.addPage(); pageHeader(label, value); y = tableHead(TOP); continue }
+          n = 1 // una sola riga più alta di una pagina: si disegna lo stesso
+        }
+        y += drawPiece(date, rest.slice(0, n), y, di % 2 === 1, cont)
+        rest = rest.slice(n); cont = true
+        if (rest.length) { doc.addPage(); pageHeader(label, value); y = tableHead(TOP) }
+      } while (rest.length)
+    })
+    if (!single) {
+      const need = 6 + summaryLines(w.sessions).length * lineH(9) + 2 + 4
+      if (y + need > LIMIT) { doc.addPage(); pageHeader(label, value); y = TOP }
+      drawSummary(y + 4, w.sessions)
     }
-    if (s.coachNotes.trim()) h += wrap(s.coachNotes, 8.5, BW - 6).length * lineH(8.5) + lineH(7.5) + 4.2 + 1
-    const fbk = feedbackBox(s)
-    if (fbk) h += fbk.h + 1
-    return h + 4.5
-  }
-  const PAGE_ROOM = BOTTOM - M
-
-  // --- allenamento ---
-  const drawSession = (s: WorkoutSession) => {
-    const color = hexRgb(DISCIPLINE_HEX[s.discipline] ?? DISCIPLINE_HEX.potenziamento)
-    const dInfo = DISCIPLINES[s.discipline] ?? DISCIPLINES.potenziamento
-    const titleLines = wrap(s.title || t('Senza titolo'), 12, BW - 22, 'bold')
-    const headH = Math.max(titleLines.length * lineH(12) + lineH(8.5) + 1.5, 11)
-    if (sessionHeight(s) <= PAGE_ROOM && y + sessionHeight(s) > BOTTOM) pageBreak() // entra in una pagina: la porto tutta sulla pagina nuova
-    const firstPhase = PHASE_ORDER.find((ph) => printBlocks(s).some((b) => b.phase === ph))
-    const firstBlock = firstPhase ? groupBlocks(printBlocks(s).filter((b) => b.phase === firstPhase))[0][0] : null
-    // l'intestazione non resta mai sola in fondo alla pagina: deve starci anche il primo blocco
-    ensure(headH + 3 + (firstBlock ? lineH(7.5) + 1 + rowGeometry(firstBlock, null, false).h : 0))
-    cur = { s, color }; stripTop = y
-    // data a calendario (giorno grande + giorno della settimana) e titolo
-    txt(day(s.date, { weekday: 'short' }).replace('.', '').toUpperCase(), BX + 8, y, { fs: 7, bold: true, color: MUTED, align: 'center' })
-    txt(day(s.date, { day: 'numeric' }), BX + 8, y + 2.7, { fs: 15, bold: true, color, align: 'center' })
-    txt(day(s.date, { month: 'short' }).replace('.', ''), BX + 8, y + 9.2, { fs: 7, color: MUTED, align: 'center' })
-    const tx = BX + 20
-    let yy = y
-    yy += paras(titleLines, tx, yy, { fs: 12, bold: true })
-    // la disciplina è scritta (non solo colorata): si legge anche in bianco e nero
-    fill(color); doc.rect(tx, yy + 0.9, 2.2, 2.2, 'F')
-    txt(t(dInfo.label), tx + 3.6, yy + 0.45, { fs: 8.5, bold: true, color: [70, 76, 86] })
-    y += Math.max(headH, 12.5)
-
-    for (const ph of PHASE_ORDER) {
-      const list = printBlocks(s).filter((b) => b.phase === ph)
-      if (!list.length) continue
-      const groups = groupBlocks(list)
-      ensure(lineH(7.5) + 1 + rowGeometry(groups[0][0], null, false).h)
-      txt(t(phaseNames(s.discipline)[ph]).toUpperCase(), BX, y, { fs: 7.5, bold: true, color: MUTED })
-      stroke(LINE); doc.line(BX + 32, y + 1.4, M + CW, y + 1.4)
-      y += lineH(7.5) + 1
-      for (const g of groups) {
-        if (g.length === 1) { drawRow(g[0], null, false, color); continue }
-        // superset: A1, B1, … con un filetto a sinistra e l'etichetta
-        const idx = (i: number) => `${String.fromCharCode(65 + (i % 26))}1`
-        ensure(lineH(7) + 1 + rowGeometry(g[0], idx(0), true).h)
-        txt(t('Superset').toUpperCase(), BX, y, { fs: 6.5, bold: true, color })
-        y += lineH(6.5) + 0.6
-        const top = y
-        g.forEach((b, i) => drawRow(b, idx(i), true, color))
-        stroke(color, 0.6); doc.line(BX + 1.2, top, BX + 1.2, y - 1.2)
-      }
-      y += 0.8
-    }
-    if (s.coachNotes.trim()) {
-      const note = wrap(s.coachNotes, 8.5, BW - 6)
-      const h = note.length * lineH(8.5) + lineH(7.5) + 4.2
-      ensure(h)
-      fill(SOFT); doc.roundedRect(BX, y, BW, h, 1.4, 1.4, 'F')
-      txt(t('Note del coach').toUpperCase(), BX + 3, y + 2, { fs: 7, bold: true, color: MUTED })
-      paras(note, BX + 3, y + 2 + lineH(7.5) + 0.4, { fs: 8.5 })
-      y += h + 1
-    }
-    const fbk = feedbackBox(s)
-    if (fbk) {
-      ensure(fbk.h)
-      stroke(LINE, 0.35); doc.roundedRect(BX, y, BW, fbk.h, 1.4, 1.4, 'S')
-      txt(t('Feedback').toUpperCase(), BX + 3, y + 2, { fs: 7, bold: true, color: MUTED })
-      let yy = y + 2 + lineH(7) + 0.6
-      yy += paras(fbk.head, BX + 3, yy, { fs: 8.5, bold: true })
-      if (fbk.comment.length) paras(fbk.comment, BX + 3, yy + 0.4, { fs: 8.5, italic: true, color: [70, 76, 86] })
-      y += fbk.h + 1
-    }
-    endStrip(); cur = null
-    y += 4.5
-  }
-
-  // --- composizione ---
-  header()
-  if (!weeks.length) txt(t('Nessun allenamento in programma.'), M, y, { fs: 11, italic: true, color: MUTED })
-  weeks.forEach((w, i) => {
-    if (!single) { // un allenamento stampato da solo non ha l'intestazione della settimana
-      const firstH = sessionHeight(w.sessions[0])
-      ensure(firstH <= PAGE_ROOM - 11 ? 11 + firstH : 32) // l'intestazione della settimana non resta mai sola in fondo: ci deve stare il primo allenamento
-      fill(SOFT); doc.roundedRect(M, y, CW, 7, 1.4, 1.4, 'F')
-      const range = `${day(w.start, { day: 'numeric', month: 'short' })} - ${day(addDays(w.start, 6), { day: 'numeric', month: 'short' })}`
-      txt(`${t('Settimana {n}', { n: i + 1 })}  |  ${range}`, M + 3, y + 1.6, { fs: 9.5, bold: true })
-      txt(plural(w.sessions.length, T('1 allenamento'), T('{n} allenamenti')), W - M - 3, y + 1.7, { fs: 8.5, color: MUTED, align: 'right' })
-      y += 7 + 3.5
-    }
-    w.sessions.forEach(drawSession)
   })
 
   // --- piè di pagina, a fine lavoro quando si sa quante pagine sono ---
@@ -354,7 +412,9 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p)
     stroke(LINE); doc.line(M, H - 12.5, W - M, H - 12.5)
-    txt('Trainer Team', M, H - 10.5, { fs: 8, color: MUTED })
+    let fx = M
+    if (opts.logoDataUrl) { try { doc.addImage(opts.logoDataUrl, 'PNG', M, H - 11.2, 4, 4); fx = M + 5.5 } catch { /* facoltativo */ } }
+    txt(`Trainer Team · ${t('Generato il {d}', { d: longDate(now) })}`, fx, H - 10.5, { fs: 8, color: MUTED })
     txt(a.name, W / 2, H - 10.5, { fs: 8, color: MUTED, align: 'center' })
     txt(t('Pagina {n} di {total}', { n: p, total: pages }), W - M, H - 10.5, { fs: 8, color: MUTED, align: 'right' })
   }

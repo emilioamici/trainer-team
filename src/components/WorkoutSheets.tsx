@@ -11,7 +11,7 @@ import { TemplateNameSheet } from './TemplateSheets'
 import { QuickTimer, WorkoutTimer } from './WorkoutTimer'
 import { buildSteps } from '../lib/timer'
 import { copyText } from '../lib/files'
-import { loadLogoDataUrl } from '../lib/logo'
+import { loadCoachMascotDataUrl, loadLogoDataUrl } from '../lib/logo'
 import { buildPlanPdf, planPdfFileName } from '../lib/planPdf'
 import { sessionText, whatsappUrl } from '../lib/sessionText'
 import { usePdfExport } from '../lib/usePdfExport'
@@ -38,7 +38,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const share = {
     whatsapp: (s: WorkoutSession) => { window.open(whatsappUrl(sessionText(s, planName)), '_blank', 'noopener') },
     copy: async (s: WorkoutSession) => { e.notify((await copyText(sessionText(s, planName))) ? t('Testo copiato') : t('Copia non riuscita')) },
-    pdf: (s: WorkoutSession) => { if (db) void pdf.make(s.id, async () => ({ blob: await buildPlanPdf(db, { sessionIds: [s.id], withFeedback: true, logoDataUrl: await loadLogoDataUrl() }), name: planPdfFileName(db, `allenamento-${s.date}`) })) },
+    pdf: (s: WorkoutSession) => { if (db) void pdf.make(s.id, async () => ({ blob: await buildPlanPdf(db, { sessionIds: [s.id], withFeedback: true, logoDataUrl: await loadLogoDataUrl(), mascotDataUrl: await loadCoachMascotDataUrl(), coachName: e.role === 'coach' ? e.coachLabel() ?? undefined : undefined }), name: planPdfFileName(db, `allenamento-${s.date}`) })) },
     pdfBusy: pdf.busy !== null,
     pdfReady: !!pdf.ready && pdf.ready.key === detailId,
     pdfSave: pdf.save,
