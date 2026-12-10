@@ -36,13 +36,16 @@ const download = async (p, click) => { const [dl] = await Promise.all([p.waitFor
   let r = await download(p, () => make.click()); let x = inspect(r.path)
   ok(/-piano\.pdf$/.test(r.dl.suggestedFilename()) && x.head === '%PDF-', `piano intero: file «${r.dl.suggestedFilename()}» è un PDF`)
   const fullPages = x.pages
-  ok(fullPages >= 2 && /Forza funzionale/.test(x.text) && /Pagina 1 di/.test(x.text) && /Settimana 3/.test(x.text), `piano intero: ${fullPages} pagine, allenamenti, settimane e numeri di pagina`)
+  ok(fullPages >= 2 && /Forza funzionale/.test(x.text) && /Pagina 1 di/.test(x.text) && /SETTIMANA: 3 di \d+/.test(x.text) && /GIORNO/.test(x.text) && /SERIE × RIP/.test(x.text), `piano intero: ${fullPages} pagine (una per settimana), tabella con le colonne, numeri di pagina`)
   ok(!/FEEDBACK/.test(x.text), 'piano intero senza feedback: nessun riquadro «Feedback»')
+  const imgs = execFileSync('pdfimages', ['-list', r.path]).toString().trim().split('\n').length - 2
+  ok(imgs >= 2 && /Coach: /.test(x.text), `mascotte del coach e logo nel PDF (${imgs} immagini), «Coach: nome»`)
+  ok(/VOLUME TOTALE/.test(x.text) && /PIANO DI ALLENAMENTO SETTIMANALE/.test(x.text), 'titolo e riepilogo «Volume totale» della settimana')
   // ---- questa settimana ----
   await sheet.getByRole('tab', { name: 'Questa settimana' }).click()
   r = await download(p, () => make.click()); x = inspect(r.path)
   ok(/-settimana-\d{4}-\d{2}-\d{2}\.pdf$/.test(r.dl.suggestedFilename()), `settimana: file «${r.dl.suggestedFilename()}»`)
-  ok(x.pages < fullPages && /1 settimana/.test(x.text) && !/Settimana 2/.test(x.text), `settimana: ${x.pages} pagine (meno del piano intero), una sola settimana`)
+  ok(x.pages === 1 && x.pages < fullPages && /SETTIMANA:/.test(x.text) && !/SETTIMANA: \d+ di \d/.test(x.text), `settimana: ${x.pages} pagina, una sola settimana`)
   // ---- con feedback ----
   await sheet.getByRole('tab', { name: 'Tutto il piano' }).click()
   await sheet.getByRole('switch', { name: 'Includi feedback e RPE' }).click()
@@ -76,7 +79,7 @@ const download = async (p, click) => { const [dl] = await Promise.all([p.waitFor
   ;({ ctx, p, errs } = await open(b, { viewport: { width: 1280, height: 900 } }, { locale: 'en-GB' }))
   sheet = await openExport(p, true)
   r = await download(p, () => sheet.getByRole('button', { name: 'Create the plan PDF' }).click()); x = inspect(r.path)
-  ok(/Training plan/i.test(x.text) && /Week 1/.test(x.text) && /Page 1 of/.test(x.text), 'inglese: il PDF è in inglese (Training plan, Week 1, Page 1 of …)')
+  ok(/WEEKLY TRAINING PLAN/.test(x.text) && /WEEK: 1 of/.test(x.text) && /Page 1 of/.test(x.text), 'inglese: il PDF è in inglese (Weekly training plan, Week 1 of, Page 1 of …)')
   await ctx.close()
 
   // ---- iPhone: secondo tocco ----

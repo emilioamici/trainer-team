@@ -8,7 +8,7 @@ import { readExcelPlan } from '../lib/excelPlan'
 import { buildExcelTemplate } from '../lib/excelTemplate'
 import { buildImportPrompt } from '../lib/aiPrompt'
 import { copyText, downloadJSON, readFileText, saveFile } from '../lib/files'
-import { loadLogoDataUrl } from '../lib/logo'
+import { loadCoachMascotDataUrl, loadLogoDataUrl } from '../lib/logo'
 import { buildPlanPdf, planPdfFileName, sessionsForPdf } from '../lib/planPdf'
 import { usePdfExport } from '../lib/usePdfExport'
 import { addDays, todayISO, weekStart } from '../lib/dates'
@@ -261,7 +261,8 @@ export function ImportExportSheet({
   const runPdf = (key: 'plan') => {
     if (!currentDb) return
     void pdf.make(key, async () => {
-      const opts = { ...pdfRange, withFeedback: pdfFb, logoDataUrl: await loadLogoDataUrl() }
+      const [logoDataUrl, mascotDataUrl] = await Promise.all([loadLogoDataUrl(), loadCoachMascotDataUrl()])
+      const opts = { ...pdfRange, withFeedback: pdfFb, logoDataUrl, mascotDataUrl, coachName: e.role === 'coach' ? e.coachLabel() ?? undefined : undefined }
       const scope = pdfScope === 'week' ? `-${exportWeek}` : ''
       return { blob: await buildPlanPdf(currentDb, opts), name: planPdfFileName(currentDb, pdfScope === 'week' ? `settimana${scope}` : 'piano') }
     })
