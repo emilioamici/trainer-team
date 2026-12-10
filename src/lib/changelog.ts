@@ -13,8 +13,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-10',
     title: { it: 'Excel letto senza AI', en: 'Excel read without AI' },
     items: [
-      { it: 'Importa: «Leggi un Excel senza AI» legge sul dispositivo gli Excel con un foglio programma (mese, giorno, allenamento, risultato, sensazioni) e un foglio di schede «Giorno 1, 2, 3…» con i superset. Nessuna chiamata all’AI.', en: 'Import: “Read an Excel without AI” reads on your device Excel files with a program sheet (month, day, workout, result, feelings) and a “Day 1, 2, 3…” strength sheet with supersets. No AI calls.' },
-      { it: 'Anche «Converti un file con l’AI» prova prima questa lettura: l’AI serve solo se l’Excel ha un’altra struttura. Le gare nel programma diventano obiettivi.', en: '“Convert a file with AI” tries this first too: AI is used only if the Excel has another layout. Races in the program become goals.' },
+      { it: 'Importa: «Converti un file con l’AI» riconosce gli Excel con un foglio programma (mese, giorno, allenamento, risultato, sensazioni) e un foglio di schede «Giorno 1, 2, 3…» con i superset, e li legge sul dispositivo senza chiamare l’AI.', en: 'Import: “Convert a file with AI” recognises Excel files with a program sheet (month, day, workout, result, feelings) and a “Day 1, 2, 3…” strength sheet with supersets, and reads them on your device without calling the AI.' },
+      { it: 'Importa: «Scarica il template Excel» con questa struttura, per l’anno in corso o il successivo.', en: 'Import: “Download the Excel template” with this layout, for this year or the next.' },
+      { it: 'L’AI serve solo se l’Excel ha un’altra struttura. Le gare nel programma diventano obiettivi.', en: 'AI is used only if the Excel has another layout. Races in the program become goals.' },
     ],
   },
   {

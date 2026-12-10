@@ -1,4 +1,4 @@
-// E2E (coach, demo): Excel con foglio programma + schede «GIORNO N» letto sul dispositivo, senza chiamare l'AI.
+// E2E (coach, demo): Excel con foglio programma + schede «GIORNO N» letto sul dispositivo da «Converti con l’AI», senza chiamare l'AI; template scaricabile.
 // L'xlsx è scritto a mano (stessa struttura dei programmi dei coach). Worker simulato: si controlla che /ai/import non venga chiamato.
 // Uso: npm run build && npx vite preview --port 4173 & poi node e2e/excel-local.cjs [cartella-screenshot]
 const { chromium } = require('playwright')
@@ -55,7 +55,7 @@ const xlsx = Buffer.from(zipSync({
   if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
   const file = { name: 'Atleta.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx }
 
-  const c = p.waitForEvent('filechooser'); await p.getByRole('button', { name: 'Leggi un Excel senza AI' }).click(); await (await c).setFiles(file)
+  const c = p.waitForEvent('filechooser'); await p.getByRole('button', { name: 'Converti un file con l’AI' }).click(); await (await c).setFiles(file)
   const info = p.getByTestId('excel-local-info'); await info.waitFor()
   const txt = await info.innerText()
   ok(/4 allenamenti dal foglio PROGRAMMA 2026/.test(txt) && /Schede di potenziamento: 2/.test(txt), 'letto sul dispositivo: 4 allenamenti (riposo escluso) e 2 schede: ' + txt)
@@ -66,11 +66,14 @@ const xlsx = Buffer.from(zipSync({
   ok(aiCalls === 0, 'nessuna chiamata all’AI')
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/excel-local.png`, fullPage: true })
 
-  // anche «Converti un file con l’AI» prova prima la lettura locale
-  await p.locator('textarea').last().fill('')
-  const c2 = p.waitForEvent('filechooser'); await p.getByRole('button', { name: 'Converti un file con l’AI' }).click(); await (await c2).setFiles(file)
-  await p.waitForTimeout(800)
-  ok(aiCalls === 0 && (await p.locator('textarea').last().inputValue()).includes('"sessions"'), 'con «Converti con l’AI» lo stesso Excel non consuma chiamate')
+  ok(await p.getByRole('button', { name: 'Leggi un Excel senza AI' }).count() === 0, 'nessun tasto separato: si usa quello dell’AI')
+
+  // template Excel da scaricare
+  const dl = p.waitForEvent('download'); await p.getByRole('button', { name: 'Scarica il template Excel' }).click()
+  const d = await dl; const path = await d.path()
+  const { unzipSync, strFromU8 } = require('fflate')
+  const wb = strFromU8(unzipSync(require('fs').readFileSync(path))['xl/workbook.xml'])
+  ok(/programma-20\d\d\.xlsx/.test(d.suggestedFilename()) && /PROGRAMMA 20\d\d/.test(wb) && /SCHEDE/.test(wb), 'template scaricato: ' + d.suggestedFilename())
 
   await p.getByRole('button', { name: 'Importa anche le schede nella libreria' }).click(); await p.waitForTimeout(400)
   ok(await p.getByText('Importate 2 schede').count() >= 1, 'le schede entrano nella libreria')
