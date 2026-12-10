@@ -30,6 +30,14 @@ describe('xlsx come mostrato', () => {
     const txt = sheetsToText(sheets)
     expect(txt).toBe('### Programma\nEsercizio,Ripetute,\n,,\n2026-03-02,12.5,true\n\n### Scheda & Gym\nRematore & dip,6-8,07:30,0.3')
   })
+  it('legge le celle unite', () => {
+    const files = {
+      'xl/workbook.xml': strToU8('<workbook xmlns:r="x"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+      'xl/_rels/workbook.xml.rels': strToU8('<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'),
+      'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row r="5"><c r="A5" t="inlineStr"><is><t>Superset</t></is></c></row></sheetData><mergeCells count="1"><mergeCell ref="A5:A6"/></mergeCells></worksheet>'),
+    }
+    expect(readXlsxDisplayed(zipSync(files))[0].merges).toEqual([{ r0: 4, c0: 0, r1: 5, c1: 0 }])
+  })
   it('un file non xlsx lancia', () => {
     expect(() => readXlsxDisplayed(strToU8('non zip'))).toThrow()
   })

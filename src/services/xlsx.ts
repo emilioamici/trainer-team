@@ -5,7 +5,9 @@ export const isXlsx = (f: { name: string; type: string }): boolean =>
 export const isOldExcel = (f: { name: string; type: string }): boolean => /\.xls$/i.test(f.name) || f.type === 'application/vnd.ms-excel'
 
 type Cell = string | number | boolean | Date | null | undefined
-export interface SheetLike { sheet: string; data: Cell[][] }
+/** `merges`: celle unite (righe e colonne da 0, estremi inclusi), quando il lettore le conosce. */
+export interface Merge { r0: number; c0: number; r1: number; c1: number }
+export interface SheetLike { sheet: string; data: Cell[][]; merges?: Merge[] }
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 const cell = (v: Cell): string => {
@@ -30,7 +32,7 @@ export const sheetsToText = (sheets: SheetLike[]): string => {
 const hasData = (s: SheetLike) => s.data.some((r) => r.some((c) => c !== null && c !== ''))
 
 /** Tutti i fogli del file, come li mostra Excel. */
-const readSheets = async (file: File): Promise<SheetLike[]> => {
+export const readSheets = async (file: File): Promise<SheetLike[]> => {
   const { readXlsxDisplayed } = await import('./xlsxRaw')
   const { default: readXlsxFile } = await import('read-excel-file/browser')
   let sheets: SheetLike[]

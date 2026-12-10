@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Download, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { Copy, Download, FileSpreadsheet, FileText, FileUp, Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { lang, t } from '../i18n'
 import { extractSheets } from '../lib/sheetsIO'
 import { ExcelSheetsPicker, type PendingXlsx } from './ExcelSheetsPicker'
-import { isXlsx, listXlsxSheets } from '../services/xlsx'
+import { isXlsx, listXlsxSheets, readSheets } from '../services/xlsx'
+import { readExcelPlan } from '../lib/excelPlan'
+import { buildExcelTemplate } from '../lib/excelTemplate'
 import { buildImportPrompt } from '../lib/aiPrompt'
-import { copyText, downloadJSON, readFileText } from '../lib/files'
+import { copyText, downloadJSON, readFileText, saveFile } from '../lib/files'
 import { loadLogoDataUrl } from '../lib/logo'
 import { buildPlanPdf, planPdfFileName, sessionsForPdf } from '../lib/planPdf'
 import { usePdfExport } from '../lib/usePdfExport'
@@ -27,6 +29,8 @@ import { WorkerError } from '../services/workerService'
 import { useEngine } from '../state/store'
 import type { Source, TrainingPlanDatabase } from '../types'
 import { Field, Fold, Notice, Segmented, Sheet, Toggle } from './ui'
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 export function ImportExportSheet({
   open,
@@ -71,10 +75,31 @@ export function ImportExportSheet({
   const [pdfFb, setPdfFb] = useState(false)
   const pdf = usePdfExport()
   const [aiLeft, setAiLeft] = useState<string>('')
+  const [localInfo, setLocalInfo] = useState('')
+  const thisYear = Number(todayISO().slice(0, 4))
+  const [tplYear, setTplYear] = useState(() => (Number(todayISO().slice(5, 7)) >= 10 ? thisYear + 1 : thisYear))
+
+  /** Excel con la struttura solita (foglio programma + schede GIORNO N): letto sul dispositivo, nessuna chiamata all'AI. */
+  const runLocal = async (f: File): Promise<boolean> => {
+    setErr(''); setLocalInfo('')
+    const r = readExcelPlan(await readSheets(f), Number(todayISO().slice(0, 4)), f.name)
+    if (!r) return false
+    setText(JSON.stringify(r.plan, null, 2))
+    setLocalInfo([
+      t('Letto sul dispositivo, senza AI: {n} allenamenti dal foglio {sheets}.', { n: r.plan.sessions.length, sheets: r.program.join(', ') }),
+      r.plan.sheets.length ? t('Schede di potenziamento: {n} (foglio {sheets}).', { n: r.plan.sheets.length, sheets: r.gym.join(', ') }) : '',
+      r.skipped.length ? t('Fogli non letti: {sheets}.', { sheets: r.skipped.join(', ') }) : '',
+      t('Le discipline sono dedotte dal testo: controllale dopo l’import.'),
+    ].filter(Boolean).join(' '))
+    e.notify(t('Fatto: controlla il JSON qui sotto, poi premi «Importa nel piano»'))
+    return true
+  }
   useEffect(() => { if (open && e.role === 'coach') void aiAvailable().then(setAiOn) }, [open, e.role])
 
   const runAi = async (f: File, only?: string[]) => {
-    setErr('')
+    setErr(''); setLocalInfo(''); setAiLeft('')
+    // Excel con la struttura del template: letto sul dispositivo, nessuna chiamata all'AI
+    if (!only && isXlsx(f)) try { if (await runLocal(f)) return } catch { /* formato non riconosciuto: si passa all'AI */ }
     const token = getToken()
     if (!token) { setErr(t('Accedi con Google per usare l’AI.')); return }
     if (!only && isXlsx(f)) {
@@ -363,6 +388,15 @@ export function ImportExportSheet({
 
             {/* Prompt per qualsiasi AI: da un file con un piano già fatto al JSON importabile */}
             <Fold id="import-ai" icon={<Sparkles size={18} />} title={t('Hai già un piano in un file? Fallo convertire da un’AI')} summary={t('Copia un prompt da incollare nella tua AI')}>
+              <div className="space-y-2 rounded-2xl bg-inc/10 p-3">
+                <Segmented id="xls-template-year" value={String(tplYear)} onChange={(v) => setTplYear(Number(v))}
+                  options={[thisYear, thisYear + 1].map((y) => ({ value: String(y), label: String(y) }))} />
+                <button type="button" className="btn btn-soft w-full" onClick={() => {
+                  const bytes = buildExcelTemplate(tplYear, lang() === 'en' ? 'en' : 'it')
+                  void saveFile(`${t('programma')}-${tplYear}.xlsx`, new Blob([bytes as BlobPart], { type: XLSX_MIME }), XLSX_MIME)
+                }}><FileSpreadsheet size={16} />{t('Scarica il template Excel')}</button>
+                <p className="text-xs text-muted">{t('Un foglio programma con tutti i giorni dell’anno (scrivi allenamento, risultato e sensazioni) e un foglio di schede «Giorno 1, 2, 3». Compilato così, «Converti un file con l’AI» lo legge sul dispositivo senza usare l’AI.')}</p>
+              </div>
               {aiOn && (
                 <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
                   <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.xlsx,.md,.html,image/*,application/pdf"
@@ -375,6 +409,7 @@ export function ImportExportSheet({
                     {t('Scegli un PDF, una foto, un CSV o un file Excel (.xlsx): il file viene letto da Gemini (Google; l’Excel diventa prima testo sul tuo dispositivo) e il risultato compare qui sotto per un controllo. Per Word esporta prima in PDF. Massimo 5 MB e poche importazioni al mese.')}
                   </p>
                   {aiLeft && <p className="text-xs font-semibold">{aiLeft}</p>}
+                  {localInfo && <p className="text-xs font-semibold" data-testid="excel-local-info">{localInfo}</p>}
                 </div>
               )}
               <p className="text-xs text-muted">

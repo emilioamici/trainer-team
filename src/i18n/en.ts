@@ -869,4 +869,11 @@ export const en: Record<string, string> = {
   "Aggiungi allenamento o obiettivo": "Add workout or goal",
   "Aggiungi obiettivo": "Add goal",
   "Note": "Notes",
+  "Letto sul dispositivo, senza AI: {n} allenamenti dal foglio {sheets}.": "Read on your device, without AI: {n} workouts from sheet {sheets}.",
+  "programma": "program",
+  "Scarica il template Excel": "Download the Excel template",
+  "Un foglio programma con tutti i giorni dell’anno (scrivi allenamento, risultato e sensazioni) e un foglio di schede «Giorno 1, 2, 3». Compilato così, «Converti un file con l’AI» lo legge sul dispositivo senza usare l’AI.": "A program sheet with every day of the year (write workout, result and feeling) and a “Day 1, 2, 3” strength sheet. Filled in like this, “Convert a file with AI” reads it on your device without using AI.",
+  "Schede di potenziamento: {n} (foglio {sheets}).": "Strength sheets: {n} (sheet {sheets}).",
+  "Fogli non letti: {sheets}.": "Sheets not read: {sheets}.",
+  "Le discipline sono dedotte dal testo: controllale dopo l’import.": "Disciplines are guessed from the text: check them after importing.",
 }
