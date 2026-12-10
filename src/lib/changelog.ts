@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.84',
+    date: '2026-12-10',
+    title: { it: 'Excel letto senza AI', en: 'Excel read without AI' },
+    items: [
+      { it: 'Importa: «Leggi un Excel senza AI» legge sul dispositivo gli Excel con un foglio programma (mese, giorno, allenamento, risultato, sensazioni) e un foglio di schede «Giorno 1, 2, 3…» con i superset. Nessuna chiamata all’AI.', en: 'Import: “Read an Excel without AI” reads on your device Excel files with a program sheet (month, day, workout, result, feelings) and a “Day 1, 2, 3…” strength sheet with supersets. No AI calls.' },
+      { it: 'Anche «Converti un file con l’AI» prova prima questa lettura: l’AI serve solo se l’Excel ha un’altra struttura. Le gare nel programma diventano obiettivi.', en: '“Convert a file with AI” tries this first too: AI is used only if the Excel has another layout. Races in the program become goals.' },
+    ],
+  },
+  {
     version: '1.0.83',
     date: '2026-12-09',
     title: { it: 'Obiettivi (gara) e scheda scelta prima', en: 'Goals (race) and sheet picked in advance' },

@@ -5,7 +5,7 @@
  * una data con l'anno resta AAAA-MM-GG.
  */
 import { unzipSync, strFromU8 } from 'fflate'
-import type { SheetLike } from './xlsx'
+import type { Merge, SheetLike } from './xlsx'
 
 const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
   if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
@@ -104,7 +104,12 @@ export const readXlsxDisplayed = (bytes: Uint8Array): SheetLike[] => {
       if (r < 0 || col < 0) continue
       ;(data[r] ??= [])[col] = val
     }
-    out.push({ sheet: name, data: Array.from(data, (row) => (row ? Array.from(row, (x) => x ?? null) : [])) })
+    const merges: Merge[] = []
+    for (const mc of xml.matchAll(/<mergeCell\b([^>]*?)\/?>/g)) {
+      const [a0, a1] = (attr(mc[1]!, 'ref') ?? '').split(':')
+      if (a0 && a1) merges.push({ r0: rowIndex(a0), c0: colIndex(a0), r1: rowIndex(a1), c1: colIndex(a1) })
+    }
+    out.push({ sheet: name, data: Array.from(data, (row) => (row ? Array.from(row, (x) => x ?? null) : [])), ...(merges.length ? { merges } : {}) })
   }
   return out
 }

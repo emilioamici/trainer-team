@@ -869,4 +869,12 @@ export const en: Record<string, string> = {
   "Aggiungi allenamento o obiettivo": "Add workout or goal",
   "Aggiungi obiettivo": "Add goal",
   "Note": "Notes",
+  "Letto sul dispositivo, senza AI: {n} allenamenti dal foglio {sheets}.": "Read on your device, without AI: {n} workouts from sheet {sheets}.",
+  "Schede di potenziamento: {n} (foglio {sheets}).": "Strength sheets: {n} (sheet {sheets}).",
+  "Fogli non letti: {sheets}.": "Sheets not read: {sheets}.",
+  "Le discipline sono dedotte dal testo: controllale dopo l’import.": "Disciplines are guessed from the text: check them after importing.",
+  "Excel da leggere senza AI": "Excel to read without AI",
+  "Non riconosco la struttura di questo Excel (serve un foglio con la colonna «Allenamento» e le date o mese + giorno): usa «Converti un file con l’AI».": "I don't recognise this Excel's layout (it needs a sheet with a “Workout” column and dates or month + day): use “Convert a file with AI”.",
+  "Leggi un Excel senza AI": "Read an Excel without AI",
+  "Per gli Excel con un foglio programma (mese, giorno, allenamento, risultato, sensazioni) e un foglio di schede «Giorno 1, 2, 3…»: tutto viene letto sul tuo dispositivo, senza usare l’AI.": "For Excel files with a program sheet (month, day, workout, result, feelings) and a sheet of “Day 1, 2, 3…” strength sheets: everything is read on your device, without AI.",
 }
