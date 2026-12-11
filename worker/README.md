@@ -44,16 +44,6 @@ Serve Node 18+ e un account Cloudflare gratuito. Dalla cartella `worker`:
 
 > **iPhone:** servono iOS 16.4+ e l'app **aggiunta alla schermata Home**; il permesso si chiede toccando l'interruttore. Safari non ammette push silenziose: il service worker mostra sempre la notifica.
 
-### Deploy da GitHub (senza computer)
-
-Il workflow **Deploy del Worker** (Actions → *Deploy del Worker* → *Run workflow*) pubblica il Worker da GitHub, anche dal cellulare. Configurazione una tantum in Settings → Secrets and variables → Actions:
-
-- **Secrets**: `CLOUDFLARE_API_TOKEN` (dash.cloudflare.com → My Profile → API Tokens → modello *Edit Cloudflare Workers*) e `CLOUDFLARE_ACCOUNT_ID` (la trovi nella pagina *Workers & Pages*).
-- **Variables** (gli stessi valori del tuo `wrangler.toml`): `WORKER_KV_ID`, `WORKER_ALLOWED_ORIGINS`, `WORKER_VAPID_SUBJECT`. `VITE_GOOGLE_CLIENT_ID` e `VITE_VAPID_PUBLIC_KEY` ci sono già (se il Client ID del Worker è diverso usa `WORKER_GOOGLE_CLIENT_ID`).
-- Facoltative: `WORKER_AI_MONTHLY_LIMIT`, `WORKER_AI_GLOBAL_LIMIT`, `WORKER_AI_ALLOWED_EMAILS`, `WORKER_GEMINI_MODEL`, `WORKER_STRAVA_CLIENT_ID`.
-
-I segreti (`GOOGLE_CLIENT_SECRET`, `SESSION_KEY`, `VAPID_PRIVATE_KEY`, `GEMINI_API_KEY`, `STRAVA_CLIENT_SECRET`) restano su Cloudflare e non vengono toccati. Attenzione: le variabili del Worker (non i segreti) vengono riscritte con quelle del workflow, quindi compilale tutte.
-
 Dopo ogni modifica al Worker: `npx wrangler deploy` (a mano). Senza Git: scarica lo ZIP del repository e sostituisci per intero la cartella `worker/src`.
 
 ## Endpoint
@@ -81,7 +71,7 @@ Dopo ogni modifica al Worker: `npx wrangler deploy` (a mano). Senza Git: scarica
 ## Strava (facoltativo, sola lettura)
 L'atleta collega il suo profilo Strava e, nel feedback di una corsa, compila distanza, durata e passo da un'attività (per le corse a intervalli assegna i giri a Warm up, Main set e Cool down).
 1. Su <https://www.strava.com/settings/api> crea un'applicazione. **Authorization Callback Domain** = il dominio del Worker, senza `https://` (es. `trainer-team.tuo-account.workers.dev`).
-2. In `wrangler.toml` (o variabile `WORKER_STRAVA_CLIENT_ID` su GitHub per il workflow di deploy): `STRAVA_CLIENT_ID = "…"`.
+2. In `wrangler.toml`: `STRAVA_CLIENT_ID = "…"`.
 3. Il segreto: `npx wrangler secret put STRAVA_CLIENT_SECRET` (dalla stessa pagina Strava).
 4. Ripubblica. `/health` mostra `strava: true` e nel Profilo compare la sezione Strava.
 
