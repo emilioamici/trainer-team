@@ -17,9 +17,14 @@ VAPID_SUBJECT = "mailto:tua-email@esempio.it"               # contatto per i ser
 AI_MONTHLY_LIMIT = "10"        # importazioni per account al mese
 AI_GLOBAL_LIMIT = "60"         # importazioni totali al mese
 # AI_ALLOWED_EMAILS = "tua-email@gmail.com"   # facoltativo: solo questi account
+# GEMINI_MODEL = "gemini-3.5-flash-lite"      # facoltativo: cambia solo se Google ritira il modello
+
+# Strava (facoltativo): Client ID da https://www.strava.com/settings/api
+# STRAVA_CLIENT_ID = "12345"
 
 # SEGRETI: NON metterli qui. Si impostano con:
 #   npx wrangler secret put GOOGLE_CLIENT_SECRET
 #   npx wrangler secret put SESSION_KEY
 #   npx wrangler secret put VAPID_PRIVATE_KEY
 #   npx wrangler secret put GEMINI_API_KEY      # chiave gratuita da https://aistudio.google.com/apikey
+#   npx wrangler secret put STRAVA_CLIENT_SECRET   # solo se usi Strava
