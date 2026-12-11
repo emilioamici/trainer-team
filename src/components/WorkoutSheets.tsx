@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
 import { blankGoal, blankSession, duplicateSession, putSheet, removeSession, setChosenSheet, setLog, upsertSession } from '../lib/db'
 import { isGoal, timerBlocksOf } from '../lib/disciplines'
 import { AddChoiceSheet, GoalEditor } from './GoalEditor'
+import { StravaImportSheet } from './StravaImport'
+import { stravaAvailable } from '../services/stravaService'
 import { addDays } from '../lib/dates'
 import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
@@ -20,6 +22,8 @@ import { usePdfExport } from '../lib/usePdfExport'
 export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | null, canEdit: boolean, canLog: boolean): {
   node: ReactNode; openDetail: (s: WorkoutSession) => void; openNew: (date: string) => void; openFeedback: (s: WorkoutSession) => void
   openTimer: (s: WorkoutSession, blockIds?: string[]) => void; openQuickTimer: () => void
+  /** l'atleta può importare da Strava un allenamento fatto in un giorno senza nulla nel piano */
+  stravaImport: boolean; openStravaImport: (date: string) => void
 } {
   const e = useEngine()
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -33,6 +37,12 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const [choiceDate, setChoiceDate] = useState<string | null>(null) // «+»: allenamento o obiettivo
   const [goal, setGoal] = useState<WorkoutSession | null>(null)
   const by: UserRole = src?.kind === 'linked' ? 'athlete' : e.role
+  const [importDate, setImportDate] = useState<string | null>(null) // giorno libero: import da Strava
+  // solo chi registra i propri allenamenti (atleta o piano personale): il coach non importa le sue attività nel piano di un atleta
+  const ownLog = canLog && (by === 'athlete' || src?.kind === 'personal')
+  const stravaAllowed = e.stravaAllowed()
+  const [stravaOn, setStravaOn] = useState(false)
+  useEffect(() => { if (ownLog && stravaAllowed) void stravaAvailable().then(setStravaOn); else setStravaOn(false) }, [ownLog, stravaAllowed])
   const pdf = usePdfExport()
   const planName = db?.athlete.name
   const share = {
@@ -61,6 +71,8 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
     openFeedback: (s) => { setFbMin(undefined); setFbId(s.id) },
     openTimer: (s, ids) => { setTimerBlocks(ids ?? null); setTimerId(s.id) },
     openQuickTimer: () => setQuick(true),
+    stravaImport: stravaOn,
+    openStravaImport: (date) => setImportDate(date),
     node: (
       <>
         <WorkoutDetail
@@ -102,6 +114,16 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           onGoal={() => { if (choiceDate) setGoal(blankGoal(choiceDate, by)) }} />
         <GoalEditor initial={goal} onClose={() => setGoal(null)}
           onSave={(s) => { if (src) { e.mutate(src.id, (d) => upsertSession(d, s, e.by())); e.announce(src.id, { type: 'plan', title: s.title }); e.notify(t('Obiettivo salvato')) } }} />
+        <StravaImportSheet date={importDate} onClose={() => setImportDate(null)}
+          onImport={(x) => {
+            if (!src || !importDate) return
+            const s: WorkoutSession = { ...blankSession(importDate, by), title: x.title, discipline: x.discipline }
+            e.mutate(src.id, (d) => setLog(upsertSession(d, s, e.by()), s.id, 'done', x.feedback, e.by()))
+            e.announce(src.id, { type: 'log', session: { ...s, status: 'done', feedback: x.feedback }, status: 'done' })
+            e.notify(t('Allenamento importato da Strava: aggiungi sforzo e sensazioni'))
+            // subito il feedback, con i dati di Strava già dentro, per RPE, sensazioni e commento
+            setFbMin(undefined); setFbId(s.id)
+          }} />
         <QuickTimer open={quick} onClose={() => setQuick(false)} />
         <TemplateNameSheet s={tplFor} onSave={(name) => { if (tplFor) { e.saveTemplate(tplFor, name); e.notify(t('Modello salvato')) } }} onClose={() => setTplFor(null)} />
       </>
