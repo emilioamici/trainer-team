@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { t } from '../i18n'
 import { fmtDay } from '../lib/dates'
-import { autoPhases, combineActivities, filterBySport, matchLevel, splitsOf, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
+import { autoPhases, combineActivities, filterBySport, isRunSport, matchLevel, splitsOf, paceOf, phaseResults, resultOf, type LapPhase, type Phase, type StravaActivity, type StravaLap } from '../lib/stravaMap'
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult, Split } from '../types'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { Notice, Sheet } from './ui'
 
-export interface StravaPick { distanceKm?: number; durationMin?: number; avgPace?: string; splits?: Split[]; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
+export interface StravaPick { /** attività scelta (solo con una sola attività) */ activity?: StravaActivity; distanceKm?: number; durationMin?: number; avgPace?: string; splits?: Split[]; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
 
 const phaseOpts = (): { v: LapPhase; label: string }[] => [
   { v: 'warmup', label: t('Warm up') }, { v: 'main', label: t('Main set') }, { v: 'cooldown', label: t('Cool down') }, { v: 'skip', label: t('Escludi') },
@@ -20,7 +20,7 @@ const TONE = { good: 'text-inc', near: 'text-warn', none: '' } as const
 const DOT = { good: '🟢 ', near: '🟡 ', none: '' } as const
 
 /** Atleta: sceglie un'attività Strava del giorno e ne porta i risultati nel feedback; per le corse a intervalli può assegnare i giri alle fasi. */
-export function StravaPicker({ open, date, interval, run = true, all = false, plan, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; /** gara: tutte le attività (corsa o no) */ all?: boolean; plan?: { km?: number; phases: Partial<Record<Phase, number>> }; onClose: () => void; onPick: (p: StravaPick) => void }) {
+export function StravaPicker({ open, date, interval, run = true, all = false, sameDay = false, plan, onClose, onPick }: { open: boolean; date: string; interval: boolean; run?: boolean; /** gara: tutte le attività (corsa o no) */ all?: boolean; /** solo le attività di quel giorno (import di un allenamento libero) */ sameDay?: boolean; plan?: { km?: number; phases: Partial<Record<Phase, number>> }; onClose: () => void; onPick: (p: StravaPick) => void }) {
   const [state, setState] = useState<'load' | 'off' | 'ok'>('load')
   const [acts, setActs] = useState<StravaActivity[]>([])
   const [err, setErr] = useState('')
@@ -37,18 +37,19 @@ export function StravaPicker({ open, date, interval, run = true, all = false, pl
     void (async () => {
       try {
         if (!(await stravaStatus()).connected) { setState('off'); return }
-        setActs(all ? await listActivities(date) : filterBySport(await listActivities(date), run)); setState('ok')
+        const got = await listActivities(date)
+        setActs((all ? got : filterBySport(got, run)).filter((a) => !sameDay || a.date.slice(0, 10) === date)); setState('ok')
       } catch (x) { setErr(x instanceof Error ? x.message : String(x)); setState('ok') }
     })()
-  }, [open, date, run, all])
+  }, [open, date, run, all, sameDay])
 
   const whole = (a: StravaActivity) => resultOf(a.distanceM, a.movingS)
   const choose = async (a: StravaActivity) => {
     if (!interval) {
       // corsa non a intervalli: i giri (di solito uno per km) diventano gli split dell'allenamento; se non si leggono, restano i totali
       let splits: Split[] | undefined
-      if (run) { setBusy(true); try { splits = splitsOf(await activityLaps(a.id)) } catch { /* solo totali */ } finally { setBusy(false) } }
-      onPick({ ...whole(a), ...(splits ? { splits } : {}) }); onClose(); return
+      if (run && (!sameDay || isRunSport(a.sport))) { setBusy(true); try { splits = splitsOf(await activityLaps(a.id)) } catch { /* solo totali */ } finally { setBusy(false) } }
+      onPick({ ...whole(a), ...(splits ? { splits } : {}), activity: a }); onClose(); return
     }
     setSel(a); setBusy(true); setErr('')
     try { const l = await activityLaps(a.id); setLaps(l); setAssign(autoPhases(l)) } catch (x) { setErr(x instanceof Error ? x.message : String(x)); setSel(null) }
@@ -96,7 +97,7 @@ export function StravaPicker({ open, date, interval, run = true, all = false, pl
         )}
         {state === 'ok' && !sel && !(interval && mode === 'phases' && acts.length > 0) && (
           acts.length === 0 && !err
-            ? <p className="text-sm text-muted">{run || all ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
+            ? <p className="text-sm text-muted">{sameDay ? t('Nessuna attività Strava in questo giorno.') : run || all ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
             : <ul className="space-y-2">
                 {acts.map((a) => {
                   const m = matchLevel(a, date, plan?.km)

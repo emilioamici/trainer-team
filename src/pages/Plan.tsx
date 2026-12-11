@@ -4,7 +4,7 @@ import { m } from 'framer-motion'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { ImportExportSheet } from '../components/ImportExport'
-import { StravaBadge } from '../components/StravaBadge'
+import { StravaBadge, StravaLogo } from '../components/StravaBadge'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { PeriodSheet } from '../components/PeriodSheet'
@@ -88,6 +88,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
                     )}
                     {ss.some((x) => x.feedback?.strava || x.feedback?.phases && Object.values(x.feedback.phases).some((p) => p?.strava)) && <StravaBadge label={false} />}
                     {ss.length > 0 && <Badge className={`shrink-0 !text-[11px] ${tone}`}>{badge}</Badge>}
+                    {!ss.length && d <= today && sheets.stravaImport && <button className="icon-btn !min-h-7 !min-w-7 !p-1" data-testid="strava-import-day" onClick={() => sheets.openStravaImport(d)} aria-label={`${t('Importa da Strava')}: ${fmtDay(d)}`}><StravaLogo className="h-3.5" /></button>}
                     {(canEdit || canLog) && <button className="icon-btn !min-h-7 !min-w-7 !p-1" onClick={() => sheets.openNew(d)} aria-label={canEdit ? t('Aggiungi allenamento o obiettivo') : t('Aggiungi obiettivo')}><Plus size={15} /></button>}
                   </div>
                   {open && ss.length > 0 && <div className="divide-y divide-line/60">{ss.map((s) => <WorkoutRow key={s.id} flat hideStatus={ss.length === 1} s={s} onClick={() => sheets.openDetail(s)} />)}</div>}

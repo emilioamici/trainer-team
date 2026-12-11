@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarOff, Check, ChevronDown, Download, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
-import { StravaBadge } from '../components/StravaBadge'
+import { StravaBadge, StravaLogo } from '../components/StravaBadge'
 import { BlockList, FeedbackSummary, RunTargetView, SheetChooser, fitLabels, saveFit } from '../components/Workout'
 import { setChosenSheet } from '../lib/db'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
@@ -94,7 +94,10 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
       <div className="space-y-2">
         {list.length ? list.map((s) => <Card key={s.id} s={s} />) : (
           <EmptyState icon={CalendarOff} title={t('Nessun allenamento oggi')} text={upcoming ? t('Prossimo: {title} · {date}', { title: upcoming.title, date: fmtDay(upcoming.date) }) : t('Il piano non ha altre sessioni in programma.')}
-            action={canEdit && <button className="btn btn-primary" onClick={() => sheets.openNew(today)}><Plus size={16} />{t('Aggiungi allenamento')}</button>} />
+            action={(canEdit || sheets.stravaImport) && <div className="flex flex-wrap justify-center gap-2">
+              {canEdit && <button className="btn btn-primary" onClick={() => sheets.openNew(today)}><Plus size={16} />{t('Aggiungi allenamento')}</button>}
+              {sheets.stravaImport && <button className={`btn ${canEdit ? 'btn-soft' : 'btn-primary'}`} data-testid="strava-import-today" onClick={() => sheets.openStravaImport(today)}><StravaLogo className="h-4" />{t('Importa da Strava')}</button>}
+            </div>} />
         )}
         {!list.length && upcoming && (
           <button className="card w-full p-3 text-left active:scale-[0.99]" onClick={() => sheets.openDetail(upcoming)}>

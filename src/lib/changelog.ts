@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.87',
+    date: '2026-12-11',
+    title: { it: 'Strava: allenamenti fuori programma', en: 'Strava: unplanned workouts' },
+    items: [
+      { it: 'Nei giorni in cui il piano non prevede nulla, l’atleta può importare da Strava l’allenamento fatto: da «Oggi» o dal logo Strava sul giorno del piano.', en: 'On days with nothing in the plan, athletes can import the workout they did from Strava: from “Today” or from the Strava logo on the plan day.' },
+      { it: 'Si sceglie l’attività del giorno, si conferma nome e disciplina e l’allenamento entra come svolto con i dati di Strava; poi si aggiungono sforzo, sensazioni e commento per il coach.', en: 'Pick the day’s activity, confirm name and discipline and the workout is saved as done with the Strava data; then add effort, feelings and a comment for the coach.' },
+    ],
+  },
+  {
     version: '1.0.86',
     date: '2026-12-11',
     title: { it: 'Worker: deploy solo dal computer', en: 'Worker: deploy from computer only' },

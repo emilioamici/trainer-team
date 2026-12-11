@@ -1,4 +1,4 @@
-import type { PhaseResult, Split, WorkoutBlock, WorkoutSession } from '../types'
+import type { Discipline, PhaseResult, Split, WorkoutBlock, WorkoutSession } from '../types'
 
 /** Dati minimi che il Worker passa dall'elenco delle attività Strava. */
 export interface StravaActivity { id: number; name: string; sport: string; date: string; distanceM: number; movingS: number; elapsedS: number }
@@ -9,6 +9,9 @@ export type LapPhase = Phase | 'skip'
 const RUN_SPORTS = ['Run', 'TrailRun', 'VirtualRun']
 /** Corse (a piedi) oppure tutte le altre attività (palestra, bici, nuoto…). */
 export const filterBySport = (acts: StravaActivity[], run: boolean): StravaActivity[] => acts.filter((a) => RUN_SPORTS.includes(a.sport) === run)
+export const isRunSport = (sport: string): boolean => RUN_SPORTS.includes(sport)
+/** Allenamento libero importato da Strava: le corse diventano un fondo lento, il resto (palestra, bici, nuoto…) potenziamento. L'atleta può cambiarlo prima di salvare. */
+export const disciplineFor = (sport: string): Discipline => (isRunSport(sport) ? 'fondo_lento' : 'potenziamento')
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 
