@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.86',
+    date: '2026-12-11',
+    title: { it: 'Worker: deploy solo dal computer', en: 'Worker: deploy from computer only' },
+    items: [
+      { it: 'Il file di esempio del Worker elenca anche le voci facoltative per Strava e per il modello dell’AI.', en: 'The Worker example file also lists the optional Strava and AI model settings.' },
+      { it: 'Tolto il deploy del Worker da GitHub: si pubblica con «npx wrangler deploy».', en: 'Removed the Worker deploy from GitHub: publish it with “npx wrangler deploy”.' },
+    ],
+  },
+  {
     version: '1.0.85',
     date: '2026-12-10',
     title: { it: 'PDF: una settimana per pagina', en: 'PDF: one week per page' },
