@@ -14,7 +14,7 @@
     "fflate": "^0.8.4",
     "framer-motion": "^15.0.3",
     "jspdf": "^4.2.1",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "read-excel-file": "^9.3.29"
