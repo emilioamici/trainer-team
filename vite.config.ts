@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt', // niente aggiornamento silenzioso: lo propone <UpdatePrompt> e lo fa l'utente
+      registerType: 'prompt', // l'aggiornamento lo applica <AutoUpdate> nei momenti sicuri (apertura o background, mai a metà di qualcosa)
       includeAssets: ['brand/*.png', 'brand/*.webp', 'icons/*.png', 'icons/*.svg', 'privacy.html', 'esempio-piano.json', 'push-sw.js'],
       manifest: {
         name: 'Trainer Team',
