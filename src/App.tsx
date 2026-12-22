@@ -11,7 +11,7 @@ import { Gate } from './components/Gate'
 import { LanguageGate } from './components/LanguageGate'
 import { InstallBanner, startVisitCount } from './components/InstallBanner'
 import { InstallSheet } from './components/InstallSheet'
-import { UpdatePrompt } from './components/UpdatePrompt'
+import { AutoUpdate } from './components/AutoUpdate'
 import { captureJoinFromUrl, pendingJoin } from './lib/invite'
 import { Walkthrough } from './components/Walkthrough'
 import { shouldAutoStartTour, type TourTab } from './lib/walkthrough'
@@ -56,7 +56,7 @@ export default function App() {
   }, [])
 
   const gate = e.gateMode()
-  // Ordine delle schermate a tutto campo: lingua → dedica → accesso → tour → Novità. Gli avvisi (aggiornamento, installazione) solo quando nessuna è aperta.
+  // Ordine delle schermate a tutto campo: lingua → dedica → accesso → tour → Novità. L'invito all'installazione e l'aggiornamento automatico solo quando nessuna è aperta.
   const showGate = !langOpen && !!gate
   const waitingInvite = e.needsInvite() // atleta senza invito: solo la schermata d'attesa
   const showTour = !langOpen && !gate && e.ready && tourOpen && !waitingInvite
@@ -115,7 +115,7 @@ export default function App() {
       />
       <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
       <WhatsNew open={showNews} entries={news} onClose={closeNews} />
-      <UpdatePrompt calm={calm} />
+      <AutoUpdate calm={calm} />
       <Walkthrough open={showTour} role={e.role} tab={tabNow as TourTab} onTab={(x) => { setPlanDate(null); setTab(x) }} onClose={() => setTourOpen(false)} />
     </>
   )

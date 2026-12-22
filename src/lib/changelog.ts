@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.94',
+    date: '2026-12-22',
+    title: { it: 'Aggiornamenti automatici', en: 'Automatic updates' },
+    items: [
+      { it: 'L’app si aggiorna da sola, senza il tasto «Aggiorna»: appena la apri oppure mentre è in background.', en: 'The app updates itself, with no “Update” button: as soon as you open it or while it is in the background.' },
+      { it: 'Non si aggiorna mai mentre hai un foglio aperto (per esempio il timer o un allenamento) o un testo scritto e non ancora salvato.', en: 'It never updates while you have a sheet open (the timer or a workout, for example) or text you have written and not saved yet.' },
+    ],
+  },
+  {
     version: '1.0.87',
     date: '2026-12-11',
     title: { it: 'Strava: allenamenti fuori programma', en: 'Strava: unplanned workouts' },
