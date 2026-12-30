@@ -26,18 +26,18 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--md-surface)] p-4 overflow-y-auto">
-      <div className="w-full max-w-md rounded-[28px] bg-[color:var(--md-surface-container-low)] p-6 shadow-md border border-[color:var(--md-outline-variant)]/50 my-auto">
-        <div className="flex items-center justify-between gap-3 mb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-surface p-4 pt-safe pb-safe">
+      <div className="my-auto w-full max-w-md rounded-xl border border-outline-variant/50 bg-surface-container-low p-6 shadow-3">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--md-primary-container)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[color:var(--md-on-primary-container)]">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-label-small font-bold uppercase tracking-wider text-on-primary-container">
+              <Sparkles className="h-3.5 w-3.5" />
               Trainer Team
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[color:var(--md-on-surface)]">
+            <h1 className="mt-2 text-headline-small font-bold tracking-tight text-on-surface">
               {mode === 'relogin' ? t('Sessione scaduta') : t('Il tuo allenamento')}
             </h1>
-            <p className="mt-1 text-sm text-[color:var(--md-on-surface-variant)]">
+            <p className="mt-1 text-body-medium text-on-surface-variant">
               {mode === 'relogin'
                 ? t('Ricollega il tuo account Google per continuare a sincronizzare il foglio.')
                 : t('Scegli la tua mascotte, accedi con Google e collega il tuo Google Sheet.')}
@@ -51,7 +51,7 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
         {mode === 'login' ? (
           <div className="space-y-4">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[color:var(--md-on-surface-variant)] mb-2">
+              <div className="mb-2 text-label-medium font-bold uppercase tracking-wider text-on-surface-variant">
                 {t('1. Scegli il tuo sport')}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -62,10 +62,10 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
                       key={s}
                       type="button"
                       onClick={() => setSport(s)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                      className={`rounded-full px-3.5 py-1.5 text-label-large font-semibold transition-colors ${
                         active
-                          ? 'bg-[color:var(--md-primary)] text-[color:var(--md-on-primary)] shadow-sm'
-                          : 'bg-[color:var(--md-surface-container-high)] text-[color:var(--md-on-surface-variant)] hover:bg-[color:var(--md-surface-container-highest)]'
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'
                       }`}
                     >
                       {t(SPORT_LABEL[s])}
@@ -76,7 +76,7 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
             </div>
 
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[color:var(--md-on-surface-variant)] mb-2">
+              <div className="mb-2 text-label-medium font-bold uppercase tracking-wider text-on-surface-variant">
                 {t('2. Scegli la tua mascotte')}
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -88,15 +88,15 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
                       key={m}
                       type="button"
                       onClick={() => setMascot(m)}
-                      className={`relative flex flex-col items-center rounded-[22px] p-3 border-2 transition-all ${
+                      className={`relative flex flex-col items-center rounded-xl border-2 p-3 transition-colors ${
                         active
-                          ? 'border-[color:var(--md-primary)] bg-[color:var(--md-primary-container)]/40 shadow-sm'
-                          : 'border-[color:var(--md-outline-variant)]/40 bg-[color:var(--md-surface-container)] hover:bg-[color:var(--md-surface-container-high)]'
+                          ? 'border-primary bg-primary-container/35'
+                          : 'border-outline-variant/50 bg-surface-container hover:bg-surface-container-high'
                       }`}
                     >
                       {active && (
-                        <span className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[color:var(--md-primary)] text-[color:var(--md-on-primary)]">
-                          <Check className="w-3 h-3" />
+                        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
+                          <Check className="h-3 w-3" />
                         </span>
                       )}
                       <img
@@ -104,7 +104,7 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
                         alt={label}
                         className="h-24 w-24 object-contain"
                       />
-                      <span className="mt-1.5 text-sm font-bold text-[color:var(--md-on-surface)]">
+                      <span className="mt-1.5 text-title-small font-bold text-on-surface">
                         {label}
                       </span>
                     </button>
@@ -113,40 +113,40 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
               </div>
             </div>
 
-            <div className="pt-2 space-y-2.5">
+            <div className="space-y-2.5 pt-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={login}
-                className="w-full flex items-center justify-center gap-2 rounded-full bg-[color:var(--md-primary)] px-5 py-3.5 text-sm font-bold text-[color:var(--md-on-primary)] shadow-sm hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50"
+                className="btn btn-filled w-full"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="h-4 w-4" />
                 {busy ? t('Accesso in corso...') : t('Accedi con Google')}
               </button>
               <button
                 type="button"
                 onClick={() => e.skipGate(sport, mascot)}
-                className="w-full rounded-full bg-[color:var(--md-surface-container-high)] px-5 py-3 text-sm font-semibold text-[color:var(--md-on-surface-variant)] hover:bg-[color:var(--md-surface-container-highest)] transition-colors"
+                className="btn btn-tonal w-full"
               >
                 {t('Prova la demo senza account')}
               </button>
             </div>
           </div>
         ) : (
-          <div className="pt-2 space-y-2.5">
+          <div className="space-y-2.5 pt-2">
             <button
               type="button"
               disabled={busy}
               onClick={login}
-              className="w-full flex items-center justify-center gap-2 rounded-full bg-[color:var(--md-primary)] px-5 py-3.5 text-sm font-bold text-[color:var(--md-on-primary)] shadow-sm hover:opacity-95 transition-all disabled:opacity-50"
+              className="btn btn-filled w-full"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="h-4 w-4" />
               {busy ? t('Connessione...') : t('Ricollega Google')}
             </button>
             <button
               type="button"
               onClick={() => e.dismissRelogin()}
-              className="w-full rounded-full bg-[color:var(--md-surface-container-high)] px-5 py-3 text-sm font-semibold text-[color:var(--md-on-surface-variant)] hover:bg-[color:var(--md-surface-container-highest)] transition-colors"
+              className="btn btn-tonal w-full"
             >
               {t('Continua offline')}
             </button>
