@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import Strength from './pages/Strength'
-import { BottomNav, type Tab } from './components/BottomNav'
+import { BottomNav, NavDrawer, NavRail, type Tab } from './components/BottomNav'
 import { Background, Logo, ToastHost } from './components/ui'
 import { InviteWall } from './components/InviteWall'
 import { NotificationCenter, TopHeader } from './components/HeaderControls'
@@ -13,6 +13,7 @@ import { InstallBanner, startVisitCount } from './components/InstallBanner'
 import { InstallSheet } from './components/InstallSheet'
 import { AutoUpdate } from './components/AutoUpdate'
 import { captureJoinFromUrl, pendingJoin } from './lib/invite'
+import { ACCELERATE, DECELERATE } from './lib/motion'
 import { Walkthrough } from './components/Walkthrough'
 import { shouldAutoStartTour, type TourTab } from './lib/walkthrough'
 import Plan from './pages/Plan'
@@ -31,22 +32,36 @@ export default function App() {
   const [planDate, setPlanDate] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(() => !!captureJoinFromUrl())
   const [notifOpen, setNotifOpen] = useState(false)
-  // Il tour guidato è la guida iniziale: parte da solo alla prima apertura e si rivede da Impostazioni
-  // La lingua si sceglie per prima, prima dell'accesso e prima di tutto il resto (una volta sola)
   const [langOpen, setLangOpen] = useState(() => !isLangChosen())
   const [installOpen, setInstallOpen] = useState(false)
-  useState(() => { startVisitCount() }) // conta questa apertura (serve a proporre l'installazione dalla seconda)
+  useState(() => { startVisitCount() })
   const [tourOpen, setTourOpen] = useState(() => shouldAutoStartTour())
-  // «Novità»: una volta dopo ogni aggiornamento (mai alla prima apertura, c'è il tutorial); riapribile da Impostazioni
   const [news, setNews] = useState<ChangelogEntry[]>(pendingWhatsNew)
   const closeNews = () => { markVersionSeen(); setNews([]) }
   const startTour = () => { setSettingsOpen(false); setPlanDate(null); setTab('today'); setTourOpen(true) }
 
+  const scroller = useRef<HTMLDivElement>(null)
+  const [navHidden, setNavHidden] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const lastY = useRef(0)
+
+  const onScroll = () => {
+    const el = scroller.current
+    if (!el) return
+    const y = Math.max(0, Math.min(el.scrollTop, el.scrollHeight - el.clientHeight))
+    setScrolled(y > 4)
+    if (Math.abs(y - lastY.current) <= 6 && y >= 80) return
+    setNavHidden(y >= 80 && y > lastY.current)
+    lastY.current = y
+  }
+
   useEffect(() => {
-    window.scrollTo(0, 0)
+    scroller.current?.scrollTo({ top: 0 })
+    lastY.current = 0
+    setNavHidden(false)
+    setScrolled(false)
   }, [tab])
 
-  // ritorno dalla pagina di autorizzazione di Strava
   useEffect(() => {
     const r = captureStrava()
     if (!r) return
@@ -56,17 +71,19 @@ export default function App() {
   }, [])
 
   const gate = e.gateMode()
-  // Ordine delle schermate a tutto campo: lingua → dedica → accesso → tour → Novità. L'invito all'installazione e l'aggiornamento automatico solo quando nessuna è aperta.
   const showGate = !langOpen && !!gate
-  const waitingInvite = e.needsInvite() // atleta senza invito: solo la schermata d'attesa
+  const waitingInvite = e.needsInvite()
   const showTour = !langOpen && !gate && e.ready && tourOpen && !waitingInvite
   const showNews = !langOpen && !gate && !tourOpen && e.ready && news.length > 0 && !waitingInvite
   const calm = !(langOpen || gate || tourOpen || showNews || settingsOpen || installOpen)
-  // il ruolo decide quali schede esistono: coach = Atleti, atleta = Progressi (cambiando ruolo la scheda si adegua)
   const tabNow: Tab = e.role === 'coach' ? (tab === 'team' ? 'athletes' : tab) : tab === 'athletes' ? 'team' : tab
   const goPlan = (date?: string) => {
     setPlanDate(date ?? null)
     setTab('plan')
+  }
+  const selectTab = (next: Tab) => {
+    setPlanDate(null)
+    setTab(next)
   }
 
   return (
@@ -76,41 +93,60 @@ export default function App() {
       {langOpen && <LanguageGate onDone={() => setLangOpen(false)} />}
       {showGate && gate && <Gate mode={gate} onLoggedIn={() => { if (pendingJoin()) setSettingsOpen(true) }} />}
       {!e.ready ? (
-        <div className="flex h-full items-center justify-center text-sm text-muted">…</div>
+        <div className="flex h-full items-center justify-center bg-surface text-body-medium text-on-surface-variant">…</div>
       ) : (
-        <div key={lang} className="mx-auto min-h-full max-w-md px-4 pb-32 md:ml-72 md:max-w-2xl md:pb-12 md:pl-0 lg:mx-auto lg:pl-0">
-          <div className="flex items-center justify-between gap-3 pb-1" style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top))' }}>
-            <Logo />
-            <TopHeader
-              onOpenNotifications={() => setNotifOpen(true)}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
+        <div key={lang} className="flex h-full w-full items-stretch bg-surface">
+          {!waitingInvite && <NavRail tab={tabNow} onChange={selectTab} role={e.role} />}
+          {!waitingInvite && <NavDrawer tab={tabNow} onChange={selectTab} role={e.role} />}
+
+          <div data-nav-hidden={navHidden || undefined} className="relative h-full min-w-0 flex-1 overflow-hidden bg-surface">
+            <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-4 pb-32 md:px-6 md:pb-12">
+              <div className="mx-auto max-w-4xl">
+                <header
+                  className={`sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 px-4 pb-2 pt-safe transition-colors md:-mx-6 md:px-6 ${
+                    scrolled ? 'bg-surface-container' : 'bg-surface'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center py-2">
+                    <Logo className="lg:hidden" />
+                  </div>
+                  <div className="py-2">
+                    <TopHeader
+                      onOpenNotifications={() => setNotifOpen(true)}
+                      onOpenSettings={() => setSettingsOpen(true)}
+                    />
+                  </div>
+                </header>
+
+                {waitingInvite && <InviteWall />}
+                {!waitingInvite && tab === 'today' && <InstallBanner calm={calm} onHowTo={() => setInstallOpen(true)} />}
+                {!waitingInvite && (
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.main
+                      key={tabNow}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: DECELERATE } }}
+                      exit={{ opacity: 0, transition: { duration: 0.1, ease: ACCELERATE } }}
+                    >
+                      {tab === 'today' && <Today onGoPlan={goPlan} />}
+                      {tab === 'plan' && <Plan initialDate={planDate} />}
+                      {tab === 'strength' && <Strength />}
+                      {(tabNow === 'team' || tabNow === 'athletes') && <Team onOpenPlan={goPlan} />}
+                    </m.main>
+                  </AnimatePresence>
+                )}
+              </div>
+            </div>
+            {!waitingInvite && <BottomNav tab={tabNow} onChange={selectTab} role={e.role} />}
           </div>
-          {waitingInvite && <InviteWall />}
-          {!waitingInvite && tab === 'today' && <InstallBanner calm={calm} onHowTo={() => setInstallOpen(true)} />}
-          {!waitingInvite && <AnimatePresence mode="wait" initial={false}>
-            <m.main
-              key={tabNow}
-              initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
-              transition={{ duration: 0.18 }}
-            >
-              {tab === 'today' && <Today onGoPlan={goPlan} />}
-              {tab === 'plan' && <Plan initialDate={planDate} />}
-              {tab === 'strength' && <Strength />}
-              {(tabNow === 'team' || tabNow === 'athletes') && <Team onOpenPlan={goPlan} />}
-            </m.main>
-          </AnimatePresence>}
         </div>
       )}
-      {!waitingInvite && <BottomNav tab={tabNow} onChange={(t) => { setPlanDate(null); setTab(t) }} role={e.role} />}
       <NotificationCenter open={notifOpen} onClose={() => setNotifOpen(false)} />
       <SettingsSheet
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onOpenTour={startTour}
-        onOpenNews={() => setNews(CHANGELOG.slice(0, 3))} // si apre sopra le Impostazioni, che restano dietro
+        onOpenNews={() => setNews(CHANGELOG.slice(0, 3))}
         onOpenInstall={() => setInstallOpen(true)}
       />
       <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />

@@ -9,7 +9,7 @@ export function MeasurementChart({ series }: { series: Series }) {
   const first = series.points[0], last = series.latest
   const summary = `${series.label}: ${fmtNumber(first.value, series.decimals)} ${series.unit} → ${fmtNumber(last.value, series.decimals)} ${series.unit}`
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-brand" role="img" aria-label={summary} preserveAspectRatio="none" style={{ height: 104 }}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full text-primary" role="img" aria-label={summary} preserveAspectRatio="none" style={{ height: 104 }}>
       <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} stroke="currentColor" strokeOpacity={0.18} />
       {g.area && <path d={g.area} fill="currentColor" fillOpacity={0.1} />}
       {g.points.length > 1 && <path d={g.path} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}

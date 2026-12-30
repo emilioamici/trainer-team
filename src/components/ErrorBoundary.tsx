@@ -21,18 +21,18 @@ function CrashScreen({ error }: { error: unknown }) {
     try { await navigator.clipboard.writeText(details(error)); b.textContent = t('Copiato') } catch { b.textContent = t('Copia non riuscita') }
   }
   return (
-    <div className="fixed inset-0 z-[90] overflow-y-auto bg-bg" role="alert">
+    <div className="fixed inset-0 z-[90] overflow-y-auto bg-surface-container-high" role="alert">
       <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-5 px-6 py-10 text-center">
         <img src={`${import.meta.env.BASE_URL}brand/mascot-atleta-bust.webp`} alt="" draggable={false} className="h-36 select-none object-contain opacity-90" />
         <div className="space-y-2">
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t('Qualcosa è andato storto')}</h1>
-          <p className="text-sm text-muted">{t('L’app ha incontrato un errore imprevisto. I tuoi dati sono al sicuro: stanno sul dispositivo e su Google Drive. Ricarica l’app per riprovare.')}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-on-surface">{t('Qualcosa è andato storto')}</h1>
+          <p className="text-sm text-on-surface-variant">{t('L’app ha incontrato un errore imprevisto. I tuoi dati sono al sicuro: stanno sul dispositivo e su Google Drive. Ricarica l’app per riprovare.')}</p>
         </div>
         <div className="flex w-full flex-col gap-2.5">
-          <button type="button" className="btn btn-primary w-full" onClick={() => location.reload()}>{t('Ricarica l’app')}</button>
-          <button type="button" className="btn btn-soft w-full" onClick={(ev) => void copy(ev.currentTarget)}>{t('Copia i dettagli dell’errore')}</button>
+          <button type="button" className="btn btn-filled w-full" onClick={() => location.reload()}>{t('Ricarica l’app')}</button>
+          <button type="button" className="btn btn-tonal w-full" onClick={(ev) => void copy(ev.currentTarget)}>{t('Copia i dettagli dell’errore')}</button>
         </div>
-        <p className="text-xs text-muted">{t('Se succede ancora, manda i dettagli a chi ha creato l’app.')}</p>
+        <p className="text-xs text-on-surface-variant">{t('Se succede ancora, manda i dettagli a chi ha creato l’app.')}</p>
       </div>
     </div>
   )

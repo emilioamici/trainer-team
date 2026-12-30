@@ -2,7 +2,7 @@ import { applyPalette, getPalette, paletteColors, type PaletteId } from './palet
 
 export type ThemePref = 'auto' | 'light' | 'dark'
 const KEY = 'trainer:theme'
-export const THEME_COLOR = { light: '#eceef2', dark: '#1c1f26' }
+export const THEME_COLOR = { light: '#faf8ff', dark: '#131313' }
 
 export const getTheme = (): ThemePref => {
   try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto' } catch { return 'auto' }

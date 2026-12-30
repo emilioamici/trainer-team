@@ -6,7 +6,7 @@ import { autoPhases, combineActivities, filterBySport, isRunSport, matchLevel, s
 import { activityLaps, listActivities, stravaStatus } from '../services/stravaService'
 import type { PhaseResult, Split } from '../types'
 import { StravaBadge, StravaLogo } from './StravaBadge'
-import { Notice, Sheet } from './ui'
+import { Notice, SelectField, Sheet } from './ui'
 
 export interface StravaPick { /** attività scelta (solo con una sola attività) */ activity?: StravaActivity; distanceKm?: number; durationMin?: number; avgPace?: string; splits?: Split[]; phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>> }
 
@@ -16,7 +16,7 @@ const phaseOpts = (): { v: LapPhase; label: string }[] => [
 const km = (m: number) => (m / 1000).toFixed(m >= 10000 ? 1 : 2)
 /** Data e ora nel formato della lingua dell'utente. */
 const when = (iso: string) => `${fmtDay(iso.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} ${iso.slice(11, 16)}`
-const TONE = { good: 'text-inc', near: 'text-warn', none: '' } as const
+const TONE = { good: 'text-success', near: 'text-warning', none: '' } as const
 const DOT = { good: '🟢 ', near: '🟡 ', none: '' } as const
 
 /** Atleta: sceglie un'attività Strava del giorno e ne porta i risultati nel feedback; per le corse a intervalli può assegnare i giri alle fasi. */
@@ -59,28 +59,25 @@ export function StravaPicker({ open, date, interval, run = true, all = false, sa
   return (
     <Sheet open={open} onClose={onClose} zIndex={70} title={sel ? sel.name || t('Attività') : t('Attività Strava del giorno')}>
       <div className="space-y-3 px-5 pb-4" data-testid="strava-picker">
-        {state === 'load' && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 size={16} className="animate-spin" />{t('Cerco le attività…')}</p>}
+        {state === 'load' && <p className="flex items-center gap-2 text-sm text-on-surface-variant"><Loader2 size={16} className="animate-spin" />{t('Cerco le attività…')}</p>}
         {state === 'off' && <Notice kind="warn">{t('Strava non è collegato: collegalo dal Profilo.')}</Notice>}
         {err && <Notice kind="warn">{err}</Notice>}
         {state === 'ok' && !sel && interval && acts.length > 0 && (
           <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Come collegare le attività')}>
-            <button type="button" className={`chip justify-center ${mode === 'laps' ? 'chip-on' : ''}`} aria-pressed={mode === 'laps'} onClick={() => setMode('laps')}>{t('Una attività, giri per fase')}</button>
-            <button type="button" className={`chip justify-center ${mode === 'phases' ? 'chip-on' : ''}`} aria-pressed={mode === 'phases'} onClick={() => setMode('phases')}>{t('Un’attività per fase')}</button>
+            <button type="button" className={`chip justify-center ${mode === 'laps' ? 'chip-selected' : ''}`} aria-pressed={mode === 'laps'} onClick={() => setMode('laps')}>{t('Una attività, giri per fase')}</button>
+            <button type="button" className={`chip justify-center ${mode === 'phases' ? 'chip-selected' : ''}`} aria-pressed={mode === 'phases'} onClick={() => setMode('phases')}>{t('Un’attività per fase')}</button>
           </div>
         )}
         {state === 'ok' && !sel && interval && mode === 'phases' && acts.length > 0 && (
           <div className="space-y-2" data-testid="strava-by-phase">
-            <p className="text-sm text-muted">{t('Scegli l’attività di ogni fase (lascia vuote quelle che non hai registrato).')}</p>
+            <p className="text-sm text-on-surface-variant">{t('Scegli l’attività di ogni fase (lascia vuote quelle che non hai registrato).')}</p>
             {(['warmup', 'main', 'cooldown'] as const).map((ph) => (
-              <label key={ph} className="block">
-                <span className="label">{ph === 'warmup' ? t('Warm up') : ph === 'main' ? t('Main set') : t('Cool down')}</span>
-                <select className="input" value={byPhase[ph] ?? ''} onChange={(ev) => setByPhase({ ...byPhase, [ph]: ev.target.value ? Number(ev.target.value) : undefined })}>
-                  <option value="">—</option>
-                  {acts.map((a) => <option key={a.id} value={a.id}>{`${DOT[matchLevel(a, date, plan?.phases[ph])]}${a.name || t('Attività')} · ${when(a.date)} · ${km(a.distanceM)} km`}</option>)}
-                </select>
-              </label>
+              <SelectField key={ph} label={ph === 'warmup' ? t('Warm up') : ph === 'main' ? t('Main set') : t('Cool down')} value={byPhase[ph] ?? ''} onChange={(ev) => setByPhase({ ...byPhase, [ph]: ev.target.value ? Number(ev.target.value) : undefined })}>
+                <option value="">—</option>
+                {acts.map((a) => <option key={a.id} value={a.id}>{`${DOT[matchLevel(a, date, plan?.phases[ph])]}${a.name || t('Attività')} · ${when(a.date)} · ${km(a.distanceM)} km`}</option>)}
+              </SelectField>
             ))}
-            <button type="button" className="btn btn-primary w-full" disabled={busy || !Object.values(byPhase).some(Boolean)} onClick={async () => {
+            <button type="button" className="btn btn-filled w-full" disabled={busy || !Object.values(byPhase).some(Boolean)} onClick={async () => {
               const chosen: Partial<Record<Phase, StravaActivity>> = {}
               for (const ph of ['warmup', 'main', 'cooldown'] as const) { const a = acts.find((x) => x.id === byPhase[ph]); if (a) chosen[ph] = a }
               const r = combineActivities(chosen)
@@ -97,7 +94,7 @@ export function StravaPicker({ open, date, interval, run = true, all = false, sa
         )}
         {state === 'ok' && !sel && !(interval && mode === 'phases' && acts.length > 0) && (
           acts.length === 0 && !err
-            ? <p className="text-sm text-muted">{sameDay ? t('Nessuna attività Strava in questo giorno.') : run || all ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
+            ? <p className="text-sm text-on-surface-variant">{sameDay ? t('Nessuna attività Strava in questo giorno.') : run || all ? t('Nessuna attività Strava vicino a questa data.') : t('Nessuna attività Strava (non di corsa) vicino a questa data.')}</p>
             : <ul className="space-y-2">
                 {acts.map((a) => {
                   const m = matchLevel(a, date, plan?.km)
@@ -105,7 +102,7 @@ export function StravaPicker({ open, date, interval, run = true, all = false, sa
                     <li key={a.id}>
                       <button type="button" className="card w-full p-3 text-left" onClick={() => void choose(a)} disabled={busy} data-match={m}>
                         <p className="flex items-center justify-between gap-2"><span className={`min-w-0 truncate font-bold ${TONE[m]}`}>{a.name || t('Attività')}</span><StravaBadge label={false} /></p>
-                        <p className="text-xs text-muted">{when(a.date)} · {a.distanceM ? <span className={`font-semibold ${TONE[m]}`}>{km(a.distanceM)} km</span> : null}{[a.movingS ? `${Math.round(a.movingS / 60)}'` : '', paceOf(a.distanceM, a.movingS) ?? ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
+                        <p className="text-xs text-on-surface-variant">{when(a.date)} · {a.distanceM ? <span className={`font-semibold ${TONE[m]}`}>{km(a.distanceM)} km</span> : null}{[a.movingS ? `${Math.round(a.movingS / 60)}'` : '', paceOf(a.distanceM, a.movingS) ?? ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
                       </button>
                     </li>
                   )
@@ -114,10 +111,10 @@ export function StravaPicker({ open, date, interval, run = true, all = false, sa
         )}
         {sel && (
           <div className="space-y-3">
-            <p className="text-sm text-muted">{t('Assegna ogni giro a una fase: i totali di ogni fase finiscono nel feedback.')}</p>
+            <p className="text-sm text-on-surface-variant">{t('Assegna ogni giro a una fase: i totali di ogni fase finiscono nel feedback.')}</p>
             <ul className="space-y-2">
               {laps.map((l, i) => (
-                <li key={l.i} className="flex items-center justify-between gap-2 rounded-xl bg-bg p-2">
+                <li key={l.i} className="flex items-center justify-between gap-2 rounded-xl bg-surface-container-high p-2">
                   <span className="min-w-0 text-sm"><b>{l.i}</b> · {l.distanceM ? `${km(l.distanceM)} km` : '—'} · {l.movingS ? `${Math.round(l.movingS / 60)}'` : ''} · {paceOf(l.distanceM, l.movingS) ?? ''}</span>
                   <select className="input !w-auto !py-1 text-sm" aria-label={`${t('Giro')} ${l.i}`} value={assign[i]} onChange={(ev) => setAssign(assign.map((x, j) => (j === i ? (ev.target.value as LapPhase) : x)))}>
                     {phaseOpts().map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
@@ -125,12 +122,12 @@ export function StravaPicker({ open, date, interval, run = true, all = false, sa
                 </li>
               ))}
             </ul>
-            <button type="button" className="btn btn-primary w-full" onClick={() => { onPick({ ...whole(sel), phases: phaseResults(laps, assign) }); onClose() }}>{t('Usa le fasi scelte')}</button>
-            <button type="button" className="btn btn-soft w-full" onClick={() => { const sp = splitsOf(laps); onPick({ ...whole(sel), ...(sp ? { splits: sp } : {}) }); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
+            <button type="button" className="btn btn-filled w-full" onClick={() => { onPick({ ...whole(sel), phases: phaseResults(laps, assign) }); onClose() }}>{t('Usa le fasi scelte')}</button>
+            <button type="button" className="btn btn-tonal w-full" onClick={() => { const sp = splitsOf(laps); onPick({ ...whole(sel), ...(sp ? { splits: sp } : {}) }); onClose() }}>{t('Usa solo i totali dell’attività')}</button>
           </div>
         )}
-        {state === 'ok' && !sel && acts.length > 0 && <p className="text-xs text-muted"><span className="font-semibold text-inc">{t('Verde')}</span>: {t('stessa data e distanza simile')} · <span className="font-semibold text-warn">{t('Giallo')}</span>: {t('distanza simile ma un altro giorno')}</p>}
-        <p className="flex items-center gap-1.5 text-xs text-muted"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata, passo e tempi dei giri.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
+        {state === 'ok' && !sel && acts.length > 0 && <p className="text-xs text-on-surface-variant"><span className="font-semibold text-success">{t('Verde')}</span>: {t('stessa data e distanza simile')} · <span className="font-semibold text-warning">{t('Giallo')}</span>: {t('distanza simile ma un altro giorno')}</p>}
+        <p className="flex items-center gap-1.5 text-xs text-on-surface-variant"><StravaLogo className="h-4" />{run ? t('Dati forniti da Strava. Nel piano entrano solo distanza, durata, passo e tempi dei giri.') : t('Dati forniti da Strava. Nel piano entra solo la durata.')}</p>
       </div>
     </Sheet>
   )

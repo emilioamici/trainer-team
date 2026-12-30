@@ -4,7 +4,7 @@ import { PALETTES, type PaletteInfo } from './palettes.data'
 export { PALETTES }
 export type PaletteId = 'default' | PaletteInfo['id']
 const KEY = 'trainer:palette'
-export const DEFAULT_COLORS = { light: '#eceef2', dark: '#1c1f26' }
+export const DEFAULT_COLORS = { light: '#faf8ff', dark: '#131313' }
 
 export const getPalette = (): PaletteId => {
   try { const v = localStorage.getItem(KEY); return PALETTES.some((p) => p.id === v) ? (v as PaletteId) : 'default' } catch { return 'default' }

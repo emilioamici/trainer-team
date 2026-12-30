@@ -118,7 +118,7 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
             <Mascot who="coach" kind="bust" fade className="-ml-3 h-20" />
           </div>
         )}
-        <p className="text-sm text-muted">{step.body}</p>
+        <p className="text-sm text-on-surface-variant">{step.body}</p>
         {step.tabs && (() => {
           const cur = step.tabs.find((x) => x.id === (pickedTab ?? step.defaultTab)) ?? step.tabs[0]
           return (
@@ -127,7 +127,7 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
               <ol className="space-y-1.5">
                 {cur.steps.map((s, k) => (
                   <li key={s} className="flex items-start gap-2 text-sm">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">{k + 1}</span>
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary-container text-[11px] font-bold text-primary">{k + 1}</span>
                     <span>{s}</span>
                   </li>
                 ))}
@@ -137,11 +137,11 @@ export function Walkthrough({ open, role, tab, onTab, onClose }: { open: boolean
         })()}
         <div className="flex items-center justify-between gap-2 pt-1">
           <div className="flex items-center gap-1" aria-hidden>
-            {steps.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-brand' : 'w-1.5 bg-line'}`} />)}
+            {steps.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-primary' : 'w-1.5 bg-surface-container-highest'}`} />)}
           </div>
           <div className="flex items-center gap-2">
-            {i > 0 && <button type="button" className="btn btn-soft !px-3 !py-1.5 !text-xs" onClick={() => go(i - 1)}><ArrowLeft size={14} />{t('Indietro')}</button>}
-            <button ref={next} type="button" className="btn btn-primary !px-3.5 !py-1.5 !text-xs" onClick={() => (last ? finish() : go(i + 1))}>
+            {i > 0 && <button type="button" className="btn btn-tonal !px-3 !py-1.5 !text-xs" onClick={() => go(i - 1)}><ArrowLeft size={14} />{t('Indietro')}</button>}
+            <button ref={next} type="button" className="btn btn-filled !px-3.5 !py-1.5 !text-xs" onClick={() => (last ? finish() : go(i + 1))}>
               {last ? <>{t('Fine')}<Check size={14} /></> : <>{t('Avanti')}<ArrowRight size={14} /></>}
             </button>
           </div>

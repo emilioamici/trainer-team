@@ -14,12 +14,12 @@ export function InstallBanner({ calm, onHowTo }: { calm: boolean; onHowTo: () =>
   if (!shouldShowInstallBanner({ offer: st.offer, visits, dismissed, calm })) return null
   return (
     <div className="card mb-3 flex items-center gap-3 p-3" role="note">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand"><Smartphone size={18} /></span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-primary"><Smartphone size={18} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold leading-tight">{t('Aggiungi Trainer Team alla schermata Home')}</p>
-        <p className="text-xs text-muted">{t('Si apre con un tocco, a schermo intero.')}</p>
+        <p className="text-xs text-on-surface-variant">{t('Si apre con un tocco, a schermo intero.')}</p>
       </div>
-      <button type="button" className="btn btn-soft !px-3 !py-1.5 !text-xs font-bold" onClick={() => { if (st.canPrompt) void promptInstall(); else onHowTo() }}>
+      <button type="button" className="btn btn-tonal !px-3 !py-1.5 !text-xs font-bold" onClick={() => { if (st.canPrompt) void promptInstall(); else onHowTo() }}>
         {st.canPrompt ? t('Installa') : t('Come fare')}
       </button>
       <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1" aria-label={t('Chiudi')} onClick={() => { dismissInstallBanner(); setDismissed(true) }}><X size={16} /></button>

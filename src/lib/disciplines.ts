@@ -12,12 +12,12 @@ export interface DisciplineInfo {
 }
 
 export const DISCIPLINES: Record<Discipline, DisciplineInfo> = {
-  fondo_lento: { label: T('Fondo Lento'), icon: Route, badge: 'bg-inc/15 text-inc', dot: 'bg-inc', text: 'text-inc' },
-  fondo_veloce: { label: T('Fondo Veloce'), icon: Zap, badge: 'bg-exp/15 text-exp', dot: 'bg-exp', text: 'text-exp' },
-  fondo_progressivo: { label: T('Fondo Progressivo'), icon: Route, badge: 'bg-trf/15 text-trf', dot: 'bg-trf', text: 'text-trf' },
-  corsa_intervalli: { label: T('Corsa Intervalli'), icon: Timer, badge: 'bg-brand/10 text-brand', dot: 'bg-brand', text: 'text-brand' },
-  potenziamento: { label: T('Potenziamento'), icon: Dumbbell, badge: 'bg-warn/15 text-warn', dot: 'bg-warn', text: 'text-warn' },
-  gara: { label: T('Gara'), icon: Trophy, badge: 'bg-ink/10 text-ink', dot: 'bg-ink', text: 'text-ink' },
+  fondo_lento: { label: T('Fondo Lento'), icon: Route, badge: 'bg-success-container text-on-success-container', dot: 'bg-success', text: 'text-success' },
+  fondo_veloce: { label: T('Fondo Veloce'), icon: Zap, badge: 'bg-error-container text-on-error-container', dot: 'bg-error', text: 'text-error' },
+  fondo_progressivo: { label: T('Fondo Progressivo'), icon: Route, badge: 'bg-transfer-container text-on-transfer-container', dot: 'bg-transfer', text: 'text-transfer' },
+  corsa_intervalli: { label: T('Corsa Intervalli'), icon: Timer, badge: 'bg-primary-container text-on-primary-container', dot: 'bg-primary', text: 'text-primary' },
+  potenziamento: { label: T('Potenziamento'), icon: Dumbbell, badge: 'bg-warning-container text-on-warning-container', dot: 'bg-warning', text: 'text-warning' },
+  gara: { label: T('Gara'), icon: Trophy, badge: 'bg-tertiary-container text-on-tertiary-container', dot: 'bg-tertiary', text: 'text-tertiary' },
 }
 
 /** Le sole discipline che si possono scegliere; gli altri id restano leggibili (piani già creati) ma non si offrono più. */
@@ -57,10 +57,10 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
   skipped: T('Saltato'),
 }
 export const STATUS_BADGE: Record<SessionStatus, string> = {
-  planned: 'bg-line/60 text-muted',
-  done: 'bg-inc/15 text-inc',
-  partial: 'bg-warn/15 text-warn',
-  skipped: 'bg-exp/15 text-exp',
+  planned: 'bg-surface-container-highest text-on-surface-variant',
+  done: 'bg-success-container text-on-success-container',
+  partial: 'bg-warning-container text-on-warning-container',
+  skipped: 'bg-error-container text-on-error-container',
 }
 
 export const FEELS: { id: Feel; emoji: string; label: string }[] = [
