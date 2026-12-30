@@ -1,0 +1,325 @@
+import { guessDiscipline } from './excelPlan'
+import { FEELS } from './disciplines'
+import type { Feel, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
+
+const p2 = (n: number) => String(n).padStart(2, '0')
+const txt = (v: unknown): string => (v === null || v === undefined ? '' : String(v)).trim()
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+const MONTHS: Record<string, number> = {
+  gen: 1, gennaio: 1, jan: 1, january: 1, feb: 2, febbraio: 2, february: 2, mar: 3, marzo: 3, march: 3,
+  apr: 4, aprile: 4, april: 4, mag: 5, maggio: 5, may: 5, giu: 6, giugno: 6, jun: 6, june: 6,
+  lug: 7, luglio: 7, jul: 7, july: 7, ago: 8, agosto: 8, aug: 8, august: 8,
+  set: 9, settembre: 9, sep: 9, sept: 9, september: 9, ott: 10, ottobre: 10, oct: 10, october: 10,
+  nov: 11, novembre: 11, november: 11, dic: 12, dicembre: 12, dec: 12, december: 12,
+}
+
+/** Converte un seriale data di Google Sheets / Excel (giorni dal 1899-12-30) in YYYY-MM-DD. */
+export function serialToIso(serial: number): string {
+  const ms = Date.UTC(1899, 11, 30) + Math.round(serial) * 86_400_000
+  const d = new Date(ms)
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`
+}
+
+export function parseCellDate(v: unknown, fallbackYear: number): string | undefined {
+  if (typeof v === 'number' && Number.isFinite(v) && v > 20_000 && v < 100_000) {
+    return serialToIso(v)
+  }
+  const s = txt(v)
+  if (!s) return undefined
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s)
+  if (m) return `${m[3]}-${p2(+m[2])}-${p2(+m[1])}`
+  // es. "ven 1 gen" o "1 gen"
+  m = /(?:\w+\s+)?(\d{1,2})\s+([a-zà-ÿ.]+)/i.exec(s)
+  if (m) {
+    const mon = MONTHS[norm(m[2]).replace(/\.$/, '')]
+    const day = Number(m[1])
+    if (mon && day >= 1 && day <= 31) return `${fallbackYear}-${p2(mon)}-${p2(day)}`
+  }
+  return undefined
+}
+
+const distanceOf = (s: string) => {
+  const m = /(\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?)\s*km\b/i.exec(s)
+  return m ? `${m[1].replace(/\s+/g, '')} km` : undefined
+}
+const paceOf = (s: string) => {
+  const m = /@\s*([0-9]{1,2}['’:][0-9]{2}"?(?:\s*\/\s*[0-9]{1,2}"?)?)/.exec(s)
+  return m ? m[1].trim() : undefined
+}
+const REST = /^(riposo|rest|off|recupero|-+)$/i
+
+function parseExistingFeedback(colC: string, colD: string, colE: string, colF: string): { status: WorkoutSession['status']; feedback: WorkoutFeedback | null } {
+  if (!colC && !colD && !colE && !colF) return { status: 'planned', feedback: null }
+  const skipped = /^(saltat|non fatto|skip|riposo|rest\b)/i.test(colC)
+  const partial = /^parzial/i.test(colC)
+  const status: WorkoutSession['status'] = skipped ? 'skipped' : partial ? 'partial' : 'done'
+
+  const lineKms = [...colC.matchAll(/(?:^|\n)\s*(\d+(?:[.,]\d+)?)\s*km\b/gi)]
+  const distanceKm = lineKms.length
+    ? Math.round(lineKms.reduce((acc, m) => acc + parseFloat(m[1].replace(',', '.')), 0) * 100) / 100
+    : undefined
+  const minMatch = /(\d+(?:[.,]\d+)?)\s*(?:'|min\b)/i.exec(colC)
+  const paceFromC = />\s*([0-9]{1,2}[':][0-9]{2}"?)\s*avg\b/i.exec(colC)?.[1]
+  const avgPace = colD || paceFromC || undefined
+  const rpeMatch = /\brpe\s*(\d{1,2})(?:\s*\/\s*10)?/i.exec(colE)
+  const feelHit = FEELS.find((f) => norm(colE).includes(norm(f.label)))?.id as Feel | undefined
+
+  const feedback: WorkoutFeedback = {
+    ...(distanceKm !== undefined ? { distanceKm } : {}),
+    ...(minMatch && !paceFromC ? { durationMin: parseFloat(minMatch[1].replace(',', '.')) } : {}),
+    ...(avgPace ? { avgPace } : {}),
+    ...(rpeMatch ? { rpe: Math.min(10, Math.max(1, parseInt(rpeMatch[1], 10))) } : {}),
+    ...(feelHit ? { feel: feelHit } : {}),
+    ...(colF ? { comment: colF } : {}),
+    loggedAt: new Date().toISOString(),
+  }
+  return { status, feedback }
+}
+
+/**
+ * Legge il foglio «Programma ...» (es. Programma 2027):
+ * - A1: nome atleta (se presente)
+ * - riga intestazione: Data | Allenamento previsto | Allenamento svolto | Passi al km | Sensazioni generali | Note per il coach
+ */
+export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athleteName: string; sessions: WorkoutSession[] } {
+  const yearMatch = /\b(20\d{2})\b/.exec(sheetName)
+  const fallbackYear = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear()
+  let headerRow = -1
+  let colDate = 0
+  let colPlan = 1
+  let colDone = 2
+  let colPace = 3
+  let colFeel = 4
+  let colNote = 5
+
+  for (let r = 0; r < Math.min(10, rows.length); r++) {
+    const row = (rows[r] ?? []).map(txt).map(norm)
+    const planIdx = row.findIndex((c) => /^allenamento previsto|^allenament|^workout|^programma/.test(c))
+    if (planIdx >= 0) {
+      headerRow = r
+      colPlan = planIdx
+      const dIdx = row.findIndex((c) => /^data$|^date$/.test(c))
+      if (dIdx >= 0) colDate = dIdx
+      const cIdx = row.findIndex((c) => /^allenamento svolto|^svolto|^risultat/.test(c))
+      if (cIdx >= 0) colDone = cIdx
+      const pIdx = row.findIndex((c) => /^passi|^passo|^pace/.test(c))
+      if (pIdx >= 0) colPace = pIdx
+      const fIdx = row.findIndex((c) => /^sensazion|^feeling/.test(c))
+      if (fIdx >= 0) colFeel = fIdx
+      const nIdx = row.findIndex((c) => /^note per il coach|^note|^comment/.test(c))
+      if (nIdx >= 0) colNote = nIdx
+      break
+    }
+  }
+
+  const athleteName = headerRow > 0 ? txt(rows[0]?.[0]) : ''
+  const sessions: WorkoutSession[] = []
+  const now = new Date().toISOString()
+
+  for (let r = Math.max(0, headerRow + 1); r < rows.length; r++) {
+    const row = rows[r] ?? []
+    const date = parseCellDate(row[colDate], fallbackYear)
+    const planned = txt(row[colPlan])
+    if (!date || !planned || REST.test(planned)) continue
+
+    const cVal = txt(row[colDone])
+    const dVal = txt(row[colPace])
+    const eVal = txt(row[colFeel])
+    const fVal = txt(row[colNote])
+    const { status, feedback } = parseExistingFeedback(cVal, dVal, eVal, fVal)
+    const discipline = guessDiscipline(planned)
+    const dist = distanceOf(planned)
+    const pace = paceOf(planned)
+    const rowNumber = r + 1 // 1-based per Google Sheets
+
+    sessions.push({
+      id: `sheet-${rowNumber}`,
+      date,
+      title: planned.length > 80 ? `${planned.slice(0, 77)}…` : planned,
+      discipline,
+      blocks: [],
+      ...(dist || pace ? { target: { ...(dist ? { distance: dist } : {}), ...(pace ? { pace } : {}) } } : {}),
+      coachNotes: planned.length > 80 ? planned : '',
+      createdBy: 'coach',
+      planUpdatedAt: now,
+      status,
+      feedback,
+      logUpdatedAt: feedback ? now : '',
+      updatedAt: now,
+      sheetRow: rowNumber,
+      sheetName,
+    })
+  }
+
+  return { athleteName, sessions }
+}
+
+const GYM_SECTION = /^(attivazione|giorno\s*\d+|scheda\s*\w+|scarico|day\s*\d+|warm\s*up|cool\s*down)$/i
+const prettySection = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+
+/**
+ * Legge il foglio «Palestra ...» (es. Palestra base 2027) con sezioni ATTIVAZIONE, GIORNO 1, GIORNO 2, SCARICO.
+ */
+export function parseGymSheet(rows: unknown[][]): StrengthSheet[] {
+  const sections: { name: string; blocks: WorkoutBlock[] }[] = []
+  let cur: { name: string; blocks: WorkoutBlock[] } | null = null
+  let cols: { ex: number; sets?: number; reps?: number; rest?: number; load?: number } | null = null
+  const now = new Date().toISOString()
+
+  for (let r = 0; r < rows.length; r++) {
+    const cells = (rows[r] ?? []).map(txt)
+    // cerca titolo sezione (anche se in colonna A c'è una 'x' di spunta)
+    const titleCandidate = cells.find((c, idx) => c && !(idx === 0 && /^x$/i.test(c)))
+    const nonMarker = cells.filter((c, idx) => c && !(idx === 0 && /^x$/i.test(c)))
+    if (nonMarker.length === 1 && titleCandidate && GYM_SECTION.test(norm(titleCandidate))) {
+      cur = { name: prettySection(titleCandidate), blocks: [] }
+      sections.push(cur)
+      cols = null
+      continue
+    }
+
+    const exIdx = cells.findIndex((c) => /^esercizi|^exercise/i.test(norm(c)))
+    if (exIdx >= 0) {
+      const f = (re: RegExp) => {
+        const i = cells.findIndex((c) => re.test(norm(c)))
+        return i >= 0 ? i : undefined
+      }
+      cols = {
+        ex: exIdx,
+        sets: f(/^set|^serie/),
+        reps: f(/^rep|^rip/),
+        rest: f(/^recuper|^rest|^rec\b/),
+        load: f(/^carico|^peso|^kg|^load/),
+      }
+      continue
+    }
+
+    if (!cur || !cols) continue
+    const title = cells[cols.ex]
+    if (!title) continue
+    const b: WorkoutBlock = { id: `gym-${sections.length}-${cur.blocks.length + 1}`, phase: 'main', title }
+    if (cols.sets !== undefined && cells[cols.sets]) b.sets = cells[cols.sets]
+    if (cols.reps !== undefined && cells[cols.reps]) b.reps = cells[cols.reps]
+    if (cols.rest !== undefined && cells[cols.rest]) b.rest = cells[cols.rest]
+    if (cols.load !== undefined && cells[cols.load]) b.load = cells[cols.load]
+    cur.blocks.push(b)
+  }
+
+  return sections
+    .filter((s) => s.blocks.length > 0)
+    .slice(0, 5)
+    .map((s, idx) => {
+      const slot = (idx + 1) as SheetSlot
+      return {
+        id: `sheet-${slot}`,
+        slot,
+        name: s.name,
+        notes: '',
+        blocks: s.blocks,
+        updatedAt: now,
+      }
+    })
+}
+
+const fmtKm = (km: number): string => {
+  const s = Number.isInteger(km) ? String(km) : km.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',')
+  return `${s}km`
+}
+
+const fmtPacePrime = (raw: string): string => {
+  const s = raw.replace(/\/km/gi, '').trim()
+  const m = /^(\d{1,2})[:'’](\d{2})"?$/.exec(s)
+  return m ? `${m[1]}'${m[2]}"` : s
+}
+
+const fmtSec = (sec: number): string => {
+  const r = Math.round(sec)
+  if (r < 60) return `${r}"`
+  return `${Math.floor(r / 60)}'${p2(r % 60)}"`
+}
+
+const fmtSplitsList = (splits?: Split[]): string => {
+  if (!splits?.length) return ''
+  const items = splits.map((sp) => {
+    const p = sp.pace ? fmtPacePrime(sp.pace) : ''
+    if (sp.distanceM && sp.distanceM < 900 && sp.sec) {
+      return p ? `${fmtSec(sp.sec)} (${p}/km)` : fmtSec(sp.sec)
+    }
+    return p || (sp.sec ? fmtSec(sp.sec) : '')
+  }).filter(Boolean)
+  return items.length ? `(${items.join(' - ')})` : ''
+}
+
+const runLabelOf = (title: string): string => {
+  const cleaned = title
+    .replace(/^\s*\d+(?:[.,]\d+)?\s*km\b\s*/i, '')
+    .replace(/@.*$/, '')
+    .trim()
+  if (!cleaned) return 'Allenamento'
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
+}
+
+const formatPhaseLine = (label: string, km?: number, durMin?: number, pace?: string, splits?: Split[]): string => {
+  const head = [km !== undefined ? fmtKm(km) : '', label].filter(Boolean).join(' ')
+  const metrics: string[] = []
+  if (pace?.trim()) metrics.push(`${fmtPacePrime(pace)} avg`)
+  else if (durMin !== undefined) metrics.push(`${Math.round(durMin)}'`)
+  const sp = fmtSplitsList(splits)
+  const right = [metrics.join(' - '), sp].filter(Boolean).join(' ')
+  return right ? `${head} > ${right}` : head
+}
+
+/** Formatta il feedback dell'atleta nelle 4 colonne C, D, E, F del foglio Programma. */
+export function formatFeedbackRow(s: WorkoutSession): [string, string, string, string] {
+  const fb = s.feedback
+  if (s.status === 'planned' && !fb) return ['', '', '', '']
+
+  // C: Allenamento svolto (formato PROGRAMMA 2026)
+  let colC = ''
+  if (s.status === 'skipped') {
+    colC = 'Saltato'
+  } else if (fb?.phases && (fb.phases.warmup || fb.phases.main || fb.phases.cooldown)) {
+    const lines: string[] = []
+    if (fb.phases.warmup) {
+      const w = fb.phases.warmup
+      lines.push(formatPhaseLine('Fondo', w.distanceKm, w.durationMin, w.avgPace, w.splits))
+    }
+    if (fb.phases.main) {
+      const m = fb.phases.main
+      lines.push(formatPhaseLine('Main set', m.distanceKm, m.durationMin, m.avgPace, m.splits))
+    }
+    if (fb.phases.cooldown) {
+      const c = fb.phases.cooldown
+      lines.push(formatPhaseLine('Scarico', c.distanceKm, c.durationMin, c.avgPace, c.splits))
+    }
+    colC = lines.filter(Boolean).join('\n')
+  } else if (fb?.distanceKm !== undefined || fb?.avgPace || fb?.durationMin !== undefined) {
+    colC = formatPhaseLine(runLabelOf(s.title), fb?.distanceKm, fb?.durationMin, fb?.avgPace, fb?.splits)
+  } else {
+    colC = s.status === 'partial' ? 'Parziale' : 'Completato'
+  }
+
+  // D: Passi al km
+  let colD = fb?.avgPace?.trim() ? fmtPacePrime(fb.avgPace) : ''
+  if (!colD && fb?.phases) {
+    const ph = [
+      fb.phases.warmup?.avgPace ? `W ${fmtPacePrime(fb.phases.warmup.avgPace)}` : '',
+      fb.phases.main?.avgPace ? `M ${fmtPacePrime(fb.phases.main.avgPace)}` : '',
+      fb.phases.cooldown?.avgPace ? `C ${fmtPacePrime(fb.phases.cooldown.avgPace)}` : '',
+    ].filter(Boolean)
+    if (ph.length) colD = ph.join(' · ')
+  }
+
+  // E: Sensazioni generali
+  const feelLabel = fb?.feel ? FEELS.find((f) => f.id === fb.feel)?.label ?? '' : ''
+  const rpeLabel = fb?.rpe ? `RPE ${fb.rpe}/10` : ''
+  const colE = [feelLabel, rpeLabel].filter(Boolean).join(' · ')
+
+  // F: Note per il coach
+  const colF = fb?.comment?.trim() ?? ''
+
+  return [colC, colD, colE, colF]
+}

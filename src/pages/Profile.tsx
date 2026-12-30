@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { ArrowDown, ArrowUp, Bell, Cloud, Compass, Database, Info, Instagram, Link2, ListOrdered, LogOut, Megaphone, Palette, RefreshCw, Smartphone, UserRound, Users } from 'lucide-react'
+import { Bell, Check, Cloud, Compass, Database, FileSpreadsheet, Info, Instagram, LogOut, Megaphone, Palette, RefreshCw, Smartphone, Smile, UserRound } from 'lucide-react'
 import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
 import { LinkedinFilled } from '../components/BrandIcons'
 import { promptInstall, useInstallState } from '../lib/install'
 import { APP_VERSION } from '../lib/version'
 import { t, lang, getLangPref, setLangPref, type LangPref, useLangPref } from '../i18n'
 import { Mascot } from '../components/Mascot'
-import { kindIcon, SyncBadge, useActive } from '../components/common'
-import { Accordion, Badge, Confirm, Field, Notice, PageHeader, Segmented, Sheet, TextField, Toggle } from '../components/ui'
+import { SyncBadge, useActive } from '../components/common'
+import { Accordion, Confirm, Field, Notice, PageHeader, Segmented, Sheet, TextField, Toggle } from '../components/ui'
 import { applyTheme, getTheme, type ThemePref } from '../lib/theme'
 import { DEFAULT_COLORS, getPalette, PALETTES, paletteColors, type PaletteId } from '../lib/palette'
-import { clearPendingJoin, pendingJoin } from '../lib/invite'
 import { downloadJSON, readFileText } from '../lib/files'
 import { slug } from '../lib/ids'
 import { updateAthlete } from '../lib/db'
 import { fmtDay } from '../lib/dates'
-import { config, pickerAvailable } from '../services/googleDriveService'
+import { ATHLETE_MASCOTS, mascotFileOf, SPORT_LABEL, SPORTS } from '../lib/mascots'
+import { config } from '../services/googleDriveService'
+import { pickSpreadsheet } from '../services/googleSheetsService'
 import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
 import { StravaLogo } from '../components/StravaBadge'
 import { connectStrava, disconnectStrava, stravaStatus } from '../services/stravaService'
-import type { UserRole } from '../types'
 
 const ABOUT_ICONS: Record<AboutLinkId, ComponentType<{ size?: string | number; className?: string }>> = { linkedin: LinkedinFilled, instagram: Instagram }
 
@@ -32,9 +32,9 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const [theme, setTheme] = useState<ThemePref>(getTheme)
   const [palette, setPalette] = useState<PaletteId>(getPalette)
   const [name, setName] = useState(e.profileName)
-  const [code, setCode] = useState(() => pendingJoin() ?? '')
-  const [linking, setLinking] = useState(false)
-  const [linkErr, setLinkErr] = useState('')
+  const [sheetUrl, setSheetUrl] = useState(e.sheetId ?? '')
+  const [sheetBusy, setSheetBusy] = useState(false)
+  const [sheetErr, setSheetErr] = useState('')
   const [cid, setCid] = useState(config.clientId())
   const [api, setApi] = useState(config.apiKey())
   const [app, setApp] = useState(config.appId())
@@ -50,10 +50,8 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const [importMsg, setImportMsg] = useState('')
   const file = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { void e.checkInvites(true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const st = src ? e.statusOf(src.id) : null
   const personal = e.dbOf('personal')
-  const linked = e.sources().filter((s) => s.kind === 'linked')
 
   const pickTheme = (p: ThemePref) => {
     setTheme(p)
@@ -63,18 +61,31 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
     setPalette(id)
     applyTheme(theme, id)
   }
-  const doLink = async () => {
-    setLinking(true)
-    setLinkErr('')
+  const pickSheetFromDrive = async () => {
+    setSheetBusy(true)
+    setSheetErr('')
     try {
-      await e.linkCoach(code)
-      clearPendingJoin()
-      setCode('')
-      e.notify(t('Collegato! Ora vedi il piano del tuo coach.'))
+      const picked = await pickSpreadsheet()
+      if (picked) {
+        await e.setSpreadsheet(picked.id, picked.name)
+        setSheetUrl(picked.id)
+        e.notify(t('Foglio Google collegato!'))
+      }
     } catch (x) {
-      setLinkErr(x instanceof Error ? x.message : String(x))
+      setSheetErr(x instanceof Error ? x.message : String(x))
     }
-    setLinking(false)
+    setSheetBusy(false)
+  }
+  const connectSheetFromInput = async () => {
+    setSheetBusy(true)
+    setSheetErr('')
+    try {
+      await e.setSpreadsheet(sheetUrl)
+      e.notify(t('Foglio Google collegato!'))
+    } catch (x) {
+      setSheetErr(x instanceof Error ? x.message : String(x))
+    }
+    setSheetBusy(false)
   }
   const doImport = async (f: File) => {
     if (!src) return
@@ -100,7 +111,7 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   return (
     <div className="space-y-3 pb-4">
       <div className="card-outlined p-4 text-body-medium">
-        <p className="text-title-medium text-on-surface">{(e.inviteOnly() && e.role === 'athlete' ? e.athleteProfile().name : e.profileName) || (e.role === 'coach' ? t('Coach') : t('Atleta'))}</p>
+        <p className="text-title-medium text-on-surface">{e.profileName || personal?.athlete.name || t('Atleta')}</p>
         <p className="text-body-small text-on-surface-variant">{e.account?.email ?? t('Non collegato a Google')}</p>
         {e.isAuthed() && <button type="button" className="btn btn-tonal mt-3 w-full" onClick={() => setLogoutAsk(true)}><LogOut size={18} />{t('Esci')}</button>}
       </div>
@@ -138,17 +149,84 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         </div>
       )}
 
-      {(e.role === 'coach' || e.canBeCoach() || !e.inviteOnly()) && <Accordion id="role" icon={<Users size={22} />} title={t('Ruolo')} summary={e.role === 'coach' ? t('Coach') : t('Atleta')} defaultOpen>
-        <Segmented id="role" value={e.role} onChange={(r: UserRole) => e.setRole(r)} options={[{ value: 'athlete', label: t('Atleta') }, ...(e.canBeCoach() ? [{ value: 'coach' as UserRole, label: t('Coach') }] : [])]} />
+      <Accordion id="sheet" icon={<FileSpreadsheet size={22} />} title={t('Database Google Sheet')} summary={e.sheetId ? (e.sheetName || t('Foglio collegato')) : t('Nessun foglio collegato')} defaultOpen={!e.sheetId}>
         <div className="flex items-center gap-3">
-        <Mascot kind="bust" fade className="h-24 shrink-0" />
-        <p className="text-body-small text-on-surface-variant">
-          {e.role === 'coach'
-            ? t('Come coach gestisci gli atleti: ognuno ha un file dedicato sul tuo Drive. Puoi allenare anche te stesso dal tab "Piano" scegliendo "Il mio piano".')
-            : t('Come atleta vedi il tuo piano, completi gli allenamenti e lasci feedback. Puoi avere un piano personale e uno o più piani collegati a un coach.')}
-        </p>
+          <Mascot who="coach-run" kind="bust" fade className="h-24 shrink-0" />
+          <p className="text-body-small text-on-surface-variant">
+            {e.sheetId
+              ? t('Collegato a "{name}". L’app legge il programma e la palestra e salva i tuoi feedback nelle colonne C, D, E, F senza toccare RIEPILOGO.', { name: e.sheetName || e.sheetId })
+              : t('Scegli il tuo Google Sheet da Google Drive oppure incolla il link/ID del foglio.')}
+          </p>
         </div>
-      </Accordion>}
+        <button type="button" className="btn btn-filled w-full" disabled={sheetBusy || !e.isAuthed()} onClick={pickSheetFromDrive}>
+          <FileSpreadsheet size={18} />
+          {sheetBusy ? t('Caricamento...') : t('Scegli da Google Drive')}
+        </button>
+        <div className="flex gap-2 items-end">
+          <div className="min-w-0 flex-1">
+            <TextField label={t('Link o ID Google Sheet')} code value={sheetUrl} onChange={(ev) => setSheetUrl(ev.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." autoCapitalize="none" autoCorrect="off" />
+          </div>
+          <button type="button" className="btn btn-tonal !h-12 shrink-0" disabled={sheetBusy || !sheetUrl.trim()} onClick={connectSheetFromInput}>
+            {t('Collega')}
+          </button>
+        </div>
+        {sheetErr && <Notice kind="exp">{sheetErr}</Notice>}
+        {e.sheetId && (
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-tonal flex-1" disabled={sheetBusy} onClick={() => void e.syncSource('personal')}>
+              <RefreshCw size={18} />{t('Sincronizza foglio')}
+            </button>
+            <button type="button" className="btn btn-outlined btn-danger" onClick={() => { e.clearSpreadsheet(); setSheetUrl('') }}>
+              {t('Scollega')}
+            </button>
+          </div>
+        )}
+      </Accordion>
+
+      <Accordion id="mascot" icon={<Smile size={22} />} title={t('La tua mascotte')} summary={`${t(SPORT_LABEL[e.athleteSport])} · ${e.athleteMascot === 'atleta' ? t('Ragazzo') : t('Ragazza')}`}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {SPORTS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => e.setAthleteMascot(s, e.athleteMascot)}
+                className={`rounded-full px-3 py-1.5 text-label-medium font-semibold transition-colors ${
+                  e.athleteSport === s
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container-high text-on-surface-variant'
+                }`}
+              >
+                {t(SPORT_LABEL[s])}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {ATHLETE_MASCOTS.map((m) => {
+              const active = e.athleteMascot === m
+              const label = m === 'atleta' ? t('Ragazzo') : t('Ragazza')
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => e.setAthleteMascot(e.athleteSport, m)}
+                  className={`relative flex flex-col items-center rounded-xl p-3 border-2 transition-all ${
+                    active ? 'border-primary bg-primary-container/40' : 'border-outline-variant/40 bg-surface-container-high'
+                  }`}
+                >
+                  {active && (
+                    <span className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
+                      <Check size={12} />
+                    </span>
+                  )}
+                  <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(e.athleteSport, m)}-bust.webp`} alt={label} className="h-20 w-20 object-contain" />
+                  <span className="mt-1 text-title-small text-on-surface">{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </Accordion>
 
       <Accordion id="look" icon={<Palette size={22} />} title={t('Aspetto')} summary={`${paletteOpt.find((o) => o.id === palette)?.label} · ${themeOpt.find((o) => o.id === theme)?.label} · ${{ auto: t('Lingua automatica'), it: 'Italiano', en: 'English' }[getLangPref()]}`}>
         <div className="grid grid-cols-3 gap-2">
@@ -177,41 +255,13 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         <p className="text-body-small text-on-surface-variant">{t('Tema e lingua valgono solo per questo dispositivo.')}</p>
       </Accordion>
 
-      {e.inviteOnly() && e.role === 'athlete' ? (
-        <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.athleteProfile().name || t('Nome non impostato')}>
-          <p className="text-body-medium"><span className="text-on-surface-variant">{t('Nome')}: </span><span className="font-semibold text-on-surface">{e.athleteProfile().name || '—'}</span></p>
-          <p className="text-body-medium"><span className="text-on-surface-variant">{t('Disciplina / obiettivo')}: </span><span className="font-semibold text-on-surface">{e.athleteProfile().focus || '—'}</span></p>
-          <p className="text-body-small text-on-surface-variant">{t('Nome e disciplina li decide il tuo coach: li vedi aggiornati dopo la sincronizzazione.')}</p>
-        </Accordion>
-      ) : (
-        <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.profileName || t('Nome non impostato')}>
-          <div className="space-y-3">
-            <TextField label={t('Il tuo nome')} value={name} onChange={(ev) => setName(ev.target.value)} onBlur={() => name !== e.profileName && e.setProfileName(name.trim())} />
-            {personal && <TextField label={t('Disciplina / obiettivo del tuo piano personale')} defaultValue={personal.athlete.focus} placeholder={t('es. Preparazione Atletica Tennis')} onBlur={(ev) => ev.target.value !== personal.athlete.focus && e.mutate('personal', (d) => updateAthlete(d, { focus: ev.target.value.trim() }, e.by()))} />}
-          </div>
-          <p className="text-body-small text-on-surface-variant">{t('Salvato nel profilo del piano e sincronizzato sui tuoi dispositivi.')}</p>
-        </Accordion>
-      )}
-
-      {e.sources().length > 1 && (
-        <Accordion id="order" icon={<ListOrdered size={22} />} title={t('Ordine dei piani')} summary={t('Principale: {name}', { name: e.sources()[0].name })}>
-          <p className="text-body-small text-on-surface-variant">{t('Il primo è il piano principale: è quello che si apre all’avvio dell’app. Usa le frecce per cambiare l’ordine.')}</p>
-          <ul className="space-y-2">
-            {e.sources().map((s, i, all) => {
-              const Icon = kindIcon(s)
-              return (
-                <li key={s.id} className="flex items-center gap-2 rounded-md bg-surface-container-high p-2.5">
-                  <Icon size={16} className="shrink-0 text-on-surface-variant" />
-                  <span className="min-w-0 flex-1 truncate text-title-small text-on-surface">{s.kind === 'demo' ? `${s.name} · ${t('demo')}` : s.name}</span>
-                  {i === 0 && <Badge className="bg-secondary-container text-on-secondary-container">{t('Principale')}</Badge>}
-                  <button type="button" className="icon-btn !h-9 !w-9 disabled:opacity-35" disabled={i === 0} onClick={() => e.movePlan(s.id, -1)} aria-label={t('Sposta su: {name}', { name: s.name })}><ArrowUp size={16} /></button>
-                  <button type="button" className="icon-btn !h-9 !w-9 disabled:opacity-35" disabled={i === all.length - 1} onClick={() => e.movePlan(s.id, 1)} aria-label={t('Sposta giù: {name}', { name: s.name })}><ArrowDown size={16} /></button>
-                </li>
-              )
-            })}
-          </ul>
-        </Accordion>
-      )}
+      <Accordion id="me" icon={<UserRound size={22} />} title={t('Il mio profilo')} summary={e.profileName || personal?.athlete.name || t('Nome non impostato')}>
+        <div className="space-y-3">
+          <TextField label={t('Il tuo nome')} value={name} onChange={(ev) => setName(ev.target.value)} onBlur={() => name !== e.profileName && e.setProfileName(name.trim())} />
+          {personal && <TextField label={t('Disciplina / obiettivo del tuo piano personale')} defaultValue={personal.athlete.focus} placeholder={t('es. Corsa 10km')} onBlur={(ev) => ev.target.value !== personal.athlete.focus && e.mutate('personal', (d) => updateAthlete(d, { focus: ev.target.value.trim() }, e.by()))} />}
+        </div>
+        <p className="text-body-small text-on-surface-variant">{t('Salvato nel profilo del piano e sincronizzato sui tuoi dispositivi.')}</p>
+      </Accordion>
 
       <Accordion id="sync" icon={<Cloud size={22} />} title={t('Sincronizzazione e account')} summary={e.account?.email ?? (e.authState === 'expired' ? t('Sessione scaduta') : t('Non collegato'))} defaultOpen={!e.isAuthed()}>
         {!config.fromBuild() && (
@@ -282,27 +332,6 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         <p className="flex items-center gap-1.5 text-label-small text-on-surface-variant"><StravaLogo className="h-4" />{t('Powered by Strava')}</p>
       </Accordion>
 
-      <Accordion id="link" icon={<Link2 size={22} />} title={t('Collegati a un Coach')} summary={e.invites.length ? t('{n} inviti ricevuti', { n: e.invites.length }) : linked.length ? linked.map((l) => l.name).join(', ') : t('Nessun piano collegato')} defaultOpen={!!pendingJoin() || e.invites.length > 0}>
-        {e.invites.map((h) => (
-          <div key={h.id} className="flex items-center justify-between gap-2 rounded-md bg-secondary-container p-3 text-on-secondary-container">
-            <span className="min-w-0"><span className="block text-label-small opacity-80">{t('Invito dal coach')}</span><span className="block truncate text-title-small">{e.inviteName(h)}</span></span>
-            <button type="button" className="btn btn-filled !h-9" disabled={linking} onClick={async () => { setLinking(true); setLinkErr(''); try { await e.linkCoach(h.id); e.notify(t('Collegato! Ora vedi il piano del tuo coach.')) } catch (x) { setLinkErr(x instanceof Error ? x.message : String(x)) } setLinking(false) }}>{t('Collega')}</button>
-          </div>
-        ))}
-        <TextField label={t('Link d’invito o codice')} code value={code} onChange={(ev) => setCode(ev.target.value)} placeholder="https://…#join=…" autoCapitalize="none" autoCorrect="off" />
-        {pendingJoin() && <Notice kind="trf">{t('Invito rilevato dal link: tocca "Collega" (serve essere collegati a Google con l’account invitato).')}</Notice>}
-        {!e.workerHealth?.bridge && !pickerAvailable() && <Notice kind="warn">{t('Senza il server (Worker) il coach deve condividere il file con la tua email Google; in alternativa servono API key e App ID del Google Picker (vedi README).')}</Notice>}
-        {e.workerHealth?.bridge && <p className="text-body-small text-on-surface-variant">{t('Basta il codice: il coach lo ha già collegato al server e il file viene condiviso in automatico con il tuo account Google.')}</p>}
-        {linkErr && <Notice kind="exp">{linkErr}</Notice>}
-        <button type="button" className="btn btn-filled w-full" disabled={!code.trim() || linking} onClick={doLink}>{linking ? t('Collego…') : t('Collega')}</button>
-        {linked.map((l) => (
-          <div key={l.id} className="flex items-center justify-between gap-2 rounded-md bg-surface-container-high p-3">
-            <span className="min-w-0 truncate text-title-small text-on-surface">{l.name}</span>
-            <button type="button" className="btn btn-outlined btn-danger !h-9" onClick={() => e.unlinkCoach(l.id)}>{t('Scollega')}</button>
-          </div>
-        ))}
-      </Accordion>
-
       <Accordion id="data" icon={<Database size={22} />} title={t('Backup e dati')} summary={t('Esporta, importa, dati demo')}>
         {src && db && (
           <>
@@ -315,20 +344,20 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
             <p className="text-body-small text-on-surface-variant">{t('Il backup contiene i dati dell’atleta: non metterlo in un repository pubblico.')}</p>
           </>
         )}
-        {!(e.inviteOnly() && e.role === 'athlete') && <div className="flex items-center justify-between gap-3 rounded-md bg-surface-container-high p-3">
+        <div className="flex items-center justify-between gap-3 rounded-md bg-surface-container-high p-3">
           <span className="text-title-small text-on-surface">{t('Mostra i dati demo')}</span>
           <Toggle checked={e.demoEnabled} onChange={(v) => e.setDemo(v)} label={t('Mostra i dati demo')} />
-        </div>}
-        {e.demoEnabled && !(e.inviteOnly() && e.role === 'athlete') && <button type="button" className="btn btn-tonal w-full" onClick={() => void e.resetDemo().then(() => e.notify(t('Dati demo ripristinati')))}>{t('Ripristina dati demo')}</button>}
+        </div>
+        {e.demoEnabled && <button type="button" className="btn btn-tonal w-full" onClick={() => void e.resetDemo().then(() => e.notify(t('Dati demo ripristinati')))}>{t('Ripristina dati demo')}</button>}
       </Accordion>
 
       <Accordion id="about" icon={<Info size={22} />} title={t('Info sull’app')} summary={t('Versione {v}', { v: APP_VERSION })}>
         <div className="flex items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}brand/logo-mark.png`} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-lg" />
+          <Mascot who="coach" kind="bust" className="h-14 w-14 shrink-0" />
           <div className="min-w-0">
             <p className="text-title-large font-semibold leading-tight text-on-surface">Trainer Team</p>
             <p className="text-label-medium text-primary">{t('Versione {v}', { v: APP_VERSION })}</p>
-            <p className="text-body-small text-on-surface-variant">{t('L’app per coach e atleti')}</p>
+            <p className="text-body-small text-on-surface-variant">{t('Il tuo diario di allenamento con Google Sheets e Strava')}</p>
           </div>
         </div>
         {onOpenNews && (

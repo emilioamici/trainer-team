@@ -1,0 +1,131 @@
+/**
+ * Lettura e scrittura sul foglio Google Sheets scelto dall'utente dal proprio Google Drive.
+ * Usa il token OAuth di Google Drive (`drive.file`): il file viene aperto tramite Google Picker
+ * (oppure tramite URL/ID se accessibile). Il foglio RIEPILOGO non viene mai letto né modificato.
+ */
+import { t } from '../i18n'
+import { parseGymSheet, parseProgramSheet } from '../lib/sheetDb'
+import type { StrengthSheet, WorkoutSession } from '../types'
+import { config, DriveError, getToken } from './googleDriveService'
+
+const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets'
+
+export function extractSpreadsheetId(input: string): string | null {
+  const s = input.trim()
+  if (!s) return null
+  const m = /\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/.exec(s)
+  if (m) return m[1]
+  return /^[a-zA-Z0-9-_]{20,}$/.test(s) ? s : null
+}
+
+const sheetsCall = async (url: string, init: RequestInit = {}): Promise<Response> => {
+  const tok = getToken()
+  if (!tok) throw new DriveError(401, t('Non sei collegato a Google.'))
+  let res: Response
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers: { Authorization: `Bearer ${tok}`, ...(init.headers as Record<string, string> | undefined) },
+    })
+  } catch {
+    throw new DriveError(0, t('Rete non raggiungibile'))
+  }
+  if (!res.ok) {
+    const msg = (await res.json().catch(() => null))?.error?.message || res.statusText
+    throw new DriveError(res.status, msg)
+  }
+  return res
+}
+
+export interface SheetDatabasePayload {
+  spreadsheetId: string
+  title: string
+  programSheet: string
+  gymSheet: string | null
+  athleteName: string
+  sessions: WorkoutSession[]
+  strengthSheets: StrengthSheet[]
+}
+
+const isSummarySheet = (title: string) => /riepilogo/i.test(title)
+const isProgramSheet = (title: string) => /programma/i.test(title)
+const isGymSheet = (title: string) => /palestra|scheda|gym/i.test(title)
+
+export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDatabasePayload> {
+  const metaRes = await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}?fields=properties.title,sheets.properties(sheetId,title)`)
+  const meta = (await metaRes.json()) as { properties?: { title?: string }; sheets?: { properties?: { title?: string } }[] }
+  const title = meta.properties?.title || 'Google Sheet'
+  const sheetTitles = (meta.sheets ?? [])
+    .map((s) => s.properties?.title ?? '')
+    .filter((name) => name && !isSummarySheet(name))
+
+  const programSheet = sheetTitles.find(isProgramSheet) ?? sheetTitles.find((n) => !isGymSheet(n))
+  if (!programSheet) throw new DriveError(404, t('Foglio del programma non trovato nel file selezionato.'))
+  const gymSheet = sheetTitles.find(isGymSheet) ?? null
+
+  const ranges = [`'${programSheet}'!A1:H1000`, ...(gymSheet ? [`'${gymSheet}'!A1:H200`] : [])]
+  const qs = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&')
+  const valRes = await sheetsCall(
+    `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values:batchGet?${qs}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
+  )
+  const valJson = (await valRes.json()) as { valueRanges?: { values?: unknown[][] }[] }
+  const progRows = valJson.valueRanges?.[0]?.values ?? []
+  const gymRows = gymSheet ? (valJson.valueRanges?.[1]?.values ?? []) : []
+
+  const { athleteName, sessions } = parseProgramSheet(programSheet, progRows)
+  const strengthSheets = gymRows.length ? parseGymSheet(gymRows) : []
+
+  return { spreadsheetId, title, programSheet, gymSheet, athleteName, sessions, strengthSheets }
+}
+
+/** Scrive solo le colonne C, D, E, F della riga corrispondente all'allenamento (non tocca il resto del foglio). */
+export async function writeSheetFeedback(
+  spreadsheetId: string,
+  sheetName: string,
+  row: number,
+  values: [string, string, string, string],
+): Promise<void> {
+  const range = `'${sheetName}'!C${row}:F${row}`
+  await sheetsCall(
+    `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ range, majorDimension: 'ROWS', values: [values] }),
+    },
+  )
+}
+
+/** Apre Google Picker filtrato sui fogli di calcolo Google Sheets dell'utente. */
+export async function pickSpreadsheet(): Promise<{ id: string; name: string } | null> {
+  if (!config.apiKey() || !config.appId()) {
+    throw new DriveError(0, t('Per aprire il selettore di Drive servono API key e App ID (Impostazioni → Sincronizzazione).'))
+  }
+  const token = getToken()
+  if (!token) throw new DriveError(401, t('Non sei collegato a Google.'))
+  await new Promise<void>((resolve, reject) => {
+    if (window.gapi) { resolve(); return }
+    const el = document.createElement('script')
+    el.src = 'https://apis.google.com/js/api.js'
+    el.async = true
+    el.onload = () => resolve()
+    el.onerror = () => reject(new DriveError(0, t('Impossibile caricare Google Picker.')))
+    document.head.appendChild(el)
+  })
+  await new Promise<void>((resolve) => window.gapi.load('picker', { callback: () => resolve() }))
+  const g = window.google
+  return new Promise<{ id: string; name: string } | null>((resolve) => {
+    const view = new g.picker.DocsView(g.picker.ViewId.SPREADSHEETS)
+    const picker = new g.picker.PickerBuilder()
+      .addView(view)
+      .setOAuthToken(token)
+      .setDeveloperKey(config.apiKey())
+      .setAppId(config.appId())
+      .setCallback((d: { action: string; docs?: { id: string; name?: string }[] }) => {
+        if (d.action === 'picked' && d.docs?.[0]) resolve({ id: d.docs[0].id, name: d.docs[0].name || 'Google Sheet' })
+        else if (d.action === 'cancel') resolve(null)
+      })
+      .build()
+    picker.setVisible(true)
+  })
+}
