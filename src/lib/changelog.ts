@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.99',
+    date: '2026-12-30',
+    title: { it: 'Correzione schermata iniziale', en: 'Welcome screen fix' },
+    items: [
+      { it: 'Risolta la trasparenza dello sfondo nella schermata iniziale di scelta della mascotte.', en: 'Fixed background transparency on the initial mascot selection screen.' },
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-30',
     title: { it: 'App per soli atleti, mascotte e Google Sheets', en: 'Athlete-only app, mascots & Google Sheets' },
