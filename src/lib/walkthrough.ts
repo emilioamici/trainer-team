@@ -1,4 +1,3 @@
-import { coachRestricted } from './coachAccess'
 import { t } from '../i18n'
 import type { UserRole } from '../types'
 
@@ -70,46 +69,21 @@ const legacyTutorialDone = (): boolean => { try { return localStorage.getItem(LE
 export const shouldAutoStartTour = (opts: { legacyDone?: boolean } = {}): boolean => !isWalkthroughDone() && !(opts.legacyDone ?? legacyTutorialDone())
 
 /** Passi del tour. Le stringhe si traducono al momento della chiamata, quindi seguono la lingua scelta. */
-export const stepsFor = (role: UserRole, opts: { standalone?: boolean; platform?: Platform } = {}): TourStep[] => {
+export const stepsFor = (_role: UserRole, opts: { standalone?: boolean; platform?: Platform } = {}): TourStep[] => {
   const install = (opts.standalone ?? isStandalone()) ? [] : [installStep(opts.platform)]
-  const common = {
-    nav: { id: 'nav', target: 'nav', tab: 'today' as const, title: t('Le sezioni dell’app'), body: role === 'coach'
-      ? t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede di palestra e Atleti i tuoi atleti.')
-      : t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede del coach e Progressi le tue statistiche.') },
-    sync: { id: 'sync', target: 'sync', tab: 'today' as const, title: t('Sincronizzazione'), body: t('Mostra lo stato di Google Drive. Toccalo per sincronizzare subito: avviene anche da sola ogni 2 minuti e funziona anche offline.') },
-    bell: { id: 'bell', target: 'notifications', tab: 'today' as const, title: t('Notifiche'), body: role === 'coach'
-      ? t('Qui trovi gli avvisi, per esempio il feedback appena lasciato da un atleta.')
-      : t('Qui trovi gli avvisi, per esempio quando il coach cambia il tuo piano.') },
-  }
-  if (role === 'coach') {
-    return [
-      { id: 'welcome', mascot: true, title: t('Benvenuto Coach su Trainer Team'), body: t('Trainer Team è l’app per coach e allenatori: gestisci i tuoi atleti e le tabelle di lavoro con facilità.') },
-      common.nav,
-      { id: 'team-add', target: 'team-add', tab: 'athletes', title: t('Aggiungi gli atleti'), body: t('Nella scheda Atleti: da qui crei un atleta. Ognuno ha un file dedicato sul tuo Drive, così i dati restano separati.') },
-      { id: 'team-card', target: 'team-card', tab: 'athletes', title: t('La scheda di un atleta'), body: t('Vedi i progressi della settimana e lo stato della sincronizzazione. «Vedi piano» apre il suo calendario; l’icona a destra apre impostazioni e invito (codice o link da dare all’atleta).') },
-      { id: 'team-import', target: 'team-import', tab: 'athletes', title: t('Importa ed esporta'), body: t('Carica un piano in formato JSON o esporta quello di un atleta, anche per riusarlo con altri.') },
-      { id: 'source', target: 'source-picker', tab: 'plan', optional: true, title: t('Scegli di chi è il piano'), body: t('Con questi pulsanti passi da un atleta all’altro, oppure al tuo piano personale.') },
-      { id: 'plan-view', target: 'plan-view', tab: 'plan', title: t('Settimana e mese'), body: t('Qui vedi il periodo che stai guardando: toccalo per scegliere un’altra settimana o il mese, e usa le frecce per scorrere. Tocca un allenamento per vedere i dettagli, modificarlo, duplicarlo o eliminarlo.') },
-      { id: 'plan-add', target: 'plan-add', tab: 'plan', title: t('Programma un allenamento'), body: t('Il pulsante + crea un allenamento: titolo, disciplina, orario e blocchi di riscaldamento, lavoro centrale e defaticamento.') },
-      { id: 'plan-copy', target: 'plan-copy', tab: 'plan', title: t('Copia la settimana precedente'), body: t('Duplica in un tocco la settimana scorsa: comodo per i cicli che si ripetono.') },
-      { id: 'today', target: 'today-card', tab: 'today', title: t('L’allenamento di oggi'), body: t('Vedi cosa è in programma oggi per l’atleta selezionato. Quando lo completa, trovi qui RPE, sensazioni e commento.') },
-      common.sync, common.bell,
-      ...install,
-      { id: 'settings', target: 'settings', tab: 'today', title: t('Impostazioni'), body: t('Account Google, tema, lingua, notifiche push, ruolo e backup. Da qui rivedi anche questo tour.') },
-    ]
-  }
   return [
-    { id: 'welcome', mascot: true, title: t('Benvenuto in Trainer Team'), body: t('Con Trainer Team rimani sempre allineato con il tuo preparatore atletico per dare il massimo nei tornei e in campo.') },
-    common.nav,
+    { id: 'welcome', mascot: true, title: t('Benvenuto in Trainer Team'), body: t('Con Trainer Team segui il tuo programma di allenamento, sincronizzi con Google Sheets e tieni traccia di ogni sessione.') },
+    { id: 'nav', target: 'nav', tab: 'today', title: t('Le sezioni dell’app'), body: t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede di palestra e Progressi le tue statistiche.') },
     { id: 'today', target: 'today-card', tab: 'today', title: t('L’allenamento di oggi'), body: t('Qui trovi i blocchi dell’allenamento, le note del coach e le indicazioni su carichi e recuperi.') },
-    { id: 'feedback', target: 'today-feedback', tab: 'today', title: t('Completa e lascia il feedback'), body: t('Segna l’allenamento come completato, parziale o saltato, indica lo sforzo (RPE) e le sensazioni e scrivi un commento: il coach lo vede alla prossima sincronizzazione.') },
+    { id: 'feedback', target: 'today-feedback', tab: 'today', title: t('Completa e lascia il feedback'), body: t('Segna l’allenamento come completato, parziale o saltato, indica lo sforzo (RPE) e le sensazioni e scrivi un commento: si salva direttamente nel tuo Google Sheet.') },
     { id: 'week', target: 'today-week', tab: 'today', title: t('La tua settimana'), body: t('Un colpo d’occhio sui giorni con allenamenti. Toccane uno per aprirlo nel piano.') },
-    { id: 'source', target: 'source-picker', tab: 'plan', optional: true, title: t('Più piani'), body: coachRestricted() ? t('Se il coach ti ha dato più piani, li scegli da qui.') : t('Se hai un piano personale e uno o più piani del tuo coach, li scegli da qui.') },
+    { id: 'source', target: 'source-picker', tab: 'plan', optional: true, title: t('Più piani'), body: t('Passa tra il tuo Google Sheet collegato e la demo.') },
     { id: 'plan-view', target: 'plan-view', tab: 'plan', title: t('Settimana e mese'), body: t('Tocca il periodo per scegliere un’altra settimana o il mese, usa le frecce per scorrere e tocca un allenamento per vederne i dettagli.') },
     { id: 'progress', target: 'progress-stats', tab: 'team', title: t('I tuoi progressi'), body: t('Sessioni completate, ore, tasso di completamento e RPE medio, con grafici e storico.') },
-    common.sync, common.bell,
+    { id: 'sync', target: 'sync', tab: 'today', title: t('Sincronizzazione'), body: t('Mostra lo stato di Google Sheets. Toccalo per sincronizzare subito: avviene anche da sola ogni 2 minuti e funziona anche offline.') },
+    { id: 'bell', target: 'notifications', tab: 'today', title: t('Notifiche'), body: t('Qui trovi gli avvisi sulle modifiche del tuo piano.') },
     ...install,
-    { id: 'settings', target: 'settings', tab: 'today', title: t('Impostazioni'), body: t('Account Google, tema, lingua e notifiche. Qui trovi anche «Collegati a un Coach»: incolla il codice o il link d’invito per vedere il suo piano. Da qui rivedi questo tour.') },
+    { id: 'settings', target: 'settings', tab: 'today', title: t('Impostazioni'), body: t('Account Google, scelta del foglio Google Sheet, mascotte, Strava, tema e lingua. Da qui rivedi questo tour.') },
   ]
 }
 

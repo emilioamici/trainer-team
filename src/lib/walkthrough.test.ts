@@ -8,21 +8,18 @@ const anchors = new Set<string>()
 for (const f of walk(join(__dirname, '..'))) for (const m of readFileSync(f, 'utf8').matchAll(/data-tour="([\w-]+)"/g)) anchors.add(m[1])
 
 describe('passi del tour', () => {
-  for (const role of ['coach', 'athlete'] as const) {
-    const steps = stepsFor(role)
-    it(`${role}: id univoci e testi presenti`, () => {
-      expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length)
-      for (const s of steps) { expect(s.title.length).toBeGreaterThan(2); expect(s.body.length).toBeGreaterThan(10) }
-      expect(steps.length).toBeGreaterThanOrEqual(8)
-    })
-    it(`${role}: ogni elemento evidenziato esiste nel codice (data-tour)`, () => {
-      for (const s of steps) if (s.target) expect(anchors.has(s.target), `${s.id} → data-tour="${s.target}"`).toBe(true)
-    })
-  }
+  const steps = stepsFor('athlete')
+  it('athlete: id univoci e testi presenti', () => {
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length)
+    for (const s of steps) { expect(s.title.length).toBeGreaterThan(2); expect(s.body.length).toBeGreaterThan(10) }
+    expect(steps.length).toBeGreaterThanOrEqual(8)
+  })
+  it('athlete: ogni elemento evidenziato esiste nel codice (data-tour)', () => {
+    for (const s of steps) if (s.target) expect(anchors.has(s.target), `${s.id} → data-tour="${s.target}"`).toBe(true)
+  })
   it('il tour copre le sezioni principali e termina con le impostazioni', () => {
-    expect(stepsFor('coach').map((s) => s.target)).toEqual(expect.arrayContaining(['nav', 'team-add', 'plan-add', 'sync', 'notifications']))
-    expect(stepsFor('athlete').map((s) => s.target)).toEqual(expect.arrayContaining(['today-feedback', 'progress-stats']))
-    for (const r of ['coach', 'athlete'] as const) expect(stepsFor(r).at(-1)?.target).toBe('settings')
+    expect(stepsFor('athlete').map((s) => s.target)).toEqual(expect.arrayContaining(['nav', 'today-feedback', 'progress-stats', 'sync', 'notifications']))
+    expect(stepsFor('athlete').at(-1)?.target).toBe('settings')
   })
 })
 
@@ -81,12 +78,10 @@ describe('installazione come app (PWA)', () => {
     expect(installStep('other').defaultTab).toBe('ios')
     expect(s.tabs?.[0].steps.join(' ')).toMatch(/Safari/); expect(s.tabs?.[1].steps.join(' ')).toMatch(/Chrome/)
   })
-  it('il passo c’è per coach e atleta, prima delle impostazioni, e sparisce se l’app è già installata', () => {
-    for (const r of ['coach', 'athlete'] as const) {
-      const ids = stepsFor(r, { standalone: false }).map((s) => s.id)
-      expect(ids.at(-1)).toBe('settings'); expect(ids.at(-2)).toBe('install')
-      expect(stepsFor(r, { standalone: true }).some((s) => s.id === 'install')).toBe(false)
-    }
+  it('il passo c’è prima delle impostazioni, e sparisce se l’app è già installata', () => {
+    const ids = stepsFor('athlete', { standalone: false }).map((s) => s.id)
+    expect(ids.at(-1)).toBe('settings'); expect(ids.at(-2)).toBe('install')
+    expect(stepsFor('athlete', { standalone: true }).some((s) => s.id === 'install')).toBe(false)
   })
 })
 
@@ -100,8 +95,8 @@ describe('tour come guida iniziale', () => {
   it('chi aveva già completato il vecchio tutorial non rivede il tour da solo', () => {
     expect(shouldAutoStartTour({ legacyDone: true })).toBe(false)
   })
-  it('inizia con un benvenuto con mascotte, senza elemento evidenziato, diverso per coach e atleta', () => {
-    for (const r of ['coach', 'athlete'] as const) { const s = stepsFor(r)[0]; expect(s.id).toBe('welcome'); expect(s.mascot).toBe(true); expect(s.target).toBeUndefined() }
-    expect(stepsFor('coach')[0].title).not.toBe(stepsFor('athlete')[0].title)
+  it('inizia con un benvenuto con mascotte, senza elemento evidenziato', () => {
+    const s = stepsFor('athlete')[0]
+    expect(s.id).toBe('welcome'); expect(s.mascot).toBe(true); expect(s.target).toBeUndefined()
   })
 })
