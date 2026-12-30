@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.97',
+    date: '2026-12-30',
+    title: { it: 'Nuovo stile Material Design 3', en: 'New Material Design 3 style' },
+    items: [
+      { it: 'L’app adotta le linee guida Material Design 3 Expressive: superfici tonali, tipografia Google Sans Flex, navigazione adattiva (barra in basso, rail o drawer) e bottoni con animazioni a molla.', en: 'The app adopts Material Design 3 Expressive guidelines: tonal surfaces, Google Sans Flex typography, adaptive navigation (bottom bar, rail or drawer) and spring-animated buttons.' },
+      { it: 'Tutte le form, le impostazioni e la condivisione degli inviti usano ora campi outlined uniformi con etichetta sul bordo, switch M3 e palette colore armonizzate.', en: 'All forms, settings and invite sharing now use unified outlined fields with floating labels, M3 switches and harmonized colour palettes.' },
+    ],
+  },
+  {
     version: '1.0.94',
     date: '2026-12-22',
     title: { it: 'Aggiornamenti automatici', en: 'Automatic updates' },
