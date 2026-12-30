@@ -9,7 +9,7 @@ import { WorkerError } from '../services/workerService'
 import { useEngine } from '../state/store'
 import { isXlsx, listXlsxSheets } from '../services/xlsx'
 import { ExcelSheetsPicker, type PendingXlsx } from './ExcelSheetsPicker'
-import { Notice, Sheet } from './ui'
+import { Notice, Sheet, TextArea } from './ui'
 
 /** Coach: importa le schede di potenziamento da un file (anche Excel/PDF/foto con l'AI) o da un JSON, ed esporta la libreria. */
 export function SheetsImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -60,31 +60,31 @@ export function SheetsImportSheet({ open, onClose }: { open: boolean; onClose: (
       <ExcelSheetsPicker pending={pendingXlsx} onClose={() => setPendingXlsx(null)} onConfirm={(names) => { const f = pendingXlsx?.file; setPendingXlsx(null); if (f) void runAi(f, names) }} />
       <div className="space-y-3 px-5 pb-4" data-testid="sheets-import">
         {aiOn && (
-          <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
+          <div className="space-y-2 rounded-2xl bg-secondary-container p-3">
             <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.xlsx,.md,.html,image/*,application/pdf"
               onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
-            <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
+            <button type="button" className="btn btn-filled w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
               {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
               {aiBusy ? t('Sto leggendo il file…') : t('Converti un file con l’AI')}
             </button>
-            <p className="text-xs text-muted">{t('Scegli un PDF, una foto, un CSV o un file Excel con le schede: il risultato compare qui sotto per un controllo.')}</p>
+            <p className="text-xs text-on-surface-variant">{t('Scegli un PDF, una foto, un CSV o un file Excel con le schede: il risultato compare qui sotto per un controllo.')}</p>
             {aiLeft && <p className="text-xs font-semibold">{aiLeft}</p>}
           </div>
         )}
-        <button type="button" className="btn btn-soft w-full" onClick={async () => e.notify((await copyText(buildSheetsPrompt(lang()))) ? t('Prompt copiato: incollalo nella tua AI e allega il file') : t('Copia non riuscita'))}>
+        <button type="button" className="btn btn-tonal w-full" onClick={async () => e.notify((await copyText(buildSheetsPrompt(lang()))) ? t('Prompt copiato: incollalo nella tua AI e allega il file') : t('Copia non riuscita'))}>
           <Copy size={16} />{t('Copia il prompt per l’AI')}
         </button>
-        <textarea className="input min-h-32 font-mono !text-xs" value={text} aria-label={t('JSON delle schede')} placeholder={t('Incolla qui il JSON delle schede…')} onChange={(ev) => setText(ev.target.value)} />
+        <TextArea label={t('JSON delle schede')} code value={text} placeholder={t('Incolla qui il JSON delle schede…')} onChange={(ev) => setText(ev.target.value)} />
         <input ref={jsonFile} type="file" hidden accept="application/json,.json" onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) setText(await readFileText(f)) }} />
-        <button type="button" className="btn btn-soft w-full" onClick={() => jsonFile.current?.click()}><FileUp size={16} />{t('Scegli un file JSON')}</button>
+        <button type="button" className="btn btn-tonal w-full" onClick={() => jsonFile.current?.click()}><FileUp size={16} />{t('Scegli un file JSON')}</button>
         {err && <Notice kind="warn">{err}</Notice>}
-        <button type="button" className="btn btn-primary w-full !py-3" disabled={!text.trim()} onClick={doImport}>{t('Importa le schede')}</button>
+        <button type="button" className="btn btn-filled w-full !py-3" disabled={!text.trim()} onClick={doImport}>{t('Importa le schede')}</button>
         {library.length > 0 && (
-          <button type="button" className="btn btn-ghost w-full" onClick={() => downloadJSON('trainer-schede-potenziamento.json', exportSheets(library))}>
+          <button type="button" className="btn btn-text w-full" onClick={() => downloadJSON('trainer-schede-potenziamento.json', exportSheets(library))}>
             <Download size={16} />{t('Esporta le tue schede ({n})', { n: library.length })}
           </button>
         )}
-        <p className="text-xs text-muted">{t('Le schede importate si aggiungono alla tua libreria: poi le condividi con gli atleti come scheda da 1 a 5.')}</p>
+        <p className="text-xs text-on-surface-variant">{t('Le schede importate si aggiungono alla tua libreria: poi le condividi con gli atleti come scheda da 1 a 5.')}</p>
       </div>
     </Sheet>
   )

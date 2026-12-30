@@ -25,7 +25,7 @@ export function PeriodSheet({ open, view, cursor, today, onPick, onClose }: { op
 
   return (
     <Sheet open={open} onClose={onClose} title={t('Scegli il periodo')}
-      footer={<button type="button" className="btn btn-soft w-full" onClick={() => pick(mode, today)}>{t('Oggi')}</button>}>
+      footer={<button type="button" className="btn btn-tonal w-full" onClick={() => pick(mode, today)}>{t('Oggi')}</button>}>
       <div className="space-y-4 px-5 pb-3">
         <Segmented id="period-mode" value={mode} onChange={setMode} options={[{ value: 'week', label: t('Settimana') }, { value: 'month', label: t('Mese') }]} />
 
@@ -36,7 +36,7 @@ export function PeriodSheet({ open, view, cursor, today, onPick, onClose }: { op
               <p className="font-bold capitalize">{fmtMonth(shown)}</p>
               <button type="button" className="icon-btn" onClick={() => setShown(addMonths(shown, 1))} aria-label={t('Successiva')}><ChevronRight size={18} /></button>
             </div>
-            <div className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-muted">
+            <div className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-on-surface-variant">
               {weekDays(weekStart(today)).map((d) => <span key={d}>{fmtDay(d, { weekday: 'short' })}</span>)}
             </div>
             <div className="space-y-1">
@@ -45,15 +45,15 @@ export function PeriodSheet({ open, view, cursor, today, onPick, onClose }: { op
                 return (
                   <button key={row[0]} type="button" aria-label={`${t('Settimana')} ${fmtWeekRange(row[0])}`} aria-current={selected ? 'true' : undefined}
                     onClick={() => pick('week', row[0])}
-                    className={`grid w-full grid-cols-7 rounded-2xl py-2 text-center text-sm font-semibold transition-transform active:scale-[0.98] ${selected ? 'bg-brand text-onbrand' : 'hover:bg-line/40'}`}>
+                    className={`grid w-full grid-cols-7 rounded-2xl py-2 text-center text-sm font-semibold transition-transform active:scale-[0.98] ${selected ? 'bg-primary text-on-primary' : 'hover:bg-surface-container-highest'}`}>
                     {row.map((d) => (
-                      <span key={d} className={`${d.slice(0, 7) !== shown.slice(0, 7) ? (selected ? 'opacity-60' : 'text-muted/60') : ''} ${d === today && !selected ? 'text-brand underline decoration-2 underline-offset-4' : ''}`}>{Number(d.slice(8))}</span>
+                      <span key={d} className={`${d.slice(0, 7) !== shown.slice(0, 7) ? (selected ? 'opacity-60' : 'text-on-surface-variant') : ''} ${d === today && !selected ? 'text-primary underline decoration-2 underline-offset-4' : ''}`}>{Number(d.slice(8))}</span>
                     ))}
                   </button>
                 )
               })}
             </div>
-            <p className="text-center text-xs text-muted">{t('Tocca una riga per vedere quella settimana')}</p>
+            <p className="text-center text-xs text-on-surface-variant">{t('Tocca una riga per vedere quella settimana')}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -69,7 +69,7 @@ export function PeriodSheet({ open, view, cursor, today, onPick, onClose }: { op
                 const isNow = today.slice(0, 7) === iso.slice(0, 7)
                 return (
                   <button key={iso} type="button" aria-current={selected ? 'true' : undefined} onClick={() => pick('month', iso)}
-                    className={`rounded-2xl border py-3 text-sm font-semibold capitalize transition-transform active:scale-95 ${selected ? 'border-brand bg-brand text-onbrand' : isNow ? 'border-brand/50 text-brand' : 'border-line bg-surface'}`}>
+                    className={`rounded-2xl border py-3 text-sm font-semibold capitalize transition-transform active:scale-95 ${selected ? 'border-primary bg-primary text-on-primary' : isNow ? 'border-primary text-primary' : 'border-outline-variant bg-surface'}`}>
                     {fmtDay(iso, { month: 'long' })}
                   </button>
                 )

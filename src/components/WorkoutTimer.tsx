@@ -127,12 +127,12 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
   const s = steps[idx]
   const next = steps[idx + 1]
   const kindLabel = s?.kind === 'rest' ? t('Recupero') : s?.kind === 'work' ? t('Lavoro') : t('Esercizio')
-  const accent = s?.kind === 'rest' ? 'text-inc' : 'text-brand'
+  const accent = s?.kind === 'rest' ? 'text-success' : 'text-primary'
   const mins = Math.max(1, Math.round(elapsed / 60000))
 
   return (
     <Fixed>
-      <div role="dialog" aria-label={t('Timer allenamento')} className="fixed inset-0 z-[70] flex flex-col bg-bg px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div role="dialog" aria-label={t('Timer allenamento')} className="fixed inset-0 z-[70] flex flex-col bg-surface-container-high px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
           <button className="icon-btn" aria-label={t('Chiudi timer')} onClick={onClose}><X size={20} /></button>
           <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">{title}</p>
@@ -145,11 +145,11 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Mascot kind="bust" fade className="h-36" />
             <h2 className="text-2xl font-extrabold">{title}</h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-on-surface-variant">
               {t('{n} passaggi', { n: steps.length })}{total ? ` · ~${Math.ceil(total / 60)} min ${t('di tempo programmato')}` : ''}
             </p>
-            <p className="max-w-xs text-xs text-muted">{t('Lo schermo resta acceso durante il timer. Su iPhone i suoni funzionano solo con l’app aperta.')}</p>
-            <button className="btn btn-primary !px-10 !py-3.5 text-lg" onClick={start} disabled={!steps.length}>
+            <p className="max-w-xs text-xs text-on-surface-variant">{t('Lo schermo resta acceso durante il timer. Su iPhone i suoni funzionano solo con l’app aperta.')}</p>
+            <button className="btn btn-filled !px-10 !py-3.5 text-lg" onClick={start} disabled={!steps.length}>
               <Play size={20} />{t('Inizia')}
             </button>
           </div>
@@ -157,51 +157,51 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <Mascot className="h-52 drop-shadow-lg" />
             <h2 className="text-2xl font-extrabold">{t('Allenamento finito!')}</h2>
-            <p className="text-sm text-muted">{t('Tempo totale: {time}', { time: fmtClock(elapsed / 1000) })}</p>
+            <p className="text-sm text-on-surface-variant">{t('Tempo totale: {time}', { time: fmtClock(elapsed / 1000) })}</p>
             {onFinish && (
-              <button className="btn btn-primary w-full max-w-xs !py-3" onClick={() => onFinish(mins)}>
+              <button className="btn btn-filled w-full max-w-xs !py-3" onClick={() => onFinish(mins)}>
                 <Check size={18} />{t('Completa & inserisci feedback')}
               </button>
             )}
-            <button className="btn btn-soft w-full max-w-xs" onClick={onClose}>{t('Chiudi')}</button>
+            <button className="btn btn-tonal w-full max-w-xs" onClick={onClose}>{t('Chiudi')}</button>
           </div>
         ) : (
           <>
-            <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-              <div className="h-full bg-brand transition-all" style={{ width: `${(idx / steps.length) * 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-container-highest" aria-hidden>
+              <div className="h-full bg-primary transition-all" style={{ width: `${(idx / steps.length) * 100}%` }} />
             </div>
             <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
               <p className={`text-sm font-bold uppercase tracking-widest ${accent}`}>
                 {s.superset && s.kind !== 'rest' ? `${t('Superset')} · ` : ''}{kindLabel}
               </p>
               <h2 className="px-2 text-3xl font-extrabold leading-tight" data-testid="timer-label">{s.label}</h2>
-              {s.sets ? <p className="text-sm text-muted">{t('Serie {n} di {tot}', { n: s.set ?? 1, tot: s.sets })}</p> : null}
+              {s.sets ? <p className="text-sm text-on-surface-variant">{t('Serie {n} di {tot}', { n: s.set ?? 1, tot: s.sets })}</p> : null}
               {s.detail && <p className="text-base font-semibold">{s.detail}</p>}
               {s.seconds ? (
                 <p className={`font-mono text-7xl font-extrabold tabular-nums ${accent}`} data-testid="timer-clock" aria-live="off">
                   {fmtClock(remaining / 1000)}
                 </p>
               ) : (
-                <button className="btn btn-primary !px-10 !py-4 text-xl" onClick={() => goTo(idx + 1)}>
+                <button className="btn btn-filled !px-10 !py-4 text-xl" onClick={() => goTo(idx + 1)}>
                   <Check size={22} />{t('Fatto')}
                 </button>
               )}
               {s.kind === 'rest' && (
-                <button className="btn btn-soft !py-2 !text-xs" onClick={() => setRemaining((r) => r + 15000)}>
+                <button className="btn btn-tonal !py-2 !text-xs" onClick={() => setRemaining((r) => r + 15000)}>
                   <Plus size={14} />{t('15 secondi')}
                 </button>
               )}
             </div>
-            <p className="mb-3 truncate text-center text-xs text-muted">
+            <p className="mb-3 truncate text-center text-xs text-on-surface-variant">
               {next ? `${t('Poi')}: ${next.kind === 'rest' ? t('Recupero') : next.label}${next.seconds ? ` · ${fmtClock(next.seconds)}` : ''}` : t('Ultimo passaggio')}
               {' · '}{fmtClock(elapsed / 1000)}
             </p>
             <div className="flex items-center justify-center gap-3">
-              <button className="btn btn-soft !p-4" aria-label={t('Indietro')} disabled={idx === 0} onClick={() => goTo(idx - 1)}><ChevronLeft size={22} /></button>
-              <button className="btn btn-primary !p-5" aria-label={paused ? t('Riprendi') : t('Pausa')} onClick={() => setPaused((p) => !p)}>
+              <button className="btn btn-tonal !p-4" aria-label={t('Indietro')} disabled={idx === 0} onClick={() => goTo(idx - 1)}><ChevronLeft size={22} /></button>
+              <button className="btn btn-filled !p-5" aria-label={paused ? t('Riprendi') : t('Pausa')} onClick={() => setPaused((p) => !p)}>
                 {paused ? <Play size={26} /> : <Pause size={26} />}
               </button>
-              <button className="btn btn-soft !p-4" aria-label={t('Salta')} onClick={() => goTo(idx + 1)}><ChevronRight size={22} /></button>
+              <button className="btn btn-tonal !p-4" aria-label={t('Salta')} onClick={() => goTo(idx + 1)}><ChevronRight size={22} /></button>
             </div>
           </>
         )}
@@ -224,7 +224,7 @@ export function QuickTimer({ open, onClose }: { open: boolean; onClose: () => vo
   const Chips = ({ value, onChange, allowZero }: { value: number; onChange: (n: number) => void; allowZero?: boolean }) => (
     <div className="flex flex-wrap gap-2">
       {(allowZero ? [0, ...PRESET] : PRESET).map((n) => (
-        <button key={n} type="button" className={`btn !px-3 !py-1.5 !text-xs ${value === n ? 'btn-primary' : 'btn-soft'}`} aria-pressed={value === n} onClick={() => onChange(n)}>
+        <button key={n} type="button" className={`btn !px-3 !py-1.5 !text-xs ${value === n ? 'btn-filled' : 'btn-tonal'}`} aria-pressed={value === n} onClick={() => onChange(n)}>
           {n === 0 ? t('Nessuno') : sLabel(n)}
         </button>
       ))}
@@ -240,12 +240,12 @@ export function QuickTimer({ open, onClose }: { open: boolean; onClose: () => vo
           <div>
             <p className="label">{t('Giri')}</p>
             <div className="flex items-center gap-3">
-              <button type="button" className="btn btn-soft !p-2.5" aria-label={t('Meno giri')} onClick={() => setRounds((r) => Math.max(1, r - 1))}>−</button>
+              <button type="button" className="btn btn-tonal !p-2.5" aria-label={t('Meno giri')} onClick={() => setRounds((r) => Math.max(1, r - 1))}>−</button>
               <span className="w-8 text-center text-lg font-bold" data-testid="quick-rounds">{rounds}</span>
-              <button type="button" className="btn btn-soft !p-2.5" aria-label={t('Più giri')} onClick={() => setRounds((r) => Math.min(50, r + 1))}>+</button>
+              <button type="button" className="btn btn-tonal !p-2.5" aria-label={t('Più giri')} onClick={() => setRounds((r) => Math.min(50, r + 1))}>+</button>
             </div>
           </div>
-          <button className="btn btn-primary w-full !py-3" onClick={() => setRun(true)}><Play size={18} />{t('Avvia')}</button>
+          <button className="btn btn-filled w-full !py-3" onClick={() => setRun(true)}><Play size={18} />{t('Avvia')}</button>
         </div>
       </Sheet>
       <WorkoutTimer open={open && run} title={t('Timer rapido')} steps={steps} onClose={() => { setRun(false); onClose() }} />

@@ -85,19 +85,20 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
         sub={pros.length === 1 ? t('1 atleta individuale') : t('{n} atleti individuali', { n: pros.length })}
         action={
           <div className="flex items-center gap-2">
-            <button className="icon-btn" onClick={() => setRecapOpen(true)} aria-label={t('Riepilogo mensile')}>
-              <ReceiptText size={18} />
+            <button type="button" className="icon-btn" onClick={() => setRecapOpen(true)} aria-label={t('Riepilogo mensile')}>
+              <ReceiptText size={20} />
             </button>
             <button
+              type="button"
               data-tour="team-import"
               className="icon-btn"
               onClick={() => setIeSourceId(filteredList[0]?.id ?? list[0]?.id ?? 'personal')}
               aria-label={t('Importa / Esporta')}
             >
-              <ArrowUpDown size={18} />
+              <ArrowUpDown size={20} />
             </button>
-            <button data-tour="team-add" className="btn btn-primary" onClick={() => setNewOpen(true)}>
-              <Plus size={16} />
+            <button type="button" data-tour="team-add" className="btn btn-filled" onClick={() => setNewOpen(true)}>
+              <Plus size={18} />
               {t('Aggiungi')}
             </button>
           </div>
@@ -122,89 +123,88 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
           const pct = ws.length ? Math.round(((st.done + st.partial) / ws.length) * 100) : 0
           const open = !closed.includes(s.id)
           const card = (
-            <article data-tour="team-card" className={`card p-3 ${open ? 'space-y-3' : 'space-y-2'}`}>
+            <article data-tour="team-card" className={`card p-4 ${open ? 'space-y-3' : 'space-y-2'}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${groupColor.bg} ${groupColor.border}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border ${groupColor.bg} ${groupColor.border}`}
                   >
                     {db.athlete.sport
                       ? <img src={`${import.meta.env.BASE_URL}brand/mascot-${mascotFileOf(db.athlete.sport, db.athlete.mascot)}-face.webp`} alt="" draggable={false} data-testid="sport-mascot" className="h-full w-full select-none object-cover" />
-                      : <GroupIconComp size={18} className={groupColor.text} />}
+                      : <GroupIconComp size={20} className={groupColor.text} />}
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Badge className={`shrink-0 whitespace-nowrap font-bold ${groupColor.bg} ${groupColor.text}`}>
+                      <Badge className={`shrink-0 whitespace-nowrap ${groupColor.bg} ${groupColor.text}`}>
                         <GroupIconComp size={12} />
                         {t('Atleta')}{db.athlete.sport ? ` · ${t(SPORT_LABEL[db.athlete.sport])}` : ''}
                       </Badge>
-                      {db.athlete.schedule && <span className="truncate text-xs text-muted">{db.athlete.schedule}</span>}
+                      {db.athlete.schedule && <span className="truncate text-body-small text-on-surface-variant">{db.athlete.schedule}</span>}
                     </div>
                     <h2
-                      className={`mt-0.5 line-clamp-2 text-base font-bold leading-snug ${
-                        'cursor-pointer hover:text-brand transition-colors'
-                      }`}
+                      className="mt-0.5 line-clamp-2 cursor-pointer text-title-medium font-semibold leading-snug text-on-surface transition-colors hover:text-primary"
                       onClick={() => { e.setActive(s.id); onOpenPlan() }}
                     >
                       {db.athlete.name}
-                      {s.kind === 'demo' && <span className="ml-2 text-xs font-semibold text-muted">{t('demo')}</span>}
+                      {s.kind === 'demo' && <span className="ml-2 text-label-small text-on-surface-variant">{t('demo')}</span>}
                     </h2>
-                    {open && <p className="truncate text-sm text-muted">{focusText(db.athlete.focus) || t('Nessun obiettivo indicato')}</p>}
+                    {open && <p className="truncate text-body-medium text-on-surface-variant">{focusText(db.athlete.focus) || t('Nessun obiettivo indicato')}</p>}
                   </div>
                 </div>
                 <div className="flex items-center shrink-0 gap-1">
-                  <button className="icon-btn !min-h-9 !min-w-9" onClick={(ev) => { ev.stopPropagation(); setManage(s.id) }} aria-label={t('Impostazioni')}>
-                    <Settings size={18} />
+                  <button type="button" className="icon-btn" onClick={(ev) => { ev.stopPropagation(); setManage(s.id) }} aria-label={t('Impostazioni')}>
+                    <Settings size={20} />
                   </button>
-                  <button className="icon-btn !min-h-9 !min-w-9" onClick={() => toggleCard(s.id)} aria-expanded={open} aria-label={`${open ? t('Comprimi') : t('Espandi')}: ${db.athlete.name}`}>
-                    <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+                  <button type="button" className="icon-btn" onClick={() => toggleCard(s.id)} aria-expanded={open} aria-label={`${open ? t('Comprimi') : t('Espandi')}: ${db.athlete.name}`}>
+                    <ChevronDown size={20} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
                   </button>
                 </div>
               </div>
 
               {!open && (
-                <div className="flex items-center gap-2 text-xs">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn" style={{ width: `${pct}%` }} />
+                <div className="flex items-center gap-2 text-body-small">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-container-highest" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
                   </div>
-                  <span className="text-muted">{st.done + st.partial}/{ws.length}</span>
+                  <span className="text-on-surface-variant">{st.done + st.partial}/{ws.length}</span>
                 </div>
               )}
 
               {open && <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-semibold">{t('Questa settimana')}</span>
-                  <span className="text-muted">
+                <div className="mb-1.5 flex justify-between text-label-medium">
+                  <span className="text-on-surface">{t('Questa settimana')}</span>
+                  <span className="text-on-surface-variant">
                     {st.done + st.partial}/{ws.length}
                   </span>
                 </div>
                 <div
-                  className="h-2 overflow-hidden rounded-full bg-line"
+                  className="h-2 overflow-hidden rounded-full bg-surface-container-highest"
                   role="progressbar"
                   aria-valuenow={pct}
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-brand via-blue-500 to-warn transition-all"
+                    className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
               </div>}
-              {open && <div className="flex items-center justify-between border-t border-line pt-2 text-xs">
-                <div className="flex items-center gap-1.5 text-muted">
+              {open && <div className="flex items-center justify-between border-t border-outline-variant pt-2.5 text-body-small">
+                <div className="flex items-center gap-1.5 text-on-surface-variant">
                   <SyncBadge status={e.statusOf(s.id).status} />
                   {last && <span>· {t('Ultimo: {date}', { date: fmtDay(last.date) })}</span>}
                 </div>
                 <button
-                  className="inline-flex items-center gap-1 font-semibold text-brand"
+                  type="button"
+                  className="btn btn-text !h-8 !px-2"
                   onClick={(ev) => {
                     ev.stopPropagation()
                     e.setActive(s.id)
                     onOpenPlan()
                   }}
                 >
-                  {t('Vedi piano')} <ChevronRight size={14} />
+                  {t('Vedi piano')} <ChevronRight size={16} />
                 </button>
               </div>}
             </article>
@@ -213,30 +213,30 @@ function CoachView({ onOpenPlan }: { onOpenPlan: (date?: string) => void }) {
         })}
 
         {feedbacks.length > 0 && (
-          <section className="mt-4 space-y-1.5">
-            <button type="button" onClick={toggleFb} aria-expanded={!fbClosed} className="flex w-full items-center justify-between px-1 py-1 text-xs font-bold uppercase tracking-wider text-muted">
-              <span>{t('Ultimi feedback')} <span className="font-semibold normal-case tracking-normal">({feedbacks.length})</span></span>
-              <ChevronDown size={16} className={`transition-transform ${fbClosed ? '' : 'rotate-180'}`} />
+          <section className="mt-4 space-y-2">
+            <button type="button" onClick={toggleFb} aria-expanded={!fbClosed} className="flex w-full items-center justify-between px-1 py-1 text-label-large text-on-surface-variant">
+              <span>{t('Ultimi feedback')} <span className="font-normal">({feedbacks.length})</span></span>
+              <ChevronDown size={18} className={`transition-transform ${fbClosed ? '' : 'rotate-180'}`} />
             </button>
-            {!fbClosed && <div className="card divide-y divide-line/60 overflow-hidden">
+            {!fbClosed && <div className="card divide-y divide-outline-variant overflow-hidden">
               {feedbacks.map(({ s, x }) => {
                 const f = x.feedback!
                 const feel = FEELS.find((item) => item.id === f.feel)
                 return (
-                  <div key={x.id} className="flex items-start gap-2.5 px-3 py-2 text-sm">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                      <MessageSquare size={12} />
+                  <div key={x.id} className="flex items-start gap-3 px-4 py-3 text-body-medium">
+                    <span className="icon-tile mt-0.5 !h-8 !w-8">
+                      <MessageSquare size={15} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className="truncate text-sm font-bold">{s.name}</p>
-                        <span className="shrink-0 text-[11px] text-muted">{fmtDay(x.date)}</span>
+                        <p className="truncate text-title-small text-on-surface">{s.name}</p>
+                        <span className="shrink-0 text-body-small text-on-surface-variant">{fmtDay(x.date)}</span>
                       </div>
-                      <p className="truncate text-xs text-muted">{x.title}</p>
-                      {f.comment && <p className="truncate text-xs italic">«{f.comment}»</p>}
+                      <p className="truncate text-body-small text-on-surface-variant">{x.title}</p>
+                      {f.comment && <p className="truncate text-body-small italic text-on-surface">«{f.comment}»</p>}
                       {(f.rpe || feel) && (
-                        <div className="flex flex-wrap gap-x-2 text-xs font-semibold">
-                          {f.rpe && <span className="text-brand">RPE {f.rpe}/10</span>}
+                        <div className="mt-0.5 flex flex-wrap gap-x-2 text-label-medium">
+                          {f.rpe && <span className="text-primary">RPE {f.rpe}/10</span>}
                           {feel && <span>{feel.emoji} {t(feel.label)}</span>}
                         </div>
                       )}
@@ -294,22 +294,22 @@ const BarChart = ({
           const h = Math.round((d.v / max) * 100)
           return (
             <div key={i} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
-              <span className="max-w-full truncate whitespace-nowrap text-[10px] text-muted">
+              <span className="max-w-full truncate whitespace-nowrap text-[10px] text-on-surface-variant">
                 {d.v ? `${fmtVal(d.v)}${unit}` : ''}
               </span>
-              <div className="flex h-20 w-full items-end justify-center rounded-lg bg-line/40">
+              <div className="flex h-20 w-full items-end justify-center rounded-sm bg-surface-container-highest">
                 <div
-                  className="w-full rounded-lg bg-gradient-to-t from-brand to-sky-400 transition-all shadow-sm"
+                  className="w-full rounded-sm bg-primary transition-all"
                   style={{ height: `${Math.max(h, 4)}%` }}
                   title={`${d.label}: ${fmtVal(d.v)}${unit}`}
                 />
               </div>
-              <span className="truncate text-[10px] text-muted">{d.label}</span>
+              <span className="truncate text-[10px] text-on-surface-variant">{d.label}</span>
             </div>
           )
         })}
       </div>
-      <p className="text-right text-[10px] text-muted">{label}</p>
+      <p className="text-right text-[10px] text-on-surface-variant">{label}</p>
     </div>
   )
 }
@@ -338,9 +338,9 @@ function Progress() {
   }))
   const history = [...logged].reverse().slice(0, 15)
   const Stat = ({ v, l }: { v: string; l: string }) => (
-    <div className="rounded-2xl bg-bg p-3">
-      <p className="text-2xl font-extrabold">{v}</p>
-      <p className="text-xs text-muted">{l}</p>
+    <div className="rounded-md bg-surface-container-high p-3">
+      <p className="text-headline-small font-semibold text-on-surface">{v}</p>
+      <p className="text-body-small text-on-surface-variant">{l}</p>
     </div>
   )
 
@@ -373,23 +373,23 @@ function Progress() {
           </div>
         </div>
         <section className="card p-4">
-          <h3 className="mb-2 font-bold">{t('Ore a settimana (ultime 6)')}</h3>
+          <h3 className="mb-2 text-title-medium text-on-surface">{t('Ore a settimana (ultime 6)')}</h3>
           <BarChart data={weeks} label={t('Ore a settimana')} unit=" h" />
         </section>
         <section className="card p-4">
-          <h3 className="mb-2 font-bold">{t('Trend RPE')}</h3>
+          <h3 className="mb-2 text-title-medium text-on-surface">{t('Trend RPE')}</h3>
           {rpe.length ? (
             <BarChart data={rpe} label={t('Trend RPE')} unit="" max={10} />
           ) : (
-            <p className="text-sm text-muted">
+            <p className="text-body-medium text-on-surface-variant">
               {t('Completa qualche allenamento con il feedback per vedere il trend.')}
             </p>
           )}
         </section>
         {((db.measurements?.length ?? 0) > 0 || canEdit) && (
           <section>
-            <h3 className="mb-2 px-1 font-bold">{t('Test e misurazioni')}</h3>
-            <div className="card p-3">
+            <h3 className="section-label">{t('Test e misurazioni')}</h3>
+            <div className="card p-4">
               <MeasurementsPanel
                 measurements={db.measurements ?? []}
                 editable={canEdit}
@@ -400,12 +400,12 @@ function Progress() {
           </section>
         )}
         <section>
-          <h3 className="mb-2 px-1 font-bold">{t('Storico allenamenti')}</h3>
+          <h3 className="section-label">{t('Storico allenamenti')}</h3>
           {history.length ? (
             <div className="space-y-2">
               {history.map((s: WorkoutSession) => (
                 <div key={s.id}>
-                  <p className="px-1 text-xs text-muted">{fmtDay(s.date)}</p>
+                  <p className="px-1 text-body-small text-on-surface-variant">{fmtDay(s.date)}</p>
                   <WorkoutRow
                     s={s}
                     onClick={() => sheets.openDetail(s)}

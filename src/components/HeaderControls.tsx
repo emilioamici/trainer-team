@@ -47,24 +47,24 @@ export function SyncPill() {
       onClick={handleClick}
       data-tour="sync"
       aria-label={t('Sincronizza')}
-      className={`group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+      className={`group flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-label-medium transition-colors ${
         isAuthErr
-          ? 'border-warn/40 bg-warn/10 text-warn'
+          ? 'border-transparent bg-warning-container text-on-warning-container'
           : isOffline
-            ? 'border-line/60 bg-bg text-muted'
-            : 'border-line/50 bg-bg/80 text-ink hover:border-brand/40 hover:bg-bg'
+            ? 'border-outline-variant bg-surface-container-high text-on-surface-variant'
+            : 'border-outline-variant bg-surface-container-low text-on-surface'
       }`}
     >
       {isSyncing ? (
-        <Loader2 size={13} className="animate-spin text-brand" />
+        <Loader2 size={14} className="animate-spin text-primary" />
       ) : isAuthErr ? (
-        <TriangleAlert size={13} className="text-warn" />
+        <TriangleAlert size={14} className="text-on-warning-container" />
       ) : isOffline ? (
-        <CloudOff size={13} className="text-muted" />
+        <CloudOff size={14} className="text-on-surface-variant" />
       ) : (
-        <Cloud size={13} className="text-brand" />
+        <Cloud size={14} className="text-primary" />
       )}
-      <span className="hidden text-[11px] font-bold min-[420px]:inline">
+      <span className="hidden min-[420px]:inline">
         {isSyncing
           ? t('Sync…')
           : isAuthErr
@@ -74,8 +74,8 @@ export function SyncPill() {
               : t('Sync now')}
       </span>
       <RefreshCw
-        size={11}
-        className={`opacity-60 transition group-hover:opacity-100 ${isSyncing ? 'animate-spin' : ''}`}
+        size={12}
+        className={`opacity-70 transition group-hover:opacity-100 ${isSyncing ? 'animate-spin' : ''}`}
       />
     </button>
   )
@@ -91,14 +91,14 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
         onClick={onClick}
         data-tour="notifications"
         aria-label={unread ? t('Notifiche ({n} non lette)', { n: unread }) : t('Notifiche')}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-line/50 bg-bg/80 text-muted transition hover:border-brand/40 hover:bg-bg hover:text-ink active:scale-95"
+        className="icon-btn"
       >
-        <Bell size={16} />
+        <Bell size={20} />
       </button>
       {unread > 0 && (
         <span
           aria-hidden
-          className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-exp px-1 text-[10px] font-bold leading-none text-onbrand ring-2 ring-surface"
+          className="badge pointer-events-none absolute right-1 top-1"
         >
           {unread > 9 ? '9+' : unread}
         </span>
@@ -110,7 +110,6 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
 export function SettingsButton({ onClick }: { onClick: () => void }) {
   const e = useEngine()
   const isCoach = e.role === 'coach'
-  // l'atleta vede l'iniziale del proprio nome; il coach la sua mascotte (un po' più piccola, per non stare stretta)
   const initial = (e.activeDb()?.athlete.name || e.account?.email || '').trim().charAt(0).toUpperCase()
   return (
     <button
@@ -118,7 +117,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       data-tour="settings"
       aria-label={t('Impostazioni')}
-      className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-brand/30 bg-gradient-to-br from-brand/15 via-surface to-warn/15 text-sm font-bold text-brand shadow-sm transition hover:border-brand hover:scale-105 active:scale-95"
+      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-title-small font-semibold text-on-secondary-container"
     >
       {isCoach ? <Mascot who="coach" kind="face" className="h-full w-full scale-110 object-cover" /> : <span aria-hidden>{initial || '?'}</span>}
     </button>
@@ -133,7 +132,7 @@ export function TopHeader({
   onOpenSettings: () => void
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface/90 p-1 shadow-sm backdrop-blur-md">
+    <div className="flex shrink-0 items-center gap-1">
       <SyncPill />
       <NotificationBell onClick={onOpenNotifications} />
       <SettingsButton onClick={onOpenSettings} />
@@ -145,19 +144,19 @@ function NotifIcon({ kind }: { kind: AppNotification['kind'] }) {
   switch (kind) {
     case 'feedback':
       return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-inc/15 text-inc">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success-container text-on-success-container">
           <CheckCheck size={18} />
         </span>
       )
     case 'workout':
       return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
           <Dumbbell size={18} />
         </span>
       )
     default:
       return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line text-muted">
+        <span className="icon-tile">
           <BellRing size={18} />
         </span>
       )
@@ -176,12 +175,12 @@ export function NotificationCenter({
   return (
     <Sheet open={open} onClose={onClose} title={t('Centro Notifiche')}>
       {notifications.length === 0 ? (
-        <div className="py-10 text-center text-sm text-muted">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-line/50 text-muted">
+        <div className="py-10 text-center text-body-medium text-on-surface-variant">
+          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-surface-container-highest text-on-surface-variant">
             <Bell size={24} />
           </span>
-          <p className="font-semibold text-ink">{t('Nessuna notifica')}</p>
-          <p className="mx-auto mt-1 max-w-xs text-xs">
+          <p className="text-title-medium text-on-surface">{t('Nessuna notifica')}</p>
+          <p className="mx-auto mt-1 max-w-xs text-body-small">
             {t(
               'Qui riceverai gli aggiornamenti su feedback degli atleti e sincronizzazione.'
             )}
@@ -189,25 +188,25 @@ export function NotificationCenter({
         </div>
       ) : (
         <div className="space-y-3 pb-2">
-          <ul className="-mx-2 divide-y divide-line/50">
+          <ul className="-mx-2 divide-y divide-outline-variant">
             {notifications.map((n) => (
               <li key={n.id}>
                 <button
                   type="button"
-                  className="flex w-full items-start gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-line/30"
+                  className="flex w-full items-start gap-3 rounded-md px-2 py-3 text-left"
                   onClick={() => markRead(n.id)}
                 >
                   <NotifIcon kind={n.kind} />
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-sm ${n.read ? 'font-medium text-ink' : 'font-bold text-ink'}`}>
+                    <span className={`block text-body-medium ${n.read ? 'text-on-surface' : 'font-semibold text-on-surface'}`}>
                       {n.title}
                     </span>
-                    <span className="block text-xs text-muted">{n.body}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted">{timeAgo(n.at)}</span>
+                    <span className="block text-body-small text-on-surface-variant">{n.body}</span>
+                    <span className="mt-0.5 block text-label-small text-on-surface-variant">{timeAgo(n.at)}</span>
                   </span>
                   {!n.read && (
                     <span
-                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-brand"
+                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-primary"
                       aria-label={t('Non letta')}
                     />
                   )}
@@ -218,16 +217,16 @@ export function NotificationCenter({
           <div className="mt-4 flex gap-2 pt-2">
             <button
               type="button"
-              className="btn btn-soft flex-1 !text-xs"
+              className="btn btn-tonal flex-1"
               disabled={unread === 0}
               onClick={markAllRead}
             >
-              <Check size={14} />
+              <Check size={16} />
               {t('Segna tutte come lette')}
             </button>
             <button
               type="button"
-              className="btn btn-soft !text-xs text-muted"
+              className="btn btn-text"
               onClick={clearNotifications}
             >
               {t('Svuota')}

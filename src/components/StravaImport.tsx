@@ -6,7 +6,7 @@ import { disciplineFor, isRunSport } from '../lib/stravaMap'
 import type { Discipline, WorkoutFeedback } from '../types'
 import { StravaBadge } from './StravaBadge'
 import { StravaPicker, type StravaPick } from './StravaPicker'
-import { Field, Sheet } from './ui'
+import { SelectField, Sheet, TextField } from './ui'
 
 export interface StravaImported { title: string; discipline: Discipline; feedback: WorkoutFeedback }
 
@@ -42,19 +42,15 @@ export function StravaImportSheet({ date, onClose, onImport }: { date: string | 
       <Sheet open={!!date && !!pick} onClose={close} title={t('Aggiungi l’allenamento')}>
         {pick && date && (
           <div className="space-y-4 pb-2" data-testid="strava-import">
-            <p className="text-sm text-muted">{t('Il piano non prevedeva nulla per {date}: l’attività entra come allenamento svolto, visibile al coach.', { date: fmtLong(date) })}</p>
-            <p className="text-xs text-muted"><StravaBadge /> {[pick.distanceKm && (!pick.activity || isRunSport(pick.activity.sport)) ? `${pick.distanceKm} km` : '', pick.durationMin ? `${pick.durationMin}'` : '', pick.activity && isRunSport(pick.activity.sport) ? pick.avgPace ?? '' : ''].filter(Boolean).join(' · ')}</p>
-            <Field label={t('Titolo')}>
-              <input className="input" value={title} aria-label={t('Titolo')} onChange={(e) => setTitle(e.target.value)} />
-            </Field>
-            <Field label={t('Disciplina')}>
-              <select className="input" value={discipline} aria-label={t('Disciplina')} onChange={(e) => setDiscipline(e.target.value as Discipline)}>
-                {DISCIPLINE_ORDER.map((d) => <option key={d} value={d}>{t(DISCIPLINES[d].label)}</option>)}
-              </select>
-            </Field>
+            <p className="text-body-medium text-on-surface-variant">{t('Il piano non prevedeva nulla per {date}: l’attività entra come allenamento svolto, visibile al coach.', { date: fmtLong(date) })}</p>
+            <p className="text-body-small text-on-surface-variant"><StravaBadge /> {[pick.distanceKm && (!pick.activity || isRunSport(pick.activity.sport)) ? `${pick.distanceKm} km` : '', pick.durationMin ? `${pick.durationMin}'` : '', pick.activity && isRunSport(pick.activity.sport) ? pick.avgPace ?? '' : ''].filter(Boolean).join(' · ')}</p>
+            <TextField label={t('Titolo')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <SelectField label={t('Disciplina')} value={discipline} onChange={(e) => setDiscipline(e.target.value as Discipline)}>
+              {DISCIPLINE_ORDER.map((d) => <option key={d} value={d}>{t(DISCIPLINES[d].label)}</option>)}
+            </SelectField>
             <div className="flex gap-2">
-              <button type="button" className="btn btn-soft flex-1" onClick={close}>{t('Annulla')}</button>
-              <button type="button" className="btn btn-primary flex-1" disabled={!title.trim()} onClick={() => { onImport({ title: title.trim(), discipline, feedback: importedFeedback(pick) }); close() }}>{t('Aggiungi')}</button>
+              <button type="button" className="btn btn-tonal flex-1" onClick={close}>{t('Annulla')}</button>
+              <button type="button" className="btn btn-filled flex-1" disabled={!title.trim()} onClick={() => { onImport({ title: title.trim(), discipline, feedback: importedFeedback(pick) }); close() }}>{t('Aggiungi')}</button>
             </div>
           </div>
         )}

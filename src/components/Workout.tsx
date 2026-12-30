@@ -19,7 +19,7 @@ import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
 import type { Discipline, RunTarget, SessionStatus, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
 import { TemplatePickerSheet } from './TemplateSheets'
-import { Badge, Confirm, Field, Segmented, Sheet } from './ui'
+import { Badge, Confirm, Segmented, SelectField, Sheet, TextArea, TextField } from './ui'
 
 // ---------- visualizzazione ----------
 const detailPills = (b: WorkoutBlock): string[] => {
@@ -38,24 +38,24 @@ const detailPills = (b: WorkoutBlock): string[] => {
 
 function BlockItem({ b, tag, onTimer, fit }: { b: WorkoutBlock; tag?: string; onTimer?: () => void; fit?: FitFile }) {
   return (
-    <div className="rounded-xl bg-bg px-2.5 py-2">
+    <div className="rounded-xl bg-surface-container-high px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">
-          {tag && <span className="mr-1.5 rounded-md bg-brand/15 px-1.5 py-0.5 text-[11px] font-bold text-brand">{tag}</span>}
+          {tag && <span className="mr-1.5 rounded-md bg-secondary-container px-1.5 py-0.5 text-[11px] font-bold text-primary">{tag}</span>}
           {b.title || t('Senza titolo')}
         </p>
         {b.equipment && (
-          <span className="shrink-0 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
+          <span className="shrink-0 rounded-full border border-outline-variant bg-surface px-2 py-0.5 text-[11px] font-medium text-on-surface-variant">
             {b.equipment}
           </span>
         )}
         {onTimer && (
-          <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-brand" aria-label={`${t('Timer')}: ${b.title || t('Senza titolo')}`} onClick={onTimer}>
+          <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-primary" aria-label={`${t('Timer')}: ${b.title || t('Senza titolo')}`} onClick={onTimer}>
             <Timer size={16} />
           </button>
         )}
         {fit && (
-          <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-brand" aria-label={fit.label} title={fit.label} onClick={() => saveFit(fit)}>
+          <button type="button" className="icon-btn !min-h-8 !min-w-8 !p-1 shrink-0 !text-primary" aria-label={fit.label} title={fit.label} onClick={() => saveFit(fit)}>
             <Download size={16} />
           </button>
         )}
@@ -63,13 +63,13 @@ function BlockItem({ b, tag, onTimer, fit }: { b: WorkoutBlock; tag?: string; on
       {detailPills(b).length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1">
           {detailPills(b).map((p, i) => (
-            <span key={i} className="rounded-full border border-line bg-surface px-2 py-px text-xs font-semibold">
+            <span key={i} className="rounded-full border border-outline-variant bg-surface px-2 py-px text-xs font-semibold">
               {p}
             </span>
           ))}
         </div>
       )}
-      {b.notes && <p className="mt-1 text-xs text-muted whitespace-pre-wrap">{b.notes}</p>}
+      {b.notes && <p className="mt-1 text-xs text-on-surface-variant whitespace-pre-wrap">{b.notes}</p>}
     </div>
   )
 }
@@ -80,9 +80,9 @@ export function RunTargetView({ target }: { target?: RunTarget }) {
   const bits = [target?.distance, target?.duration, target?.pace ? t('Passo {v}', { v: target.pace }) : ''].filter(Boolean)
   if (!bits.length) return null
   return (
-    <p className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-brand/10 p-3 text-sm" data-testid="run-target-view">
-      <span className="font-semibold text-brand">{t('Obiettivo')}:</span>
-      {bits.map((b, i) => <span key={i} className="rounded-full border border-line bg-surface px-2 py-px text-xs font-semibold">{b}</span>)}
+    <p className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-secondary-container p-3 text-sm" data-testid="run-target-view">
+      <span className="font-semibold text-primary">{t('Obiettivo')}:</span>
+      {bits.map((b, i) => <span key={i} className="rounded-full border border-outline-variant bg-surface px-2 py-px text-xs font-semibold">{b}</span>)}
     </p>
   )
 }
@@ -101,11 +101,11 @@ export function BlockList({ blocks, onTimer, interval = false, fits }: { blocks:
                 g.length === 1 ? (
                   <li key={g[0].id}><BlockItem b={g[0]} fit={gi === 0 ? fits?.find((f) => f.phase === ph) : undefined} onTimer={onTimer && (() => onTimer([g[0].id]))} /></li>
                 ) : (
-                  <li key={g[0].id} data-testid="superset" className="space-y-1.5 rounded-2xl border border-brand/40 p-1.5">
-                    <p className="flex items-center gap-1 px-1.5 pt-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+                  <li key={g[0].id} data-testid="superset" className="space-y-1.5 rounded-2xl border border-primary p-1.5">
+                    <p className="flex items-center gap-1 px-1.5 pt-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
                       <Link2 size={12} />{t('Superset')} {String.fromCharCode(65 + (gi % 26))}
                       {onTimer && (
-                        <button type="button" className="ml-auto flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal" aria-label={`${t('Timer')}: ${t('Superset')} ${String.fromCharCode(65 + (gi % 26))}`} onClick={() => onTimer(g.map((b) => b.id))}>
+                        <button type="button" className="ml-auto flex items-center gap-1 rounded-full bg-secondary-container px-2 py-0.5 text-[11px] font-bold normal-case tracking-normal" aria-label={`${t('Timer')}: ${t('Superset')} ${String.fromCharCode(65 + (gi % 26))}`} onClick={() => onTimer(g.map((b) => b.id))}>
                           <Timer size={12} />{t('Timer')}
                         </button>
                       )}
@@ -126,7 +126,7 @@ export function BlockList({ blocks, onTimer, interval = false, fits }: { blocks:
 export function SplitsList({ splits }: { splits: Split[] }) {
   return (
     <details className="mt-0.5 text-xs" data-testid="splits">
-      <summary className="cursor-pointer select-none font-semibold text-brand">{t('Split ({n})', { n: splits.length })}</summary>
+      <summary className="cursor-pointer select-none font-semibold text-primary">{t('Split ({n})', { n: splits.length })}</summary>
       <ol className="mt-1 space-y-0.5 tabular-nums">
         {splits.map((x, i) => (
           <li key={i}>
@@ -141,20 +141,18 @@ export function SplitsList({ splits }: { splits: Split[] }) {
 /** L'atleta sceglie prima quale scheda fare (se il coach non l'ha assegnata): così ha gli esercizi e il timer. */
 export function SheetChooser({ s, sheets, onChoose }: { s: WorkoutSession; sheets: StrengthSheet[]; onChoose: (s: WorkoutSession, slot: SheetSlot | undefined) => void }) {
   return (
-    <Field label={t('Quale scheda fai?')}>
-      <select className="input" value={s.chosenSheet ?? s.feedback?.sheet ?? ''} aria-label={t('Scheda da fare')} data-testid="sheet-chooser"
-        onChange={(e) => onChoose(s, e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
-        <option value="">{t('Nessuna scheda')}</option>
-        {sheets.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
-      </select>
-    </Field>
+    <SelectField label={t('Quale scheda fai?')} value={s.chosenSheet ?? s.feedback?.sheet ?? ''} aria-label={t('Scheda da fare')} data-testid="sheet-chooser"
+      onChange={(e) => onChoose(s, e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
+      <option value="">{t('Nessuna scheda')}</option>
+      {sheets.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
+    </SelectField>
   )
 }
 
 /** Risultati per fase (Warm up · Main set · Cool down) di una corsa a intervalli. */
 export function PhasesLine({ phases }: { phases: NonNullable<WorkoutFeedback['phases']> }) {
   return (
-    <ul className="space-y-0.5 text-sm text-muted" data-testid="phase-results">
+    <ul className="space-y-0.5 text-sm text-on-surface-variant" data-testid="phase-results">
       {PHASE_ORDER.filter((ph) => phases[ph]).map((ph) => {
         const r = phases[ph]!
         return <li key={ph}><span className="font-semibold text-fg">{t(INTERVAL_PHASES[ph])}</span>: {[r.distanceKm !== undefined ? `${r.distanceKm} km` : '', r.durationMin ? `${r.durationMin}'` : '', r.avgPace ?? ''].filter(Boolean).join(' · ')}{r.strava && <> <StravaBadge label={false} /></>}{r.splits && <SplitsList splits={r.splits} />}</li>
@@ -173,22 +171,22 @@ export function FeedbackSummary({ fb, status, sheets }: { fb: WorkoutFeedback | 
     fb?.rpe ? `RPE ${fb.rpe}/10` : '',
   ].filter(Boolean)
   return (
-    <div className="rounded-2xl bg-inc/10 p-3 text-sm">
+    <div className="rounded-2xl bg-success-container p-3 text-sm">
       <p className="flex items-center gap-2 font-semibold">
         <Badge className={STATUS_BADGE[status]}>{t(STATUS_LABEL[status])}</Badge>
         {feel && (
           <span title={t(feel.label)}>
-            {feel.emoji} <span className="text-xs text-muted">{t(feel.label)}</span>
+            {feel.emoji} <span className="text-xs text-on-surface-variant">{t(feel.label)}</span>
           </span>
         )}
       </p>
-      {fb?.sheet && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="text-warn" />{t('Scheda eseguita')}: {t('Scheda {n}', { n: fb.sheet })}{sheets?.find((x) => x.slot === fb.sheet) ? ` · ${sheets.find((x) => x.slot === fb.sheet)?.name}` : ''}</p>}
-      {bits.length > 0 && <p className="mt-1.5 text-muted">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
+      {fb?.sheet && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="text-warning" />{t('Scheda eseguita')}: {t('Scheda {n}', { n: fb.sheet })}{sheets?.find((x) => x.slot === fb.sheet) ? ` · ${sheets.find((x) => x.slot === fb.sheet)?.name}` : ''}</p>}
+      {bits.length > 0 && <p className="mt-1.5 text-on-surface-variant">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
       {fb?.splits && <div className="mt-1.5"><SplitsList splits={fb.splits} /></div>}
       {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
       {fb?.comment && (
         <p className="mt-1.5 flex gap-1.5">
-          <MessageSquare size={14} className="mt-0.5 shrink-0 text-muted" />
+          <MessageSquare size={14} className="mt-0.5 shrink-0 text-on-surface-variant" />
           {fb.comment}
         </p>
       )}
@@ -213,13 +211,13 @@ export function WorkoutRow({
   const Icon = d.icon
 
   return (
-    <button onClick={onClick} className={flat ? 'flex w-full items-center gap-3 px-3 py-2 text-left active:bg-bg' : 'card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[0.98]'}>
+    <button onClick={onClick} className={flat ? 'flex w-full items-center gap-3 px-3 py-2 text-left active:bg-surface-container-high' : 'card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[0.98]'}>
       <span className={`flex shrink-0 items-center justify-center ${flat ? 'h-8 w-8 rounded-xl' : 'h-10 w-10 rounded-2xl'} ${d.badge}`}>
         <Icon size={flat ? 16 : 20} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block truncate font-semibold ${flat ? 'text-sm' : ''}`}>{s.title || t('Senza titolo')}</span>
-        <span className="flex items-center gap-2 truncate text-xs text-muted">
+        <span className="flex items-center gap-2 truncate text-xs text-on-surface-variant">
           <span>{t(d.label)}</span>
         </span>
       </span>
@@ -282,14 +280,14 @@ export function WorkoutDetail({
   const shareBlock = share && s ? (
               <div className="space-y-2">
                 <div className="grid grid-cols-3 gap-2">
-                  <button className="btn btn-soft !px-2" onClick={() => share.whatsapp(s)}><img src={`${import.meta.env.BASE_URL}brand/whatsapp.webp`} alt="" draggable={false} className="h-5 w-5" />WhatsApp</button>
-                  <button className="btn btn-soft !px-2" onClick={() => share.copy(s)}><Copy size={16} />{t('Copia testo')}</button>
-                  <button className="btn btn-soft !px-2" disabled={share.pdfBusy} onClick={() => share.pdf(s)}>
+                  <button className="btn btn-tonal !px-2" onClick={() => share.whatsapp(s)}><img src={`${import.meta.env.BASE_URL}brand/whatsapp.webp`} alt="" draggable={false} className="h-5 w-5" />WhatsApp</button>
+                  <button className="btn btn-tonal !px-2" onClick={() => share.copy(s)}><Copy size={16} />{t('Copia testo')}</button>
+                  <button className="btn btn-tonal !px-2" disabled={share.pdfBusy} onClick={() => share.pdf(s)}>
                     {share.pdfBusy ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}PDF
                   </button>
                 </div>
                 {share.pdfReady && (
-                  <button className="btn btn-primary w-full" onClick={share.pdfSave}><Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}</button>
+                  <button className="btn btn-filled w-full" onClick={share.pdfSave}><Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}</button>
                 )}
               </div>
   ) : null
@@ -304,17 +302,17 @@ export function WorkoutDetail({
           s && (canLog || (!run && onStartTimer && timerCount > 0) || (run && share)) && (
             <div className="flex gap-2">
               {run && share && (
-                <button className="btn btn-soft flex-1 !py-3" onClick={() => setShareOpen(true)}>
+                <button className="btn btn-tonal flex-1 !py-3" onClick={() => setShareOpen(true)}>
                   <Share2 size={18} />{t('Condividi')}
                 </button>
               )}
               {!run && !goal && onStartTimer && timerCount > 0 && (
-                <button className="btn btn-soft flex-1 !py-3" onClick={() => onStartTimer(s)}>
+                <button className="btn btn-tonal flex-1 !py-3" onClick={() => onStartTimer(s)}>
                   <Timer size={18} />{t('Avvia timer')}
                 </button>
               )}
               {canLog && (
-                <button className="btn btn-primary flex-[2] !py-3" onClick={() => onFeedback(s)}>
+                <button className="btn btn-filled flex-[2] !py-3" onClick={() => onFeedback(s)}>
                   <Check size={18} />
                   {goal ? (s.status === 'planned' ? t('Inserisci il risultato') : t('Modifica il risultato')) : s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}
                 </button>
@@ -330,12 +328,12 @@ export function WorkoutDetail({
                 <Icon size={12} />
                 {t(d.label)}
               </Badge>
-              <span className="text-xs text-muted">{fmtLong(s.date)}</span>
+              <span className="text-xs text-on-surface-variant">{fmtLong(s.date)}</span>
             </div>
 
             {s.coachNotes && (
-              <p className="rounded-2xl bg-brand/10 p-3 text-sm">
-                <span className="font-semibold text-brand">{t('Note del coach')}: </span>
+              <p className="rounded-2xl bg-secondary-container p-3 text-sm">
+                <span className="font-semibold text-primary">{t('Note del coach')}: </span>
                 {s.coachNotes}
               </p>
             )}
@@ -343,21 +341,21 @@ export function WorkoutDetail({
             {(isFondo(s.discipline) || goal) && <RunTargetView target={s.target} />}
             {s.discipline === 'potenziamento' && !s.sheet && onChooseSheet && (sheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={sheets!} onChoose={onChooseSheet} />}
             {s.discipline === 'potenziamento' && slot && (
-              <div className="rounded-2xl border border-line bg-surface p-3" data-testid="sheet-ref">
-                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warn" />{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
+              <div className="rounded-2xl border border-outline-variant bg-surface p-3" data-testid="sheet-ref">
+                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warning" />{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
                 {sheet ? (
                   <div className="mt-2 space-y-2">
-                    {sheet.notes && <p className="text-xs text-muted whitespace-pre-wrap">{sheet.notes}</p>}
+                    {sheet.notes && <p className="text-xs text-on-surface-variant whitespace-pre-wrap">{sheet.notes}</p>}
                     <BlockList blocks={sheet.blocks} onTimer={onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
                   </div>
-                ) : <p className="mt-1 text-xs text-muted">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
+                ) : <p className="mt-1 text-xs text-on-surface-variant">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
               </div>
             )}
 
             {s.blocks.length ? (
               <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} fits={fitFiles} onTimer={!run && onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
             ) : !isFondo(s.discipline) && !goal && !(s.discipline === 'potenziamento' && slot) ? (
-              <p className="text-sm text-muted">{t('Nessun blocco: aggiungili con Modifica.')}</p>
+              <p className="text-sm text-on-surface-variant">{t('Nessun blocco: aggiungili con Modifica.')}</p>
             ) : null}
 
             <FeedbackSummary fb={s.feedback} status={s.status} sheets={sheets} />
@@ -367,7 +365,7 @@ export function WorkoutDetail({
                 <span className="label">{t('File .fit per l’orologio')}</span>
                 <div className="flex flex-wrap gap-2">
                   {fitFiles.map((f) => (
-                    <button key={f.fileName} type="button" className="btn btn-soft !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}>
+                    <button key={f.fileName} type="button" className="btn btn-tonal !px-3 !py-2 !text-xs" onClick={() => saveFit(f)}>
                       <Download size={14} />{f.label}
                     </button>
                   ))}
@@ -379,11 +377,11 @@ export function WorkoutDetail({
 
             {canEdit && (
               <div className="flex gap-2">
-                <button className="btn btn-soft flex-1" onClick={() => onEdit(s)}>
+                <button className="btn btn-tonal flex-1" onClick={() => onEdit(s)}>
                   <Pencil size={16} />
                   {t('Modifica')}
                 </button>
-                {!goal && <button className="btn btn-soft flex-1" onClick={() => onDuplicate(s)}>
+                {!goal && <button className="btn btn-tonal flex-1" onClick={() => onDuplicate(s)}>
                   <Copy size={16} />
                   {t('Duplica')}
                 </button>}
@@ -393,7 +391,7 @@ export function WorkoutDetail({
               </div>
             )}
             {canEdit && !goal && onSaveTemplate && s.blocks.length > 0 && (
-              <button className="btn btn-ghost w-full" onClick={() => onSaveTemplate(s)}>
+              <button className="btn btn-text w-full" onClick={() => onSaveTemplate(s)}>
                 <BookmarkPlus size={16} />{t('Salva come modello')}
               </button>
             )}
@@ -455,7 +453,7 @@ export function ExercisePickerSheet({
             {q && (
               <button
                 type="button"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-ink active:scale-90"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-on-surface-variant hover:text-on-surface active:scale-90"
                 onClick={() => setQ('')}
                 aria-label={t('Cancella')}
               >
@@ -466,7 +464,7 @@ export function ExercisePickerSheet({
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
             <button
               type="button"
-              className={`chip whitespace-nowrap !py-1.5 !text-xs ${cat === 'all' ? 'chip-on' : ''}`}
+              className={`chip whitespace-nowrap !py-1.5 !text-xs ${cat === 'all' ? 'chip-selected' : ''}`}
               onClick={() => setCat('all')}
             >
               {t('Tutti')}
@@ -475,7 +473,7 @@ export function ExercisePickerSheet({
               <button
                 key={c.id}
                 type="button"
-                className={`chip whitespace-nowrap !py-1.5 !text-xs ${cat === c.id ? 'chip-on' : ''}`}
+                className={`chip whitespace-nowrap !py-1.5 !text-xs ${cat === c.id ? 'chip-selected' : ''}`}
                 onClick={() => setCat(c.id)}
               >
                 {t(c.label)}
@@ -491,7 +489,7 @@ export function ExercisePickerSheet({
           <li key={item.id}>
             <button
               type="button"
-              className="card flex w-full flex-col items-start gap-1 p-3 text-left transition-transform active:scale-[0.99] hover:border-brand/50"
+              className="card flex w-full flex-col items-start gap-1 p-3 text-left transition-transform active:scale-[0.99] hover:border-primary"
               onClick={() => {
                 onSelect(item)
                 onClose()
@@ -499,24 +497,24 @@ export function ExercisePickerSheet({
             >
               <div className="flex w-full items-start justify-between gap-2">
                 <span className="text-sm font-semibold">{item.name}</span>
-                <Badge className="shrink-0 border border-line bg-surface text-[11px] font-medium">
+                <Badge className="shrink-0 border border-outline-variant bg-surface text-[11px] font-medium">
                   {item.equipment}
                 </Badge>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs text-muted">
+              <div className="flex flex-wrap gap-2 text-xs text-on-surface-variant">
                 {item.defaultSets && item.defaultReps && (
                   <span>
                     {item.defaultSets} × {item.defaultReps}
                   </span>
                 )}
-                {item.suggestedLoad && <span className="font-medium text-ink">{item.suggestedLoad}</span>}
+                {item.suggestedLoad && <span className="font-medium text-on-surface">{item.suggestedLoad}</span>}
                 {item.defaultRest && <span>Rec {item.defaultRest}</span>}
               </div>
-              {item.notes && <p className="line-clamp-1 text-[11px] italic text-muted">{item.notes}</p>}
+              {item.notes && <p className="line-clamp-1 text-[11px] italic text-on-surface-variant">{item.notes}</p>}
             </button>
           </li>
         ))}
-        {!list.length && <p className="p-4 text-center text-sm text-muted">{t('Nessun esercizio trovato.')}</p>}
+        {!list.length && <p className="p-4 text-center text-sm text-on-surface-variant">{t('Nessun esercizio trovato.')}</p>}
       </ul>
     </Sheet>
   )
@@ -644,12 +642,12 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
               <div
                 key={b.id}
                 id={`block-${b.id}`}
-                className={`space-y-2.5 rounded-2xl border bg-surface p-3 transition-colors focus-within:border-brand/60 ${b.supersetId ? 'border-brand/40 border-l-4' : 'border-line'}`}
+                className={`space-y-2.5 rounded-2xl border bg-surface p-3 transition-colors focus-within:border-primary ${b.supersetId ? 'border-primary border-l-4' : 'border-outline-variant'}`}
               >
                 {!interval && bi > 0 && (
                   <button
                     type="button"
-                    className="flex items-center gap-1 text-[11px] font-semibold text-brand"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-primary"
                     onClick={() => toggleSuperset(ph, b.id)}
                   >
                     {b.supersetId && b.supersetId === arr[bi - 1].supersetId ? <Link2Off size={13} /> : <Link2 size={13} />}
@@ -666,7 +664,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                   />
                   <button
                     type="button"
-                    className="icon-btn !text-exp shrink-0"
+                    className="icon-btn !text-error shrink-0"
                     aria-label={t('Rimuovi blocco')}
                     onClick={() => onChange(blocks.filter((x) => x.id !== b.id))}
                   >
@@ -677,7 +675,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                 {interval ? (
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Ripetute')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Ripetute')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.sets ?? ''}
@@ -686,7 +684,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Distanza')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Distanza')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.distance ?? ''}
@@ -695,7 +693,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Passo')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Passo')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.pace ?? ''}
@@ -704,7 +702,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Recupero')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Recupero')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.rest ?? ''}
@@ -713,7 +711,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="col-span-2 block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Durata')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Durata')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.duration ?? ''}
@@ -726,7 +724,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                 ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Serie')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Serie')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.sets ?? ''}
@@ -735,7 +733,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Ripetizioni')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Ripetizioni')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.reps ?? ''}
@@ -745,7 +743,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                   </label>
 
                   <label className="col-span-2 block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Carico / Impostazioni')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Carico / Impostazioni')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.load ?? ''}
@@ -755,7 +753,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                   </label>
 
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Recupero')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Recupero')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.rest ?? ''}
@@ -764,7 +762,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                     />
                   </label>
                   <label className="block min-w-0">
-                    <span className="text-[11px] font-semibold text-muted block truncate">{t('Durata')}</span>
+                    <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Durata')}</span>
                     <input
                       className="input !py-2 min-w-0"
                       value={b.duration ?? ''}
@@ -777,7 +775,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
                 )}
 
                 <label className="block min-w-0">
-                  <span className="text-[11px] font-semibold text-muted block truncate">{t('Note tecniche esercizio')}</span>
+                  <span className="text-[11px] font-semibold text-on-surface-variant block truncate">{t('Note tecniche esercizio')}</span>
                   <textarea
                     className="input min-h-[58px] resize-none !py-2 !text-xs leading-relaxed min-w-0"
                     rows={2}
@@ -790,7 +788,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
               </div>
             ))}
           {interval ? (
-            <button type="button" className="btn btn-soft w-full !py-2.5 !text-xs" onClick={() => addBlock(ph)}>
+            <button type="button" className="btn btn-tonal w-full !py-2.5 !text-xs" onClick={() => addBlock(ph)}>
               <CirclePlus size={15} />
               {ph === 'main' ? t('Aggiungi un main set') : ph === 'warmup' ? t('Aggiungi al warm up') : t('Aggiungi al cool down')}
             </button>
@@ -799,7 +797,7 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
           <div className="flex gap-2">
             <button
               type="button"
-              className="btn btn-primary flex-1 !py-2.5 !text-xs"
+              className="btn btn-filled flex-1 !py-2.5 !text-xs"
               onClick={() => setPickerPhase(ph)}
             >
               <Dumbbell size={15} />
@@ -807,14 +805,14 @@ export function BlocksEditor({ blocks, onChange, interval = false }: { blocks: W
             </button>
             <button
               type="button"
-              className="btn btn-soft flex-1 !py-2.5 !text-xs"
+              className="btn btn-tonal flex-1 !py-2.5 !text-xs"
               onClick={() => addBlock(ph)}
             >
               <CirclePlus size={15} />
               {t('Esercizio personalizzato')}
             </button>
           </div>
-          <button type="button" className="btn btn-soft w-full !py-2 !text-xs" onClick={() => addSuperset(ph)}>
+          <button type="button" className="btn btn-tonal w-full !py-2 !text-xs" onClick={() => addSuperset(ph)}>
             <Link2 size={15} />
             {t('Aggiungi superset')}
           </button>
@@ -869,29 +867,27 @@ function EditorForm({
     <div className="space-y-4 pb-2 w-full max-w-full overflow-x-hidden">
       {/* «Da modello»: solo su un allenamento ancora vuoto (non sovrascrive nulla) */}
       {(templates?.length ?? 0) > 0 && s.blocks.length === 0 && !s.title.trim() && (
-        <button type="button" className="btn btn-soft w-full" onClick={() => setTplOpen(true)}>
+        <button type="button" className="btn btn-tonal w-full" onClick={() => setTplOpen(true)}>
           <BookMarked size={16} />{t('Da modello')}
         </button>
       )}
       <TemplatePickerSheet open={tplOpen} templates={templates ?? []} onPick={(tpl) => setS(applyTemplate(s, tpl))} onDelete={onDeleteTemplate} onClose={() => setTplOpen(false)} />
       <div className="relative">
-        <Field label={t('Titolo')}>
-          <input
-            className="input"
-            value={s.title}
-            placeholder={t('es. Forza funzionale & Core')}
-            onChange={(e) => setS({ ...s, title: e.target.value })}
-            onFocus={() => setShowSug(true)}
-            onBlur={() => setTimeout(() => setShowSug(false), 250)}
-          />
-        </Field>
+        <TextField
+          label={t('Titolo')}
+          value={s.title}
+          placeholder={t('es. Forza funzionale & Core')}
+          onChange={(e) => setS({ ...s, title: e.target.value })}
+          onFocus={() => setShowSug(true)}
+          onBlur={() => setTimeout(() => setShowSug(false), 250)}
+        />
         {showSug && sug.length > 0 && (
-          <ul className="card absolute inset-x-0 top-full z-10 mt-1 overflow-hidden">
+          <ul className="card absolute inset-x-0 top-full z-10 mt-1 overflow-hidden shadow-2">
             {sug.map((x) => (
               <li key={x}>
                 <button
                   type="button"
-                  className="w-full px-3.5 py-2.5 text-left text-sm active:bg-line/40"
+                  className="w-full px-3.5 py-2.5 text-left text-body-medium text-on-surface"
                   onMouseDown={(e) => {
                     e.preventDefault()
                     setS({ ...s, title: x })
@@ -906,91 +902,79 @@ function EditorForm({
         )}
       </div>
 
-      <Field label={t('Data')}>
-        <input
-          type="date"
-          className="input"
-          value={s.date}
-          onChange={(e) => e.target.value && setS({ ...s, date: e.target.value })}
-        />
-      </Field>
+      <TextField
+        type="date"
+        label={t('Data')}
+        value={s.date}
+        onChange={(e) => e.target.value && setS({ ...s, date: e.target.value })}
+      />
 
-      <Field label={t('Disciplina')}>
-        <select
-          className="input"
-          value={s.discipline}
-          aria-label={t('Disciplina')}
-          onChange={(e) => {
-            const k = e.target.value as Discipline
-            const currentTitle = s.title.trim()
-            const isGenericTitle = !currentTitle || Object.values(DISCIPLINES).some((d) => currentTitle === t(d.label) || currentTitle === d.label)
-            setS({ ...s, discipline: k, title: isGenericTitle ? t(DISCIPLINES[k].label) : s.title })
-          }}
-        >
-          {DISCIPLINE_ORDER.map((k) => <option key={k} value={k}>{t(DISCIPLINES[k].label)}</option>)}
-        </select>
-      </Field>
+      <SelectField
+        label={t('Disciplina')}
+        value={s.discipline}
+        onChange={(e) => {
+          const k = e.target.value as Discipline
+          const currentTitle = s.title.trim()
+          const isGenericTitle = !currentTitle || Object.values(DISCIPLINES).some((d) => currentTitle === t(d.label) || currentTitle === d.label)
+          setS({ ...s, discipline: k, title: isGenericTitle ? t(DISCIPLINES[k].label) : s.title })
+        }}
+      >
+        {DISCIPLINE_ORDER.map((k) => <option key={k} value={k}>{t(DISCIPLINES[k].label)}</option>)}
+      </SelectField>
 
       {isFondo(s.discipline) && (
         <div className="space-y-2" data-testid="run-target">
           <span className="label">{t('Obiettivo (facoltativo)')}</span>
           <div className="grid grid-cols-3 gap-2">
             {([['distance', 'Distanza', '12 km'], ['duration', 'Durata', "60'"], ['pace', 'Passo', '5:30 /km']] as const).map(([k, label, ph]) => (
-              <label key={k} className="block min-w-0">
-                <span className="block truncate text-[11px] font-semibold text-muted">{t(label)}</span>
-                <input className="input !py-2 min-w-0" value={s.target?.[k] ?? ''} placeholder={ph} aria-label={t(label)}
-                  onChange={(e) => setS({ ...s, target: { ...s.target, [k]: e.target.value } })} />
-              </label>
+              <TextField key={k} label={t(label)} value={s.target?.[k] ?? ''} placeholder={ph}
+                onChange={(e) => setS({ ...s, target: { ...s.target, [k]: e.target.value } })} />
             ))}
           </div>
         </div>
       )}
 
       {s.discipline === 'potenziamento' && (
-        <Field label={t('Scheda')}>
-          <select className="input" value={libPick ? `tpl:${libPick.id}` : s.sheet ?? ''} aria-label={t('Scheda')}
-            onChange={(e) => {
-              const v = e.target.value
-              if (v.startsWith('tpl:')) {
-                const tpl = library.find((x) => `tpl:${x.id}` === v)
-                const slot = freeSlot
-                if (!tpl || !slot) return
-                setLibPick({ ...sheetFromTemplate(tpl, slot), id: `tpl:${tpl.id}` })
-                setS({ ...s, sheet: slot })
-              } else { setLibPick(null); setS({ ...s, sheet: v ? (Number(v) as SheetSlot) : undefined }) }
-            }}>
-            <option value="">{t('Nessuna scheda')}</option>
-            {SHEET_SLOTS.map((n) => {
-              const sh = sheets?.find((x) => x.slot === n)
-              return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
-            })}
-            {library.length > 0 && (
-              <optgroup label={t('Dalla libreria (usa un posto libero)')}>
-                {library.map((x) => <option key={x.id} value={`tpl:${x.id}`} disabled={!freeSlot && libPick?.id !== `tpl:${x.id}`}>{x.name}</option>)}
-              </optgroup>
-            )}
-          </select>
-        </Field>
+        <SelectField label={t('Scheda')} value={libPick ? `tpl:${libPick.id}` : s.sheet ?? ''}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v.startsWith('tpl:')) {
+              const tpl = library.find((x) => `tpl:${x.id}` === v)
+              const slot = freeSlot
+              if (!tpl || !slot) return
+              setLibPick({ ...sheetFromTemplate(tpl, slot), id: `tpl:${tpl.id}` })
+              setS({ ...s, sheet: slot })
+            } else { setLibPick(null); setS({ ...s, sheet: v ? (Number(v) as SheetSlot) : undefined }) }
+          }}>
+          <option value="">{t('Nessuna scheda')}</option>
+          {SHEET_SLOTS.map((n) => {
+            const sh = sheets?.find((x) => x.slot === n)
+            return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
+          })}
+          {library.length > 0 && (
+            <optgroup label={t('Dalla libreria (usa un posto libero)')}>
+              {library.map((x) => <option key={x.id} value={`tpl:${x.id}`} disabled={!freeSlot && libPick?.id !== `tpl:${x.id}`}>{x.name}</option>)}
+            </optgroup>
+          )}
+        </SelectField>
       )}
 
       {s.discipline === 'corsa_intervalli' && <BlocksEditor blocks={s.blocks} onChange={(blocks) => setS({ ...s, blocks })} interval />}
       {s.discipline === 'potenziamento' && <BlocksEditor blocks={s.blocks} onChange={(blocks) => setS({ ...s, blocks })} />}
-      <Field label={t('Note tecniche del coach')}>
-        <textarea
-          className="input min-h-20"
-          value={s.coachNotes}
-          placeholder={t('Obiettivi della sessione, raccomandazioni per il gruppo o per l’atleta…')}
-          onChange={(e) => setS({ ...s, coachNotes: e.target.value })}
-        />
-      </Field>
+      <TextArea
+        label={t('Note tecniche del coach')}
+        value={s.coachNotes}
+        placeholder={t('Obiettivi della sessione, raccomandazioni per il gruppo o per l’atleta…')}
+        onChange={(e) => setS({ ...s, coachNotes: e.target.value })}
+      />
 
       <div className="flex gap-2 pt-1">
-        <button type="button" className="btn btn-soft flex-1" onClick={onClose}>
+        <button type="button" className="btn btn-tonal flex-1" onClick={onClose}>
           {t('Annulla')}
         </button>
         <button
           type="button"
-          className="btn btn-primary flex-1"
+          className="btn btn-filled flex-1"
           disabled={!valid}
           onClick={() => {
             onSave({
@@ -1105,63 +1089,50 @@ function FeedbackForm({
       {!skipped && (
         <>
           {askSheet && (
-            <Field label={t('Quale scheda hai fatto?')}>
-              <select className="input" value={doneSheet ?? ''} aria-label={t('Scheda eseguita')} onChange={(e) => setDoneSheet(e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
-                <option value="">{t('Nessuna scheda')}</option>
-                {sheets?.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
-              </select>
-            </Field>
+            <SelectField label={t('Quale scheda hai fatto?')} value={doneSheet ?? ''} onChange={(e) => setDoneSheet(e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
+              <option value="">{t('Nessuna scheda')}</option>
+              {sheets?.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
+            </SelectField>
           )}
           {run && (
             <div className="space-y-2" data-testid="run-feedback">
               {(s.target?.distance || s.target?.duration || s.target?.pace) && <RunTargetView target={s.target} />}
               {stravaOn && (
                 <>
-                  <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
+                  <button type="button" className="btn btn-tonal w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
                   <StravaPicker open={stravaOpen} date={s.date} run all={isGoal(s.discipline)} plan={plannedKm(s)} interval={s.discipline === 'corsa_intervalli'} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
                 </>
               )}
-              {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}
+              {fromStravaFlag && <p className="text-body-small text-on-surface-variant"><StravaBadge /> {t('Distanza, durata e passo vengono da Strava.')}</p>}
               {splits && fromStravaFlag && <SplitsList splits={splits} />}
               {phases && <PhasesLine phases={phases} />}
               <div className="grid grid-cols-2 gap-2">
-                <Field label={t('Distanza (km)')}>
-                  <input className="input" inputMode="decimal" value={km} placeholder="10" onChange={(e) => { setKm(e.target.value); setFromStravaFlag(false) }} />
-                </Field>
-                <Field label={t('Passo medio al km')}>
-                  <input className="input" value={pace} placeholder="5:30 /km" onChange={(e) => { setPace(e.target.value); setFromStravaFlag(false) }} />
-                </Field>
+                <TextField label={t('Distanza (km)')} inputMode="decimal" value={km} placeholder="10" onChange={(e) => { setKm(e.target.value); setFromStravaFlag(false) }} />
+                <TextField label={t('Passo medio al km')} value={pace} placeholder="5:30 /km" onChange={(e) => { setPace(e.target.value); setFromStravaFlag(false) }} />
               </div>
             </div>
           )}
           {!run && stravaOn && (
             <>
-              <button type="button" className="btn btn-soft w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
+              <button type="button" className="btn btn-tonal w-full" onClick={() => setStravaOpen(true)}><StravaLogo className="h-4" />{t('Compila da Strava')}</button>
               <StravaPicker open={stravaOpen} date={s.date} run={false} interval={false} onClose={() => setStravaOpen(false)} onPick={fromStrava} />
-              {fromStravaFlag && <p className="text-xs text-muted"><StravaBadge /> {t('La durata viene da Strava.')}</p>}
+              {fromStravaFlag && <p className="text-body-small text-on-surface-variant"><StravaBadge /> {t('La durata viene da Strava.')}</p>}
             </>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <Field label={t('Durata (min)')}>
-              <input className="input" inputMode="decimal" value={dur} onChange={(e) => { setDur(e.target.value); setFromStravaFlag(false) }} />
-            </Field>
-            <div>
-              <span className="label">{t('Sforzo (RPE 1-10)')}</span>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  className="input font-bold"
-                  placeholder="1-10"
-                  value={rpe ?? ''}
-                  onChange={(e) => {
-                    const v = parseInt(e.target.value, 10)
-                    setRpe(Number.isFinite(v) ? Math.min(10, Math.max(1, v)) : undefined)
-                  }}
-                />
-              </div>
-            </div>
+            <TextField label={t('Durata (min)')} inputMode="decimal" value={dur} onChange={(e) => { setDur(e.target.value); setFromStravaFlag(false) }} />
+            <TextField
+              type="number"
+              min={1}
+              max={10}
+              label={t('Sforzo (RPE 1-10)')}
+              placeholder="1-10"
+              value={rpe ?? ''}
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10)
+                setRpe(Number.isFinite(v) ? Math.min(10, Math.max(1, v)) : undefined)
+              }}
+            />
           </div>
           <div>
             <span className="label">{t('Sforzo percepito (RPE)')}</span>
@@ -1172,7 +1143,7 @@ function FeedbackForm({
                   type="button"
                   aria-pressed={rpe === n}
                   onClick={() => setRpe(rpe === n ? undefined : n)}
-                  className={`chip justify-center !px-0 ${rpe === n ? 'chip-on' : ''}`}
+                  className={`chip justify-center !px-0 ${rpe === n ? 'chip-selected' : ''}`}
                 >
                   {n}
                 </button>
@@ -1190,7 +1161,7 @@ function FeedbackForm({
               type="button"
               aria-pressed={feel === f.id}
               onClick={() => setFeel(feel === f.id ? undefined : f.id)}
-              className={`chip ${feel === f.id ? 'chip-on' : ''}`}
+              className={`chip ${feel === f.id ? 'chip-selected' : ''}`}
             >
               <span aria-hidden>{f.emoji}</span>
               {t(f.label)}
@@ -1198,19 +1169,17 @@ function FeedbackForm({
           ))}
         </div>
       </div>
-      <Field label={t('Commento per il coach')}>
-        <textarea
-          className="input min-h-20"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder={t('Come ti sei sentito, carichi usati, affaticamento, dettagli utili…')}
-        />
-      </Field>
+      <TextArea
+        label={t('Commento per il coach')}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={t('Come ti sei sentito, carichi usati, affaticamento, dettagli utili…')}
+      />
       <div className="flex gap-2">
-        <button type="button" className="btn btn-soft flex-1" onClick={onClose}>
+        <button type="button" className="btn btn-tonal flex-1" onClick={onClose}>
           {t('Annulla')}
         </button>
-        <button type="button" className="btn btn-primary flex-1" onClick={save}>
+        <button type="button" className="btn btn-filled flex-1" onClick={save}>
           {t('Salva')}
         </button>
       </div>

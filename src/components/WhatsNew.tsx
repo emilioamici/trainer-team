@@ -15,7 +15,7 @@ export function WhatsNew({ open, entries, onClose }: { open: boolean; entries: C
       onClose={onClose}
       title={t('Novità')}
       zIndex={60}
-      footer={<button className="btn btn-primary w-full" onClick={onClose}>{t('Ho capito')}</button>}
+      footer={<button className="btn btn-filled w-full" onClick={onClose}>{t('Ho capito')}</button>}
     >
       <div className="space-y-5 px-5 pb-3">
         <div className="flex items-end justify-center">
@@ -25,16 +25,16 @@ export function WhatsNew({ open, entries, onClose }: { open: boolean; entries: C
         {entries.map((en) => (
           <section key={en.version} className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold text-brand">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-xs font-bold text-primary">
                 <Megaphone size={13} />{t('Versione {v}', { v: en.version })}
               </span>
-              <span className="text-xs text-muted">{when(en.date)}</span>
+              <span className="text-xs text-on-surface-variant">{when(en.date)}</span>
             </div>
             <h3 className="text-lg font-extrabold leading-tight">{en.title[l]}</h3>
             <ul className="space-y-2">
               {en.items.map((it) => (
                 <li key={it.it} className="flex items-start gap-2.5 text-sm">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand"><Check size={12} strokeWidth={3} /></span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary-container text-primary"><Check size={12} strokeWidth={3} /></span>
                   <span>{it[l]}</span>
                 </li>
               ))}

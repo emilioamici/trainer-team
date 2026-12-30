@@ -28,7 +28,7 @@ import { getToken } from '../services/googleDriveService'
 import { WorkerError } from '../services/workerService'
 import { useEngine } from '../state/store'
 import type { Source, TrainingPlanDatabase } from '../types'
-import { Field, Fold, Notice, Segmented, Sheet, Toggle } from './ui'
+import { Field, Fold, Notice, Segmented, SelectField, Sheet, TextArea, TextField, Toggle } from './ui'
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -268,20 +268,20 @@ export function ImportExportSheet({
     })
   }
   const pdfCard = currentDb ? (
-    <div className="space-y-2.5 rounded-2xl border border-line bg-surface p-3">
+    <div className="space-y-2.5 rounded-2xl border border-outline-variant bg-surface p-3">
       <p className="label !mb-0 flex items-center gap-1.5"><FileText size={14} />{t('PDF da stampare')}</p>
       <Segmented id="pdfscope" value={pdfScope} onChange={setPdfScope} options={[{ value: 'all', label: t('Tutto il piano') }, { value: 'week', label: t('Questa settimana') }]} />
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-bg p-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-container-high p-2.5">
         <span className="text-sm font-semibold">{t('Includi feedback e RPE')}</span>
         <Toggle checked={pdfFb} onChange={setPdfFb} label={t('Includi feedback e RPE')} />
       </div>
-      <button className="btn btn-primary w-full" disabled={!!pdf.busy || pdfCount === 0} onClick={() => runPdf('plan')}>
+      <button className="btn btn-filled w-full" disabled={!!pdf.busy || pdfCount === 0} onClick={() => runPdf('plan')}>
         {pdf.busy === 'plan' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
         {pdf.busy === 'plan' ? t('Preparo il PDF…') : t('Crea il PDF del piano')}
       </button>
-      {pdfCount === 0 && <p className="text-xs text-muted">{t('Non c’è ancora nessun allenamento da stampare.')}</p>}
+      {pdfCount === 0 && <p className="text-xs text-on-surface-variant">{t('Non c’è ancora nessun allenamento da stampare.')}</p>}
       {pdf.ready && (
-        <button className="btn btn-soft w-full" onClick={pdf.save}>
+        <button className="btn btn-tonal w-full" onClick={pdf.save}>
           <Download size={16} />{t('Il PDF è pronto')} · {t('Salva o condividi il PDF')}
         </button>
       )}
@@ -294,19 +294,13 @@ export function ImportExportSheet({
       <ExcelSheetsPicker pending={pendingXlsx} onClose={() => setPendingXlsx(null)} onConfirm={(names) => { const f = pendingXlsx?.file; setPendingXlsx(null); if (f) void runAi(f, names) }} />
       <div className="space-y-4 pb-2">
         {e.role === 'coach' && allSources.length > 1 && (
-          <Field label={t('Atleta')}>
-            <select
-              className="input font-semibold"
-              value={selectedSourceId}
-              onChange={(ev) => setSelectedSourceId(ev.target.value)}
-            >
-              {allSources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} {s.kind === 'demo' ? `(${t('demo')})` : s.kind === 'personal' ? `(${t('Il mio piano')})` : ''}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SelectField label={t('Atleta')} value={selectedSourceId} onChange={(ev) => setSelectedSourceId(ev.target.value)}>
+            {allSources.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} {s.kind === 'demo' ? `(${t('demo')})` : s.kind === 'personal' ? `(${t('Il mio piano')})` : ''}
+              </option>
+            ))}
+          </SelectField>
         )}
 
         <Segmented
@@ -326,7 +320,7 @@ export function ImportExportSheet({
                 {pdfCard}
                 <p className="label !mb-0 pt-1">{t('File JSON, per importare altrove')}</p>
                 <button
-                  className="btn btn-soft w-full"
+                  className="btn btn-tonal w-full"
                   onClick={() =>
                     downloadJSON(
                       `${base}-settimana-${exportWeek}.json`,
@@ -337,12 +331,12 @@ export function ImportExportSheet({
                   <Download size={16} />
                   {t('Questa settimana')}
                 </button>
-                <button className="btn btn-soft w-full" onClick={() => downloadJSON(`${base}-piano.json`, exportPlan(currentDb))}>
+                <button className="btn btn-tonal w-full" onClick={() => downloadJSON(`${base}-piano.json`, exportPlan(currentDb))}>
                   <Download size={16} />
                   {t('Tutto il piano')}
                 </button>
                 <button
-                  className="btn btn-soft w-full"
+                  className="btn btn-tonal w-full"
                   onClick={() => downloadJSON(`${base}-piano-con-feedback.json`, exportPlan(currentDb, { withLog: true }))}
                 >
                   <Download size={16} />
@@ -352,20 +346,20 @@ export function ImportExportSheet({
             )}
 
             {e.role === 'coach' && coachAthleteSources.length > 0 && (
-              <div className="space-y-2 border-t border-line/60 pt-2">
+              <div className="space-y-2 border-t border-outline-variant pt-2">
                 <p className="label">{t('Tutti gli atleti')}</p>
-                <button className="btn btn-soft w-full" onClick={doExportAll}>
+                <button className="btn btn-tonal w-full" onClick={doExportAll}>
                   <Download size={16} />
                   {t('Esporta tutti gli atleti ({n} atleti)', { n: coachAthleteSources.length })}
                 </button>
               </div>
             )}
 
-            <button className="btn btn-soft w-full" onClick={() => downloadJSON('trainer-modello-piano.json', templatePlan())}>
+            <button className="btn btn-tonal w-full" onClick={() => downloadJSON('trainer-modello-piano.json', templatePlan())}>
               <Download size={16} />
               {t('Scarica il modello (settimana tipo)')}
             </button>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-on-surface-variant">
               {t('Il file contiene gli allenamenti: condividilo solo con chi vuoi e non metterlo in un repository pubblico.')}
             </p>
           </div>
@@ -389,36 +383,36 @@ export function ImportExportSheet({
 
             {/* Prompt per qualsiasi AI: da un file con un piano già fatto al JSON importabile */}
             <Fold id="import-ai" icon={<Sparkles size={18} />} title={t('Hai già un piano in un file? Fallo convertire da un’AI')} summary={t('Copia un prompt da incollare nella tua AI')}>
-              <div className="space-y-2 rounded-2xl bg-inc/10 p-3">
+              <div className="space-y-2 rounded-2xl bg-success-container p-3">
                 <Segmented id="xls-template-year" value={String(tplYear)} onChange={(v) => setTplYear(Number(v))}
                   options={[thisYear, thisYear + 1].map((y) => ({ value: String(y), label: String(y) }))} />
-                <button type="button" className="btn btn-soft w-full" onClick={() => {
+                <button type="button" className="btn btn-tonal w-full" onClick={() => {
                   const bytes = buildExcelTemplate(tplYear, lang() === 'en' ? 'en' : 'it')
                   void saveFile(`${t('programma')}-${tplYear}.xlsx`, new Blob([bytes as BlobPart], { type: XLSX_MIME }), XLSX_MIME)
                 }}><FileSpreadsheet size={16} />{t('Scarica il template Excel')}</button>
-                <p className="text-xs text-muted">{t('Un foglio programma con tutti i giorni dell’anno (scrivi allenamento, risultato e sensazioni) e un foglio di schede «Giorno 1, 2, 3». Compilato così, «Converti un file con l’AI» lo legge sul dispositivo senza usare l’AI.')}</p>
+                <p className="text-xs text-on-surface-variant">{t('Un foglio programma con tutti i giorni dell’anno (scrivi allenamento, risultato e sensazioni) e un foglio di schede «Giorno 1, 2, 3». Compilato così, «Converti un file con l’AI» lo legge sul dispositivo senza usare l’AI.')}</p>
               </div>
               {aiOn && (
-                <div className="space-y-2 rounded-2xl bg-brand/10 p-3">
+                <div className="space-y-2 rounded-2xl bg-secondary-container p-3">
                   <input ref={aiFile} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.txt,.csv,.xlsx,.md,.html,image/*,application/pdf"
                     onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void runAi(f) }} />
-                  <button type="button" className="btn btn-primary w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
+                  <button type="button" className="btn btn-filled w-full" disabled={aiBusy} onClick={() => aiFile.current?.click()}>
                     {aiBusy ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
                     {aiBusy ? (aiPart ? `${t('Sto leggendo il file…')} ${aiPart}` : t('Sto leggendo il file…')) : t('Converti un file con l’AI')}
                   </button>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-on-surface-variant">
                     {t('Scegli un PDF, una foto, un CSV o un file Excel (.xlsx): il file viene letto da Gemini (Google; l’Excel diventa prima testo sul tuo dispositivo) e il risultato compare qui sotto per un controllo. Per Word esporta prima in PDF. Massimo 5 MB e poche importazioni al mese.')}
                   </p>
                   {aiLeft && <p className="text-xs font-semibold">{aiLeft}</p>}
                   {localInfo && <p className="text-xs font-semibold" data-testid="excel-local-info">{localInfo}</p>}
                 </div>
               )}
-              <p className="text-xs text-muted">
+              <p className="text-xs text-on-surface-variant">
                 {t('Hai un piano in un PDF, Excel, Word, foto o altro file? 1) Copia il prompt. 2) Incollalo nella tua AI (ChatGPT, Claude, Gemini…) e allega il file. 3) Copia il JSON che ti risponde e incollalo qui sotto.')}
               </p>
               <button
                 type="button"
-                className="btn btn-primary w-full"
+                className="btn btn-filled w-full"
                 onClick={async () => {
                   const ok = await copyText(buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() }))
                   e.notify(ok ? t('Prompt copiato: incollalo nella tua AI e allega il file') : t('Copia non riuscita'), ok ? 'ok' : 'err')
@@ -427,17 +421,19 @@ export function ImportExportSheet({
                 <Copy size={16} />
                 {t('Copia il prompt per l’AI')}
               </button>
-              <details className="text-xs">
-                <summary className="cursor-pointer py-1 font-semibold text-brand">{t('Mostra il prompt')}</summary>
-                <textarea
-                  readOnly
-                  className="input mt-2 min-h-40 font-mono text-[11px]"
-                  aria-label={t('Prompt per l’AI')}
-                  value={buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() })}
-                  onFocus={(ev) => ev.currentTarget.select()}
-                />
+              <details className="text-body-small">
+                <summary className="cursor-pointer py-1 font-semibold text-primary">{t('Mostra il prompt')}</summary>
+                <div className="mt-2">
+                  <TextArea
+                    readOnly
+                    code
+                    aria-label={t('Prompt per l’AI')}
+                    value={buildImportPrompt({ lang: lang(), athleteName: currentDb?.athlete.name, today: todayISO() })}
+                    onFocus={(ev) => ev.currentTarget.select()}
+                  />
+                </div>
               </details>
-              <p className="text-xs text-muted">{t('L’AI vede il contenuto del file: se contiene dati personali, usa un servizio di cui ti fidi.')}</p>
+              <p className="text-body-small text-on-surface-variant">{t('L’AI vede il contenuto del file: se contiene dati personali, usa un servizio di cui ti fidi.')}</p>
             </Fold>
 
             <input
@@ -451,18 +447,16 @@ export function ImportExportSheet({
                 ev.target.value = ''
               }}
             />
-            <button className="btn btn-soft w-full" onClick={() => file.current?.click()}>
-              <FileUp size={16} />
+            <button type="button" className="btn btn-tonal w-full" onClick={() => file.current?.click()}>
+              <FileUp size={18} />
               {t('Scegli un file JSON')}
             </button>
-            <Field label={t('…oppure incolla il JSON')}>
-              <textarea className="input min-h-28 font-mono text-xs" value={text} onChange={(ev) => setText(ev.target.value)} />
-            </Field>
+            <TextArea label={t('…oppure incolla il JSON')} code value={text} onChange={(ev) => setText(ev.target.value)} />
 
             {e.role === 'coach' && gymSheets.length > 0 && sheetsDoneFor !== text && (
               <Notice kind="trf">
                 <p>{gymSheets.length === 1 ? t('Nel file c’è anche 1 scheda di potenziamento: non è un giorno del piano.') : t('Nel file ci sono anche {n} schede di potenziamento: non sono giorni del piano.', { n: gymSheets.length })}</p>
-                <button type="button" className="btn btn-soft mt-2 w-full" onClick={() => { for (const x of gymSheets) e.saveTemplateRaw(x); setSheetsDoneFor(text); e.notify(gymSheets.length === 1 ? t('Importata 1 scheda') : t('Importate {n} schede', { n: gymSheets.length })) }}>
+                <button type="button" className="btn btn-tonal mt-2 w-full" onClick={() => { for (const x of gymSheets) e.saveTemplateRaw(x); setSheetsDoneFor(text); e.notify(gymSheets.length === 1 ? t('Importata 1 scheda') : t('Importate {n} schede', { n: gymSheets.length })) }}>
                   {t('Importa anche le schede nella libreria')}
                 </button>
               </Notice>
@@ -477,27 +471,25 @@ export function ImportExportSheet({
               </Notice>
             )}
 
-            <Field label={t('Lunedì della settimana di partenza')}>
-              <input type="date" className="input" value={start} onChange={(ev) => ev.target.value && setStart(ev.target.value)} />
-            </Field>
-            <p className="text-xs text-muted">
+            <TextField type="date" label={t('Lunedì della settimana di partenza')} value={start} onChange={(ev) => ev.target.value && setStart(ev.target.value)} />
+            <p className="text-xs text-on-surface-variant">
               {t(
                 'Le sessioni con "day" (1-7) partono da questa settimana; quelle con "date" restano alla loro data. Le sessioni vengono aggiunte al piano esistente.',
               )}
             </p>
-            <div className="rounded-2xl bg-bg p-3">
+            <div className="rounded-2xl bg-surface-container-high p-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">{t('Sovrascrivi il piano esistente')}</span>
                 <Toggle checked={overwrite} onChange={setOverwrite} label={t('Sovrascrivi il piano esistente')} />
               </div>
-              <p className="mt-1.5 text-xs text-muted">
+              <p className="mt-1.5 text-xs text-on-surface-variant">
                 {overwrite
                   ? t('Gli allenamenti già presenti nei giorni del file vengono sostituiti (feedback compresi): niente doppioni se reimporti.')
                   : t('Spento: gli allenamenti del file vengono aggiunti a quelli esistenti. Se reimporti lo stesso file, compaiono doppi.')}
               </p>
             </div>
             {err && <Notice kind="exp">{err}</Notice>}
-            <button className="btn btn-primary w-full" disabled={!text.trim()} onClick={doImport}>
+            <button className="btn btn-filled w-full" disabled={!text.trim()} onClick={doImport}>
               {t('Importa nel piano')}
             </button>
           </div>
