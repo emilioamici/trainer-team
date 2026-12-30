@@ -17,7 +17,7 @@ const CLOSED_KEY = 'trainer:today_closed'
 const readClosed = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
 
 export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void }) {
-  const { e, src, db, canEdit, canLog, role } = useActive()
+  const { e, src, db, canEdit, canLog } = useActive()
   const sheets = useWorkoutSheets(src, db, canEdit, canLog)
   const [closed, setClosed] = useState<string[]>(readClosed)
   const toggle = (id: string) => setClosed((c) => {
@@ -28,12 +28,10 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
   const today = todayISO()
   if (!src || !db) return <PageHeader title={t('Oggi')} />
 
-  // l'atleta vede il nome del coach che gli ha assegnato il piano
-  const coachName = role !== 'coach' && src.kind !== 'personal' ? db.athlete.coachName?.trim() || null : null
+  const coachName = src.kind !== 'personal' ? db.athlete.coachName?.trim() || null : null
   const list = db.sessions.filter((s) => s.date === today)
   const upcoming = db.sessions.filter((s) => s.date > today && s.status === 'planned').sort((a, b) => a.date.localeCompare(b.date))[0]
   const week = weekDays(weekStart(today))
-  const isCoachView = role === 'coach' && src.kind !== 'personal'
 
   const Card = ({ s }: { s: WorkoutSession }) => {
     const d = DISCIPLINES[s.discipline]
@@ -81,7 +79,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
 
   return (
     <div>
-      <PageHeader title={t('Oggi')} sub={isCoachView ? `${db.athlete.name} · ${fmtLong(today)}` : fmtLong(today)}
+      <PageHeader title={t('Oggi')} sub={fmtLong(today)}
         action={<div className="flex items-center gap-2"><Mascot who="coach-run" kind="bust" className="h-10 w-10 shrink-0" /><button type="button" className="btn btn-tonal !h-9 !px-3 !text-label-medium" onClick={() => sheets.openQuickTimer()}><Timer size={16} />{t('Timer rapido')}</button></div>} />
       <SourcePicker />
       {coachName && (

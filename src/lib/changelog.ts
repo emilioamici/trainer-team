@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.100',
+    date: '2026-12-30',
+    title: { it: 'Pulizia e alleggerimento del codice', en: 'Code cleanup & bundle reduction' },
+    items: [
+      { it: 'Rimossi i componenti e i flussi non più usati della vecchia modalità coach e inviti, riducendo il codice e le traduzioni superflue.', en: 'Removed unused legacy coach and invite components and flows, reducing code size and unused translations.' },
+    ],
+  },
+  {
     version: '2.0.99',
     date: '2026-12-30',
     title: { it: 'Correzione schermata iniziale', en: 'Welcome screen fix' },

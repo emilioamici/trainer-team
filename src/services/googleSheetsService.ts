@@ -118,6 +118,7 @@ export async function pickSpreadsheet(): Promise<{ id: string; name: string } | 
     const view = new g.picker.DocsView(g.picker.ViewId.SPREADSHEETS)
     const picker = new g.picker.PickerBuilder()
       .addView(view)
+      .setOrigin(window.location.origin)
       .setOAuthToken(token)
       .setDeveloperKey(config.apiKey())
       .setAppId(config.appId())

@@ -49,10 +49,8 @@ async function run(browser, role, viewport, scheme) {
 
 ;(async () => {
   const b = await chromium.launch()
-  for (const role of ['coach', 'athlete']) {
-    await run(b, role, { width: 390, height: 844 }, 'light')
-    await run(b, role, { width: 390, height: 844 }, 'dark')
-  }
-  await run(b, 'coach', { width: 1280, height: 800 }, 'light')
+  await run(b, 'athlete', { width: 390, height: 844 }, 'light')
+  await run(b, 'athlete', { width: 390, height: 844 }, 'dark')
+  await run(b, 'athlete', { width: 1280, height: 800 }, 'light')
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })
