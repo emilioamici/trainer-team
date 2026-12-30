@@ -1,6 +1,6 @@
 import { guessDiscipline } from './excelPlan'
 import { FEELS } from './disciplines'
-import type { Feel, SheetSlot, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
+import type { Feel, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 const txt = (v: unknown): string => (v === null || v === undefined ? '' : String(v)).trim()
@@ -57,15 +57,20 @@ function parseExistingFeedback(colC: string, colD: string, colE: string, colF: s
   const partial = /^parzial/i.test(colC)
   const status: WorkoutSession['status'] = skipped ? 'skipped' : partial ? 'partial' : 'done'
 
-  const kmMatch = /(\d+(?:[.,]\d+)?)\s*km/i.exec(colC)
+  const lineKms = [...colC.matchAll(/(?:^|\n)\s*(\d+(?:[.,]\d+)?)\s*km\b/gi)]
+  const distanceKm = lineKms.length
+    ? Math.round(lineKms.reduce((acc, m) => acc + parseFloat(m[1].replace(',', '.')), 0) * 100) / 100
+    : undefined
   const minMatch = /(\d+(?:[.,]\d+)?)\s*(?:'|min\b)/i.exec(colC)
+  const paceFromC = />\s*([0-9]{1,2}[':][0-9]{2}"?)\s*avg\b/i.exec(colC)?.[1]
+  const avgPace = colD || paceFromC || undefined
   const rpeMatch = /\brpe\s*(\d{1,2})(?:\s*\/\s*10)?/i.exec(colE)
   const feelHit = FEELS.find((f) => norm(colE).includes(norm(f.label)))?.id as Feel | undefined
 
   const feedback: WorkoutFeedback = {
-    ...(kmMatch ? { distanceKm: parseFloat(kmMatch[1].replace(',', '.')) } : {}),
-    ...(minMatch ? { durationMin: parseFloat(minMatch[1].replace(',', '.')) } : {}),
-    ...(colD ? { avgPace: colD } : {}),
+    ...(distanceKm !== undefined ? { distanceKm } : {}),
+    ...(minMatch && !paceFromC ? { durationMin: parseFloat(minMatch[1].replace(',', '.')) } : {}),
+    ...(avgPace ? { avgPace } : {}),
     ...(rpeMatch ? { rpe: Math.min(10, Math.max(1, parseInt(rpeMatch[1], 10))) } : {}),
     ...(feelHit ? { feel: feelHit } : {}),
     ...(colF ? { comment: colF } : {}),
@@ -219,31 +224,91 @@ export function parseGymSheet(rows: unknown[][]): StrengthSheet[] {
     })
 }
 
+const fmtKm = (km: number): string => {
+  const s = Number.isInteger(km) ? String(km) : km.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',')
+  return `${s}km`
+}
+
+const fmtPacePrime = (raw: string): string => {
+  const s = raw.replace(/\/km/gi, '').trim()
+  const m = /^(\d{1,2})[:'’](\d{2})"?$/.exec(s)
+  return m ? `${m[1]}'${m[2]}"` : s
+}
+
+const fmtSec = (sec: number): string => {
+  const r = Math.round(sec)
+  if (r < 60) return `${r}"`
+  return `${Math.floor(r / 60)}'${p2(r % 60)}"`
+}
+
+const fmtSplitsList = (splits?: Split[]): string => {
+  if (!splits?.length) return ''
+  const items = splits.map((sp) => {
+    const p = sp.pace ? fmtPacePrime(sp.pace) : ''
+    if (sp.distanceM && sp.distanceM < 900 && sp.sec) {
+      return p ? `${fmtSec(sp.sec)} (${p}/km)` : fmtSec(sp.sec)
+    }
+    return p || (sp.sec ? fmtSec(sp.sec) : '')
+  }).filter(Boolean)
+  return items.length ? `(${items.join(' - ')})` : ''
+}
+
+const runLabelOf = (title: string): string => {
+  const cleaned = title
+    .replace(/^\s*\d+(?:[.,]\d+)?\s*km\b\s*/i, '')
+    .replace(/@.*$/, '')
+    .trim()
+  if (!cleaned) return 'Allenamento'
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
+}
+
+const formatPhaseLine = (label: string, km?: number, durMin?: number, pace?: string, splits?: Split[]): string => {
+  const head = [km !== undefined ? fmtKm(km) : '', label].filter(Boolean).join(' ')
+  const metrics: string[] = []
+  if (pace?.trim()) metrics.push(`${fmtPacePrime(pace)} avg`)
+  else if (durMin !== undefined) metrics.push(`${Math.round(durMin)}'`)
+  const sp = fmtSplitsList(splits)
+  const right = [metrics.join(' - '), sp].filter(Boolean).join(' ')
+  return right ? `${head} > ${right}` : head
+}
+
 /** Formatta il feedback dell'atleta nelle 4 colonne C, D, E, F del foglio Programma. */
 export function formatFeedbackRow(s: WorkoutSession): [string, string, string, string] {
   const fb = s.feedback
   if (s.status === 'planned' && !fb) return ['', '', '', '']
 
-  // C: Allenamento svolto
+  // C: Allenamento svolto (formato PROGRAMMA 2026)
   let colC = ''
   if (s.status === 'skipped') {
     colC = 'Saltato'
+  } else if (fb?.phases && (fb.phases.warmup || fb.phases.main || fb.phases.cooldown)) {
+    const lines: string[] = []
+    if (fb.phases.warmup) {
+      const w = fb.phases.warmup
+      lines.push(formatPhaseLine('Fondo', w.distanceKm, w.durationMin, w.avgPace, w.splits))
+    }
+    if (fb.phases.main) {
+      const m = fb.phases.main
+      lines.push(formatPhaseLine('Main set', m.distanceKm, m.durationMin, m.avgPace, m.splits))
+    }
+    if (fb.phases.cooldown) {
+      const c = fb.phases.cooldown
+      lines.push(formatPhaseLine('Scarico', c.distanceKm, c.durationMin, c.avgPace, c.splits))
+    }
+    colC = lines.filter(Boolean).join('\n')
+  } else if (fb?.distanceKm !== undefined || fb?.avgPace || fb?.durationMin !== undefined) {
+    colC = formatPhaseLine(runLabelOf(s.title), fb?.distanceKm, fb?.durationMin, fb?.avgPace, fb?.splits)
   } else {
-    const parts: string[] = []
-    if (fb?.distanceKm !== undefined) parts.push(`${fb.distanceKm} km`)
-    if (fb?.durationMin !== undefined) parts.push(`${fb.durationMin}'`)
-    if (parts.length > 0) colC = parts.join(' · ')
-    else if (s.status === 'partial') colC = 'Parziale'
-    else colC = 'Completato'
+    colC = s.status === 'partial' ? 'Parziale' : 'Completato'
   }
 
   // D: Passi al km
-  let colD = fb?.avgPace?.trim() ?? ''
+  let colD = fb?.avgPace?.trim() ? fmtPacePrime(fb.avgPace) : ''
   if (!colD && fb?.phases) {
     const ph = [
-      fb.phases.warmup?.avgPace ? `W ${fb.phases.warmup.avgPace}` : '',
-      fb.phases.main?.avgPace ? `M ${fb.phases.main.avgPace}` : '',
-      fb.phases.cooldown?.avgPace ? `C ${fb.phases.cooldown.avgPace}` : '',
+      fb.phases.warmup?.avgPace ? `W ${fmtPacePrime(fb.phases.warmup.avgPace)}` : '',
+      fb.phases.main?.avgPace ? `M ${fmtPacePrime(fb.phases.main.avgPace)}` : '',
+      fb.phases.cooldown?.avgPace ? `C ${fmtPacePrime(fb.phases.cooldown.avgPace)}` : '',
     ].filter(Boolean)
     if (ph.length) colD = ph.join(' · ')
   }

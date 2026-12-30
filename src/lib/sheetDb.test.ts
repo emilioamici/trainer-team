@@ -53,21 +53,61 @@ describe('sheetDb', () => {
     expect(sheets[1].blocks[0]).toMatchObject({ title: 'Squat', sets: '4', reps: '8', rest: "90''", load: '60 kg' })
   })
 
-  it('formatta correttamente il feedback per le colonne C, D, E, F', () => {
+  it('formatta correttamente il feedback per le colonne C, D, E, F nello stile del foglio', () => {
     const row = formatFeedbackRow({
       id: 'sheet-4',
       date: '2027-01-10',
-      title: '10 km',
+      title: '12 km fondo lento',
       discipline: 'fondo_lento',
       blocks: [],
       coachNotes: '',
       createdBy: 'coach',
       planUpdatedAt: '',
       status: 'done',
-      feedback: { distanceKm: 10.2, durationMin: 45, avgPace: '4:25 /km', rpe: 7, feel: 'good', comment: 'Gambe leggere', loggedAt: '' },
+      feedback: {
+        distanceKm: 12.02,
+        durationMin: 64,
+        avgPace: '5:21 /km',
+        splits: [{ pace: '5:17' }, { pace: '5:19' }],
+        rpe: 7,
+        feel: 'good',
+        comment: 'Gambe leggere',
+        loggedAt: '',
+      },
       logUpdatedAt: '',
       updatedAt: '',
     })
-    expect(row).toEqual(["10.2 km · 45'", '4:25 /km', 'Bene · RPE 7/10', 'Gambe leggere'])
+    expect(row).toEqual([
+      '12,02km Fondo lento > 5\'21" avg (5\'17" - 5\'19")',
+      '5\'21"',
+      'Bene · RPE 7/10',
+      'Gambe leggere',
+    ])
+
+    const multi = formatFeedbackRow({
+      id: 'sheet-5',
+      date: '2027-01-12',
+      title: 'Ripetute',
+      discipline: 'fondo_lento',
+      blocks: [],
+      coachNotes: '',
+      createdBy: 'coach',
+      planUpdatedAt: '',
+      status: 'done',
+      feedback: {
+        phases: {
+          warmup: { distanceKm: 4, avgPace: '4:50', splits: [{ pace: '4:56' }, { pace: '4:48' }] },
+          main: { distanceKm: 5, avgPace: '3:40' },
+          cooldown: { distanceKm: 2, avgPace: '5:08' },
+        },
+        loggedAt: '',
+      },
+      logUpdatedAt: '',
+      updatedAt: '',
+    })
+    expect(multi[0]).toBe(
+      '4km Fondo > 4\'50" avg (4\'56" - 4\'48")\n5km Main set > 3\'40" avg\n2km Scarico > 5\'08" avg',
+    )
+    expect(multi[1]).toBe('W 4\'50" · M 3\'40" · C 5\'08"')
   })
 })
