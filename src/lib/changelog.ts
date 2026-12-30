@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.98',
+    date: '2026-12-30',
+    title: { it: 'App per soli atleti, mascotte e Google Sheets', en: 'Athlete-only app, mascots & Google Sheets' },
+    items: [
+      { it: 'L’app ora è dedicata agli atleti: al primo accesso scegli sport e mascotte e accedi con Google.', en: 'The app is now athlete-only: on first launch, choose your sport and mascot and sign in with Google.' },
+      { it: 'Il database è un foglio Google Sheets scelto dal tuo Drive: legge programma e schede palestra (senza toccare RIEPILOGO) e salva i feedback nelle colonne C:F nel formato del tuo foglio, con pre-compilazione da Strava.', en: 'Your database is a Google Sheet from your Drive: it reads your program and gym sheets (never touching RIEPILOGO) and saves feedback in columns C:F in your sheet format, with Strava pre-fill.' },
+      { it: 'Nuove mascotte del coach presenti in tutte le schermate principali.', en: 'New coach mascots featured across all main screens.' },
+    ],
+  },
+  {
     version: '1.0.97',
     date: '2026-12-30',
     title: { it: 'Nuovo stile Material Design 3', en: 'New Material Design 3 style' },
