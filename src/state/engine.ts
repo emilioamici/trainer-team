@@ -2,7 +2,7 @@ import { t } from '../i18n'
 import { idbDel, idbGet, idbSet } from '../lib/idb'
 import {
   emptyRegistry, mergeDb, placeholderDb, mergeRegistry, newAthlete, newDb, parseDb, parseRegistry, removeEntry, sameContent, updateAthlete, upsertEntry, removeTemplate, templateFromSession, upsertTemplate } from '../lib/db'
-import { clearPendingJoin, inviteLink, parseInviteCode, pendingJoin, setPendingJoin } from '../lib/invite'
+import { clearPendingJoin, inviteLink, parseInviteCode, pendingJoin } from '../lib/invite'
 import { slug, uid } from '../lib/ids'
 import { nowISO } from '../lib/dates'
 import { addNotification } from '../lib/notifications'
@@ -10,8 +10,11 @@ import { diffNotifications } from '../lib/notifyDiff'
 import { sampleDb } from '../lib/sample'
 import { moveInOrder, orderSources, withMainFirst } from '../lib/planOrder'
 import * as drive from '../services/googleDriveService'
+import * as sheets from '../services/googleSheetsService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
+import { formatFeedbackRow } from '../lib/sheetDb'
+import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
 import type { AthleteMascotId, CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, SportId, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession, WorkoutTemplate } from '../types'
@@ -53,7 +56,17 @@ export class Engine {
   private started = false
   private interval: ReturnType<typeof setInterval> | null = null
 
-  role: UserRole = (LS.get('role') as UserRole) === 'coach' ? 'coach' : 'athlete'
+  role: UserRole = 'athlete'
+  athleteSport: SportId = (LS.get('sport') as SportId) || DEFAULT_SPORT
+  athleteMascot: AthleteMascotId = (LS.get('mascot') as AthleteMascotId) || DEFAULT_ATHLETE_MASCOT
+  sheetId: string | null = LS.get('sheetId')
+  sheetName: string | null = LS.get('sheetName')
+  private dirtySheetRows: Set<number> = (() => {
+    try {
+      const v = JSON.parse(LS.get('dirtyRows') || '[]')
+      return new Set(Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : [])
+    } catch { return new Set() }
+  })()
   // all'avvio si apre il piano PRINCIPALE (il primo nell'ordine scelto), non l'ultimo usato
   private storedActive: string | null = null
   private planOrder: string[] = (() => { try { const v = JSON.parse(LS.get('planOrder') || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } })()
@@ -132,9 +145,8 @@ export class Engine {
   allSources = (): Source[] => [this.personal(), ...this.athletes(), ...this.linkedSources(), ...this.demos()]
   /** App privata del coach (VITE_COACH_EMAILS impostata): l'atleta entra solo su invito del coach, vede solo il piano che il coach gli ha dato
    *  (nome e disciplina li decide il coach) e non ha un piano suo né la demo. Senza la variabile l'app resta aperta come prima. */
-  inviteOnly = () => coachRestricted()
-  /** Atleta con accesso fatto ma senza nessun invito collegato: vede la schermata «aspetta l'invito». */
-  needsInvite = () => this.inviteOnly() && this.role === 'athlete' && this.authState !== 'out' && this.linked.length === 0
+  inviteOnly = () => false
+  needsInvite = () => false
   /** Nome e disciplina dell'atleta, decisi dal coach nel piano collegato. */
   athleteProfile = () => {
     const l = this.linked[0]
@@ -143,17 +155,58 @@ export class Engine {
   }
   /** Piani visibili con il ruolo corrente. */
   /** Piani visibili con il ruolo corrente, nell'ordine scelto (predefinito: i piani dei coach prima del proprio). */
+  setAthleteMascot(sport: SportId, mascot: AthleteMascotId) {
+    this.athleteSport = sport
+    this.athleteMascot = mascot
+    LS.set('sport', sport)
+    LS.set('mascot', mascot)
+    const p = this.rt.get('personal')?.db
+    if (p) {
+      p.athlete.sport = sport
+      p.athlete.mascot = mascot
+      void idbSet('db:personal', p)
+    }
+    this.emit()
+  }
+
+  async setSpreadsheet(idOrUrl: string, name?: string) {
+    const id = sheets.extractSpreadsheetId(idOrUrl)
+    if (!id) throw new Error(t('Link o ID Google Sheet non valido.'))
+    this.sheetId = id
+    this.sheetName = name?.trim() || this.sheetName || 'Google Sheet'
+    LS.set('sheetId', this.sheetId)
+    LS.set('sheetName', this.sheetName)
+    this.dirtySheetRows.clear()
+    LS.set('dirtyRows', '[]')
+    this.storedActive = 'personal'
+    LS.set('active', 'personal')
+    this.emit()
+    await this.syncSource('personal')
+  }
+
+  clearSpreadsheet() {
+    this.sheetId = null
+    this.sheetName = null
+    LS.set('sheetId', null)
+    LS.set('sheetName', null)
+    this.dirtySheetRows.clear()
+    LS.set('dirtyRows', '[]')
+    this.emit()
+  }
+
   sources = (): Source[] =>
     orderSources(
-      this.role === 'coach'
-        ? [...this.athletes(), ...this.demos().slice(0, 2), this.personal()]
-        : this.inviteOnly() ? this.linkedSources() : [...this.linkedSources(), this.personal(), ...this.demos().slice(0, 1)],
+      this.sheetId
+        ? [this.personal()]
+        : this.demoEnabled
+          ? [this.personal(), ...this.demos().slice(0, 1)]
+          : [this.personal()],
       this.planOrder,
     )
-  /** Il piano principale è il primo: si apre all'avvio e dopo il collegamento a un coach. */
+  /** Il piano principale è il primo: si apre all'avvio. */
   active = (): Source | null => {
     const list = this.sources()
-    const demoFirst = this.demoEnabled && this.role === 'athlete' && !this.linked.length && !this.inviteOnly() // prima dell'accesso: si parte dalla demo
+    const demoFirst = this.demoEnabled && !this.sheetId
     return list.find((s) => s.id === this.storedActive) ?? (demoFirst ? list.find((s) => s.kind === 'demo') : undefined) ?? list[0] ?? null
   }
   private persistOrder() { LS.set('planOrder', JSON.stringify(this.planOrder)) }
@@ -173,24 +226,17 @@ export class Engine {
     return !!r?.db?.athlete.athleteCanEdit && r.canEdit
   }
   /** Strava: libero per il coach e per chi non ha un coach collegato; per l'atleta di un coach serve l'abilitazione del coach (impostazioni dell'atleta). */
-  stravaAllowed = () => {
-    if (this.role === 'coach') return true
-    const linked = this.linkedSources()
-    return linked.length === 0 || linked.some((s) => this.rt.get(s.id)?.db?.athlete.stravaEnabled === true)
-  }
+  stravaAllowed = () => this.workerHealth?.strava !== false
   canLog = (s: Source | null) => !!s && (s.kind !== 'linked' || this.rt.get(s.id)?.canEdit !== false)
   isAuthed = () => this.authState === 'in'
   by = () => this.account?.email || this.role
 
   setActive(id: string) { this.storedActive = id; LS.set('active', id); this.emit() }
-  setRole(r: UserRole) {
-    if (r === 'coach' && !this.canBeCoach()) { this.notify(t('Solo l’account del coach può usare il ruolo Coach.'), 'err'); return }
-    this.role = r; LS.set('role', r); this.emit(); void this.syncAll()
+  setRole(_r: UserRole) {
+    this.role = 'athlete'; LS.set('role', 'athlete'); this.emit()
   }
-  /** Account abilitato al ruolo Coach? Con la restrizione attiva serve un account Google verificato: chi non ha fatto l'accesso (o è un atleta)
-   *  non può passare a Coach. L'esito si ricorda sul dispositivo, così il coach lo ritrova anche offline. */
-  private coachOk: boolean | null = LS.get('coach_ok') === '1' ? true : null
-  canBeCoach = () => !coachRestricted() || this.coachOk === true
+  private coachOk: boolean | null = null
+  canBeCoach = () => false
   /** Dopo aver saputo l'account: chi non è il coach torna atleta. */
   private async checkCoach() {
     this.coachOk = !coachRestricted() || (!!this.account && (await isCoachEmail(this.account.email)))
@@ -267,8 +313,24 @@ export class Engine {
   mutate(id: string, fn: (db: TrainingPlanDatabase) => TrainingPlanDatabase) {
     const r = this.rt.get(id)
     if (!r?.db) return
-    r.db = fn(r.db)
+    const prev = r.db
+    const next = fn(prev)
+    r.db = next
     r.seq++
+    if (id === 'personal' && this.sheetId) {
+      const prevByRow = new Map<number, WorkoutSession>()
+      for (const s of prev.sessions) if (s.sheetRow) prevByRow.set(s.sheetRow, s)
+      let dirtyChanged = false
+      for (const s of next.sessions) {
+        if (!s.sheetRow) continue
+        const p = prevByRow.get(s.sheetRow)
+        if (!p || p.status !== s.status || p.logUpdatedAt !== s.logUpdatedAt || JSON.stringify(p.feedback) !== JSON.stringify(s.feedback)) {
+          this.dirtySheetRows.add(s.sheetRow)
+          dirtyChanged = true
+        }
+      }
+      if (dirtyChanged) LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
+    }
     const s = this.allSources().find((x) => x.id === id)
     if (s && s.kind !== 'demo') { r.dirty = true; r.status = this.online ? 'pending' : 'offline'; this.schedule(id) }
     void this.persist(id)
@@ -388,25 +450,20 @@ export class Engine {
   /** 'login' = primo accesso, 'relogin' = sessione scaduta; null = nessuna schermata. Chi ha scelto la demo non la vede. */
   gateMode = (): 'login' | 'relogin' | null => {
     if (!this.authChecked) return null
-    if (this.authState === 'out' && this.inviteOnly()) return 'login' // app privata: senza account non si entra (niente demo)
     if (LS.get('gate') === 'skip') return null
     if (this.authState === 'out') return 'login'
     if (this.authState === 'expired' && this.online && !this.gateDismissed) return 'relogin'
     return null
   }
-  /** Prova senza account: l'app resta locale (dati demo) finché non si collega Google dal Profilo. Vale il ruolo scelto nella schermata iniziale (così il tour è quello giusto). */
-  skipGate(role?: UserRole) {
-    if (this.inviteOnly()) return
-    if (role && (role !== 'coach' || this.canBeCoach())) { this.role = role; LS.set('role', role) }
-    else if (role === 'coach') this.notify(t('Per entrare come Coach accedi con Google: senza account puoi provare l’app solo come atleta.'), 'info')
+  /** Prova senza account: l'app resta locale (dati demo) finché non si collega Google dal Profilo. */
+  skipGate(sport?: SportId, mascot?: AthleteMascotId) {
+    if (sport && mascot) this.setAthleteMascot(sport, mascot)
     LS.set('gate', 'skip'); this.emit()
   }
   dismissRelogin() { this.gateDismissed = true; this.emit() }
-  /** Accesso dalla schermata iniziale: ruolo scelto, eventuale codice d'invito da usare dopo l'accesso. */
-  async beginLogin(role: UserRole, inviteCode?: string) {
-    this.role = role; LS.set('role', role)
-    const code = inviteCode ? parseInviteCode(inviteCode) : null
-    if (code) setPendingJoin(code)
+  /** Accesso dalla schermata iniziale con la mascotte scelta dall'atleta. */
+  async beginLogin(sport?: SportId, mascot?: AthleteMascotId) {
+    if (sport && mascot) this.setAthleteMascot(sport, mascot)
     if (LS.get('gate') !== 'skip' && !LS.get('onboarded')) LS.set('onboard', '1')
     this.emit()
     await this.connect()
@@ -464,10 +521,66 @@ export class Engine {
     // piani del coach/personali senza file e senza Google → restano locali
     if (!navigator.onLine) { this.online = false; r.status = 'offline'; this.emit(); return }
     this.online = true
-    if (!(await this.ensureToken())) { r.status = this.authState === 'out' && !s.fileId ? 'local' : 'auth'; this.emit(); return }
+    if (!(await this.ensureToken())) { r.status = this.authState === 'out' && !s.fileId && !this.sheetId ? 'local' : 'auth'; this.emit(); return }
     r.status = 'syncing'; this.emit()
     try {
-      if (!s.fileId) {
+      if (s.kind === 'personal' && this.sheetId) {
+        for (const row of [...this.dirtySheetRows]) {
+          const sess = r.db.sessions.find((x) => x.sheetRow === row)
+          if (!sess) { this.dirtySheetRows.delete(row); continue }
+          await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess))
+          this.dirtySheetRows.delete(row)
+        }
+        LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
+        const payload = await sheets.readSpreadsheetDb(this.sheetId)
+        this.sheetName = payload.title
+        LS.set('sheetName', this.sheetName)
+        const local = r.db
+        const localByRow = new Map<number, WorkoutSession>()
+        const localById = new Map<string, WorkoutSession>()
+        for (const ls of local.sessions) {
+          if (ls.sheetRow) localByRow.set(ls.sheetRow, ls)
+          localById.set(ls.id, ls)
+        }
+        const mergedSheetSessions: WorkoutSession[] = payload.sessions.map((rs) => {
+          const prev = (rs.sheetRow ? localByRow.get(rs.sheetRow) : undefined) ?? localById.get(rs.id)
+          if (!prev) return rs
+          const keepLocalLog = !!(rs.sheetRow && this.dirtySheetRows.has(rs.sheetRow))
+          const fb = keepLocalLog
+            ? prev.feedback
+            : rs.feedback
+              ? {
+                  ...rs.feedback,
+                  splits: prev.feedback?.splits ?? rs.feedback.splits,
+                  phases: prev.feedback?.phases ?? rs.feedback.phases,
+                  strava: prev.feedback?.strava ?? rs.feedback.strava,
+                }
+              : prev.feedback
+          return {
+            ...rs,
+            status: keepLocalLog ? prev.status : rs.status,
+            feedback: fb,
+            logUpdatedAt: keepLocalLog ? prev.logUpdatedAt : (rs.logUpdatedAt || prev.logUpdatedAt),
+          }
+        })
+        const extraLocal = local.sessions.filter((ls) => !ls.sheetRow)
+        r.db = {
+          ...local,
+          athlete: {
+            ...local.athlete,
+            name: payload.athleteName || local.athlete.name,
+            sport: this.athleteSport,
+            mascot: this.athleteMascot,
+            updatedAt: nowISO(),
+          },
+          sessions: [...mergedSheetSessions, ...extraLocal],
+          strengthSheets: payload.strengthSheets.length ? payload.strengthSheets : local.strengthSheets,
+        }
+        r.seq++
+        r.dirty = this.dirtySheetRows.size > 0
+        r.reconciled = true
+        r.canEdit = true
+      } else if (!s.fileId) {
         if (s.kind === 'linked') return
         if (s.kind === 'personal' && this.role === 'athlete' && this.inviteOnly()) { r.status = 'local'; this.emit(); return } // l'atleta non ha un piano suo
         // il coach non è obbligato ad avere un piano personale: per lui il file nasce quando c'è qualcosa; l'atleta lo ha subito dopo l'accesso

@@ -6,6 +6,7 @@ import { StravaBadge, StravaLogo } from '../components/StravaBadge'
 import { BlockList, FeedbackSummary, RunTargetView, SheetChooser, fitLabels, saveFit } from '../components/Workout'
 import { setChosenSheet } from '../lib/db'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
+import { Mascot } from '../components/Mascot'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
 import { fitFilesFor } from '../lib/fit'
 import { DISCIPLINES, isFondo, isGoal, isRun, sheetOf, sheetSlotOf, STATUS_BADGE, STATUS_LABEL, timerBlocksOf } from '../lib/disciplines'
@@ -81,7 +82,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
   return (
     <div>
       <PageHeader title={t('Oggi')} sub={isCoachView ? `${db.athlete.name} · ${fmtLong(today)}` : fmtLong(today)}
-        action={<button type="button" className="btn btn-tonal !h-9 !px-3 !text-label-medium" onClick={() => sheets.openQuickTimer()}><Timer size={16} />{t('Timer rapido')}</button>} />
+        action={<div className="flex items-center gap-2"><Mascot who="coach-run" kind="bust" className="h-10 w-10 shrink-0" /><button type="button" className="btn btn-tonal !h-9 !px-3 !text-label-medium" onClick={() => sheets.openQuickTimer()}><Timer size={16} />{t('Timer rapido')}</button></div>} />
       <SourcePicker />
       {coachName && (
         <p className="mb-3 flex items-center gap-1.5 text-body-medium" data-testid="my-coach">

@@ -16,7 +16,6 @@ import { timeAgo } from '../lib/dates'
 import { useNotifications, type AppNotification } from '../lib/notifications'
 import { useActive } from './common'
 import { Mascot } from './Mascot'
-import { useEngine } from '../state/store'
 import { Sheet } from './ui'
 
 export function SyncPill() {
@@ -108,9 +107,6 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
 }
 
 export function SettingsButton({ onClick }: { onClick: () => void }) {
-  const e = useEngine()
-  const isCoach = e.role === 'coach'
-  const initial = (e.activeDb()?.athlete.name || e.account?.email || '').trim().charAt(0).toUpperCase()
   return (
     <button
       type="button"
@@ -119,7 +115,7 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
       aria-label={t('Impostazioni')}
       className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-title-small font-semibold text-on-secondary-container"
     >
-      {isCoach ? <Mascot who="coach" kind="face" className="h-full w-full scale-110 object-cover" /> : <span aria-hidden>{initial || '?'}</span>}
+      <Mascot who="auto" kind="face" className="h-full w-full scale-110 object-cover" />
     </button>
   )
 }

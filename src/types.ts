@@ -88,6 +88,9 @@ export interface WorkoutSession {
   updatedAt: string
   // Registro presenze per gruppi scuola tennis:
   attendance?: string[]
+  /** Riga 1-based e nome del foglio Google Sheets di origine (per scrivere i feedback nelle colonne C:F). */
+  sheetRow?: number
+  sheetName?: string
 }
 
 export interface ScheduleSlot {

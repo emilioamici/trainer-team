@@ -1,20 +1,18 @@
 import { m } from 'framer-motion'
-import { CalendarCheck, CalendarDays, ChartNoAxesColumn, Dumbbell, User } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChartNoAxesColumn, Dumbbell } from 'lucide-react'
 import { t } from '../i18n'
 import { SPATIAL_FAST } from '../lib/motion'
 import type { UserRole } from '../types'
 
-/** 'team' = Progressi dell'atleta; 'athletes' = la scheda del coach */
-export type Tab = 'today' | 'plan' | 'strength' | 'team' | 'athletes'
+/** 'team' = Progressi dell'atleta */
+export type Tab = 'today' | 'plan' | 'strength' | 'team'
 
-function useDestinations(role: UserRole): { id: Tab; label: string; icon: typeof CalendarCheck }[] {
+function useDestinations(_role: UserRole): { id: Tab; label: string; icon: typeof CalendarCheck }[] {
   return [
     { id: 'today', label: t('Oggi'), icon: CalendarCheck },
     { id: 'plan', label: t('Piano'), icon: CalendarDays },
     { id: 'strength', label: t('Potenziamento'), icon: Dumbbell },
-    ...(role === 'coach'
-      ? [{ id: 'athletes' as Tab, label: t('Atleti'), icon: User }]
-      : [{ id: 'team' as Tab, label: t('Progressi'), icon: ChartNoAxesColumn }]),
+    { id: 'team', label: t('Progressi'), icon: ChartNoAxesColumn },
   ]
 }
 

@@ -3,6 +3,7 @@ import { ChevronDown, Dumbbell, FileUp, Pencil, Plus, Send, Trash2 } from 'lucid
 import { t } from '../i18n'
 import { BlockList, BlocksEditor } from '../components/Workout'
 import { SheetsImportSheet } from '../components/SheetsImport'
+import { Mascot } from '../components/Mascot'
 import { Badge, Confirm, EmptyState, PageHeader, SelectField, Sheet, TextArea, TextField } from '../components/ui'
 import { dropSheet, putSheet, SHEET_SLOTS, sheetFromTemplate } from '../lib/db'
 import { uid } from '../lib/ids'
@@ -64,7 +65,7 @@ function SheetCard({ sheet, actions, defaultOpen = false }: { sheet: { name: str
   )
 }
 
-function CoachStrength() {
+export function CoachStrength() {
   const e = useEngine()
   const library = e.templates().filter((x) => x.discipline === 'potenziamento').sort((a, b) => a.name.localeCompare(b.name))
   const athletes: Source[] = e.sources().filter((s) => s.kind === 'coach-athlete' || s.kind === 'demo')
@@ -186,9 +187,12 @@ function AthleteStrength() {
   const multi = groups.length > 1
   return (
     <>
-      <PageHeader title={t('Potenziamento')} sub={t('Le schede condivise dal tuo coach')} />
+      <PageHeader title={t('Potenziamento')} sub={t('Schede di palestra dal tuo programma')} action={<Mascot who="coach" kind="bust" className="h-11 w-11 shrink-0" />} />
       {groups.length === 0 ? (
-        <EmptyState title={t('Nessuna scheda per ora')} text={t('Quando il tuo coach condivide una scheda di potenziamento la trovi qui.')} />
+        <div className="flex flex-col items-center">
+          <Mascot who="coach-run" kind="bust" className="h-20 w-20 -mb-2" />
+          <EmptyState title={t('Nessuna scheda per ora')} text={t('Collega il tuo Google Sheet nelle Impostazioni per vedere le schede di potenziamento.')} />
+        </div>
       ) : groups.map(({ s, sheets }) => (
         <section key={s.id} className="mb-4 space-y-2.5">
           {multi && <h2 className="section-label">{e.dbOf(s.id)?.athlete.coachName?.trim() || s.name}</h2>}
@@ -202,6 +206,5 @@ function AthleteStrength() {
 }
 
 export default function Strength() {
-  const e = useEngine()
-  return e.role === 'coach' ? <CoachStrength /> : <AthleteStrength />
+  return <AthleteStrength />
 }

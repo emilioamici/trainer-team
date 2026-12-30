@@ -19,6 +19,7 @@ import { MeasurementsPanel } from '../components/MeasurementsPanel'
 import { SourcePicker, SyncBadge, useActive } from '../components/common'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
+import { Mascot } from '../components/Mascot'
 import { Badge, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { getGroupColor, getGroupIcon } from '../lib/branding'
 import { FEELS } from '../lib/disciplines'
@@ -346,7 +347,7 @@ function Progress() {
 
   return (
     <div>
-      <PageHeader title={t('Progressi')} sub={db.athlete.name} />
+      <PageHeader title={t('Progressi')} sub={db.athlete.name} action={<Mascot who="coach-run" kind="bust" className="h-11 w-11 shrink-0" />} />
       <SourcePicker />
       <div className="space-y-3">
         <div data-tour="progress-stats" className="card space-y-3 p-4">

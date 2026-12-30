@@ -8,6 +8,7 @@ import { StravaBadge, StravaLogo } from '../components/StravaBadge'
 import { WorkoutRow } from '../components/Workout'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { PeriodSheet } from '../components/PeriodSheet'
+import { Mascot } from '../components/Mascot'
 import { Badge, EmptyState, Fixed, PageHeader } from '../components/ui'
 import { DISCIPLINES } from '../lib/disciplines'
 import { addDays, addMonths, fmtDay, fmtMonth, fmtWeekRange, monthGrid, monthStart, todayISO, weekDays, weekStart } from '../lib/dates'
@@ -42,7 +43,7 @@ export default function Plan({ initialDate }: { initialDate: string | null }) {
   return (
     <div>
       <PageHeader title={t('Piano')} sub={view === 'week' ? fmtWeekRange(start) : fmtMonth(cursor)}
-        action={<button className="icon-btn" onClick={() => setIe(true)} aria-label={t('Importa / Esporta')}><ArrowUpDown size={18} /></button>} />
+        action={<div className="flex items-center gap-2"><Mascot who="coach" kind="bust" className="h-10 w-10 shrink-0" /><button className="icon-btn" onClick={() => setIe(true)} aria-label={t('Importa / Esporta')}><ArrowUpDown size={18} /></button></div>} />
       <SourcePicker />
 
       <div className="mb-3">
