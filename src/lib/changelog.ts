@@ -9,7 +9,7 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.0.98',
+    version: '2.0.0',
     date: '2026-12-30',
     title: { it: 'App per soli atleti, mascotte e Google Sheets', en: 'Athlete-only app, mascots & Google Sheets' },
     items: [
