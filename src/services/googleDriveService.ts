@@ -16,8 +16,8 @@ const CONNECTED_KEY = 'trainer:googleAccount'
 const stored = (k: string) => { try { return localStorage.getItem('trainer:cfg:' + k) || '' } catch { return '' } }
 export const config = {
   clientId: () => import.meta.env.VITE_GOOGLE_CLIENT_ID || stored('clientId'),
-  apiKey: () => (import.meta.env.VITE_GOOGLE_API_KEY || stored('apiKey')).trim(),
-  appId: () => (import.meta.env.VITE_GOOGLE_APP_ID || stored('appId')).trim(),
+  apiKey: () => (stored('apiKey') || import.meta.env.VITE_GOOGLE_API_KEY || '').trim(),
+  appId: () => (stored('appId') || import.meta.env.VITE_GOOGLE_APP_ID || '').trim(),
   fromBuild: () => !!import.meta.env.VITE_GOOGLE_CLIENT_ID,
   save: (k: 'clientId' | 'apiKey' | 'appId', v: string) => { try { v ? localStorage.setItem('trainer:cfg:' + k, v.trim()) : localStorage.removeItem('trainer:cfg:' + k) } catch { /* ignora */ } },
 }
