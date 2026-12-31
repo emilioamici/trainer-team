@@ -89,8 +89,8 @@ export default function App() {
     try {
       const picked = await pickSpreadsheet()
       if (picked) {
-        await e.setSpreadsheet(picked.id, picked.name)
-        e.notify(t('Foglio collegato!'))
+        const count = await e.setSpreadsheet(picked.id, picked.name)
+        e.notify(count > 0 ? t('Foglio collegato!') : t('Foglio collegato, ma non trovo allenamenti: servono la colonna «Data» e la colonna «Allenamento previsto» compilate.'), count > 0 ? undefined : 'err')
       }
     } catch (err) {
       e.notify(err instanceof Error ? err.message : t('Impossibile aprire Google Drive. Usa le Impostazioni per incollare il link.'), 'err')

@@ -740,4 +740,7 @@ export const en: Record<string, string> = {
   "Mostra lo stato di Google Sheets. Toccalo per sincronizzare subito: avviene anche da sola ogni 2 minuti e funziona anche offline.": "Shows Google Sheets sync status. Tap to sync now: it also syncs automatically every 2 minutes and works offline.",
   "Qui trovi gli avvisi sulle modifiche del tuo piano.": "Here you find alerts about changes to your plan.",
   "Account Google, scelta del foglio Google Sheet, mascotte, Strava, tema e lingua. Da qui rivedi questo tour.": "Google account, Google Sheet selection, mascot, Strava, theme and language. You can also replay this tour from here.",
+  "L’app non ha il permesso di leggere questo foglio: aprilo con «Scegli da Google Drive». Il solo link non basta, Google lo fa leggere solo ai file scelti dal selettore.": "The app isn't allowed to read this sheet: open it with “Choose from Google Drive”. A link alone isn't enough, Google only lets the app read files chosen in the picker.",
+  "Il foglio è in sola lettura: i tuoi feedback restano nell’app finché il coach non ti dà il permesso di modifica.": "The sheet is read-only: your feedback stays in the app until your coach gives you edit access.",
+  "Foglio collegato, ma non trovo allenamenti: servono la colonna «Data» e la colonna «Allenamento previsto» compilate.": "Sheet connected, but no workouts found: the “Data” and “Allenamento previsto” columns need to be filled in.",
 }

@@ -33,13 +33,13 @@ const validDate = (y: number, m: number, d: number) => { const x = new Date(Date
 // ---------- allenamento: disciplina, obiettivo, blocchi ----------
 const REST = /^(riposo|rest|off|recupero|-+)$/i
 /** Disciplina dal testo dell'allenamento (euristica: in caso di dubbio potenziamento, modificabile dopo). */
-/** Gara (obiettivo): nomi di gare tipici («Trail …», «… Night Run», «Hyrox Torino», «Capanne (5km)», «Gennaiola 10km»). */
+/** Gara (obiettivo): nomi di gare tipici («Trail …», «… Night Run», «Hyrox Torino», «Capanne (5km)», «Gennaiola 10km», «Valencia 10k Iberçaja (10 km)»). */
 const isRace = (text: string): boolean => {
   const t = text.trim()
   if (/\d+\s*x\s*\(?\d|^palestra|^hyrox\s*\(/i.test(t)) return false // allenamenti che parlano di gara («ritmo gara», «strategia gara»)
   if (/\b(trail|night run|run by night|marcia|maratona|maratonina|half marathon|marathon|corsa campestre)\b/i.test(t)) return true
   if (/^hyrox\s+(?!\(|seduta|simulaz|solo|valutare|tecnica)[A-ZÀ-Ý]/i.test(t) && /^hyrox\s+[A-ZÀ-Ý]/.test(t.replace(/^HYROX/i, 'hyrox'))) return true
-  return /^[A-ZÀ-Ý][\p{L}' .]+\(\d+(?:[.,]\d+)?\s*km\)$/u.test(t) || /^[A-ZÀ-Ý][\p{L}']+\s+\d+(?:[.,]\d+)?\s*km$/u.test(t)
+  return /^[A-ZÀ-Ý](?:[\p{L}' .]|\d+k(?!\p{L}))+\(\d+(?:[.,]\d+)?\s*km\)$/u.test(t) || /^[A-ZÀ-Ý][\p{L}']+\s+\d+(?:[.,]\d+)?\s*km$/u.test(t)
 }
 
 export const guessDiscipline = (text: string): Discipline => {

@@ -51,10 +51,27 @@ const paceOf = (s: string) => {
 }
 const REST = /^(riposo|rest|off|recupero|-+)$/i
 
+/**
+ * Stile del foglio, per scrivere i feedback come li vuole il coach.
+ * - `classic`: «Allenamento svolto» con km, passo e split; sensazioni libere (Fortissimo · RPE 7/10).
+ * - `coach2027`: foglio con le colonne «Q/F/M svolti km». «Allenamento svolto» dice solo l'esito (Svolto / Altro / Non svolto, contati dal RIEPILOGO),
+ *   «Sensazioni generali» è un menu a tendina (Molto buone … Molto negative) e l'RPE va nelle note.
+ */
+export type SheetStyle = 'classic' | 'coach2027'
+export const detectSheetStyle = (header: string[]): SheetStyle => (header.some((c) => /svolti\s*km/i.test(c)) ? 'coach2027' : 'classic')
+
+/** Voci del menu a tendina «Sensazioni generali» del foglio 2027. */
+export const COACH_FEELS: Record<Feel, string> = { great: 'Molto buone', good: 'Buone', ok: 'Discrete', tired: 'Negative', bad: 'Molto negative' }
+const coachFeelOf = (colE: string): Feel | undefined => {
+  const e = norm(colE)
+  // le voci più lunghe prima («Molto buone» contiene «buone»)
+  return (Object.entries(COACH_FEELS) as [Feel, string][]).sort((a, b) => b[1].length - a[1].length).find(([, l]) => e.startsWith(norm(l)))?.[0]
+}
+
 function parseExistingFeedback(colC: string, colD: string, colE: string, colF: string): { status: WorkoutSession['status']; feedback: WorkoutFeedback | null } {
   if (!colC && !colD && !colE && !colF) return { status: 'planned', feedback: null }
-  const skipped = /^(saltat|non fatto|skip|riposo|rest\b)/i.test(colC)
-  const partial = /^parzial/i.test(colC)
+  const skipped = /^(saltat|non fatto|non svolt|skip|riposo|rest\b)/i.test(colC)
+  const partial = /^(parzial|altro\b)/i.test(colC)
   const status: WorkoutSession['status'] = skipped ? 'skipped' : partial ? 'partial' : 'done'
 
   const lineKms = [...colC.matchAll(/(?:^|\n)\s*(\d+(?:[.,]\d+)?)\s*km\b/gi)]
@@ -65,13 +82,16 @@ function parseExistingFeedback(colC: string, colD: string, colE: string, colF: s
   const paceFromC = />\s*([0-9]{1,2}[':][0-9]{2}"?)\s*avg\b/i.exec(colC)?.[1]
   const avgPace = colD || paceFromC || undefined
   const rpeMatch = /\brpe\s*(\d{1,2})(?:\s*\/\s*10)?/i.exec(colE)
-  const feelHit = FEELS.find((f) => norm(colE).includes(norm(f.label)))?.id as Feel | undefined
+  const feelHit = coachFeelOf(colE) ?? (FEELS.find((f) => norm(colE).includes(norm(f.label)))?.id as Feel | undefined)
+  const rpeInNotes = !rpeMatch ? /^rpe\s*(\d{1,2})(?:\s*\/\s*10)?\s*(?:·\s*)?/i.exec(colF) : null
+  if (rpeInNotes) colF = colF.slice(rpeInNotes[0].length).trim()
+  const rpe = rpeMatch ?? rpeInNotes
 
   const feedback: WorkoutFeedback = {
     ...(distanceKm !== undefined ? { distanceKm } : {}),
     ...(minMatch && !paceFromC ? { durationMin: parseFloat(minMatch[1].replace(',', '.')) } : {}),
     ...(avgPace ? { avgPace } : {}),
-    ...(rpeMatch ? { rpe: Math.min(10, Math.max(1, parseInt(rpeMatch[1], 10))) } : {}),
+    ...(rpe ? { rpe: Math.min(10, Math.max(1, parseInt(rpe[1], 10))) } : {}),
     ...(feelHit ? { feel: feelHit } : {}),
     ...(colF ? { comment: colF } : {}),
     loggedAt: new Date().toISOString(),
@@ -84,7 +104,7 @@ function parseExistingFeedback(colC: string, colD: string, colE: string, colF: s
  * - A1: nome atleta (se presente)
  * - riga intestazione: Data | Allenamento previsto | Allenamento svolto | Passi al km | Sensazioni generali | Note per il coach
  */
-export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athleteName: string; sessions: WorkoutSession[] } {
+export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athleteName: string; sessions: WorkoutSession[]; style: SheetStyle } {
   const yearMatch = /\b(20\d{2})\b/.exec(sheetName)
   const fallbackYear = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear()
   let headerRow = -1
@@ -94,12 +114,14 @@ export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athle
   let colPace = 3
   let colFeel = 4
   let colNote = 5
+  let style: SheetStyle = 'classic'
 
   for (let r = 0; r < Math.min(10, rows.length); r++) {
     const row = (rows[r] ?? []).map(txt).map(norm)
     const planIdx = row.findIndex((c) => /^allenamento previsto|^allenament|^workout|^programma/.test(c))
     if (planIdx >= 0) {
       headerRow = r
+      style = detectSheetStyle(row)
       colPlan = planIdx
       const dIdx = row.findIndex((c) => /^data$|^date$/.test(c))
       if (dIdx >= 0) colDate = dIdx
@@ -154,7 +176,7 @@ export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athle
     })
   }
 
-  return { athleteName, sessions }
+  return { athleteName, sessions, style }
 }
 
 const GYM_SECTION = /^(attivazione|giorno\s*\d+|scheda\s*\w+|scarico|day\s*\d+|warm\s*up|cool\s*down)$/i
@@ -273,9 +295,10 @@ const formatPhaseLine = (label: string, km?: number, durMin?: number, pace?: str
 }
 
 /** Formatta il feedback dell'atleta nelle 4 colonne C, D, E, F del foglio Programma. */
-export function formatFeedbackRow(s: WorkoutSession): [string, string, string, string] {
+export function formatFeedbackRow(s: WorkoutSession, style: SheetStyle = 'classic'): [string, string, string, string] {
   const fb = s.feedback
   if (s.status === 'planned' && !fb) return ['', '', '', '']
+  if (style === 'coach2027') return formatCoach2027Row(s)
 
   // C: Allenamento svolto (formato PROGRAMMA 2026)
   let colC = ''
@@ -321,5 +344,25 @@ export function formatFeedbackRow(s: WorkoutSession): [string, string, string, s
   // F: Note per il coach
   const colF = fb?.comment?.trim() ?? ''
 
+  return [colC, colD, colE, colF]
+}
+
+/**
+ * Foglio 2027, come chiede il coach: C = esito (Svolto / Altro se la seduta è cambiata / Non svolto), D = passi al km,
+ * E = una voce del menu a tendina (altrimenti Google rifiuta la scrittura), F = note per il coach (con l'RPE davanti).
+ */
+function formatCoach2027Row(s: WorkoutSession): [string, string, string, string] {
+  const fb = s.feedback
+  const colC = s.status === 'skipped' ? 'Non svolto' : s.status === 'partial' ? 'Altro' : 'Svolto'
+  let colD = fb?.avgPace?.trim() ? fmtPacePrime(fb.avgPace) : ''
+  if (!colD && fb?.phases) {
+    colD = [
+      fb.phases.warmup?.avgPace ? `W ${fmtPacePrime(fb.phases.warmup.avgPace)}` : '',
+      fb.phases.main?.avgPace ? `M ${fmtPacePrime(fb.phases.main.avgPace)}` : '',
+      fb.phases.cooldown?.avgPace ? `C ${fmtPacePrime(fb.phases.cooldown.avgPace)}` : '',
+    ].filter(Boolean).join(' · ')
+  }
+  const colE = fb?.feel ? COACH_FEELS[fb.feel] : ''
+  const colF = [fb?.rpe ? `RPE ${fb.rpe}/10` : '', fb?.comment?.trim() ?? ''].filter(Boolean).join(' · ')
   return [colC, colD, colE, colF]
 }
