@@ -169,11 +169,14 @@ export class Engine {
     this.emit()
   }
 
-  async setSpreadsheet(idOrUrl: string, name?: string) {
+  /** Collega il foglio. Lancia (senza cambiare il foglio collegato) se l'app non può leggerlo; restituisce quanti allenamenti ha letto. */
+  async setSpreadsheet(idOrUrl: string, name?: string): Promise<number> {
     const id = sheets.extractSpreadsheetId(idOrUrl)
     if (!id) throw new Error(t('Link o ID Google Sheet non valido.'))
+    // prima di tutto: l'app lo può leggere? Un link incollato non dà il permesso (drive.file), serve il Picker
+    const title = await sheets.checkSpreadsheetAccess(id)
     this.sheetId = id
-    this.sheetName = name?.trim() || this.sheetName || 'Google Sheet'
+    this.sheetName = name?.trim() || title
     LS.set('sheetId', this.sheetId)
     LS.set('sheetName', this.sheetName)
     this.dirtySheetRows.clear()
@@ -182,6 +185,9 @@ export class Engine {
     LS.set('active', 'personal')
     this.emit()
     await this.syncSource('personal')
+    const r = this.rt.get('personal')
+    if (r?.status === 'error' && r.error) throw new Error(r.error)
+    return r?.db?.sessions.filter((x) => x.sheetRow).length ?? 0
   }
 
   clearSpreadsheet() {
@@ -523,12 +529,20 @@ export class Engine {
     this.online = true
     if (!(await this.ensureToken())) { r.status = this.authState === 'out' && !s.fileId && !this.sheetId ? 'local' : 'auth'; this.emit(); return }
     r.status = 'syncing'; this.emit()
+    let keepError = false
     try {
       if (s.kind === 'personal' && this.sheetId) {
+        let readOnly = false
         for (const row of [...this.dirtySheetRows]) {
           const sess = r.db.sessions.find((x) => x.sheetRow === row)
           if (!sess) { this.dirtySheetRows.delete(row); continue }
-          await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess))
+          try {
+            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess))
+          } catch (e) {
+            // foglio in sola lettura (es. condiviso dal coach come «Visualizzatore»): i feedback restano nell'app, ma il programma si legge lo stesso
+            if (e instanceof drive.DriveError && e.status === 403) { readOnly = true; break }
+            throw e
+          }
           this.dirtySheetRows.delete(row)
         }
         LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
@@ -577,9 +591,10 @@ export class Engine {
           strengthSheets: payload.strengthSheets.length ? payload.strengthSheets : local.strengthSheets,
         }
         r.seq++
-        r.dirty = this.dirtySheetRows.size > 0
+        r.dirty = !readOnly && this.dirtySheetRows.size > 0
         r.reconciled = true
         r.canEdit = true
+        if (readOnly) { keepError = true; r.error = t('Il foglio è in sola lettura: i tuoi feedback restano nell’app finché il coach non ti dà il permesso di modifica.') }
       } else if (!s.fileId) {
         if (s.kind === 'linked') return
         if (s.kind === 'personal' && this.role === 'athlete' && this.inviteOnly()) { r.status = 'local'; this.emit(); return } // l'atleta non ha un piano suo
@@ -613,7 +628,7 @@ export class Engine {
         } else if (needPush) { r.error = t('Sola lettura: non puoi modificare questo piano.') }
         else r.dirty = false
       }
-      r.status = r.dirty ? 'pending' : 'synced'; r.lastSync = nowISO(); if (r.status === 'synced') r.error = null
+      r.status = r.dirty ? 'pending' : 'synced'; r.lastSync = nowISO(); if (r.status === 'synced' && !keepError) r.error = null
       if (!r.dirty) void this.flushNotices(id) // tutto ciò che è locale è su Drive: ora si può avvisare gli altri
     } catch (e) {
       const st = e instanceof drive.DriveError ? e.status : 0
@@ -622,7 +637,8 @@ export class Engine {
       else if (st === 0) r.status = 'offline'
       else {
         r.status = 'error'
-        r.error = st === 404 ? t('Non hai più accesso a questo piano (404).') : st === 403 ? t('Serve il permesso di modifica sul file (403).') : errMsg(e)
+        r.error = s.kind === 'personal' && this.sheetId && (st === 404 || st === 403) ? sheets.sheetAccessMessage()
+          : st === 404 ? t('Non hai più accesso a questo piano (404).') : st === 403 ? t('Serve il permesso di modifica sul file (403).') : errMsg(e)
       }
     }
     await this.persist(id)
