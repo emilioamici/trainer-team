@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { it: 'Se incolli il link di un foglio che l’app non può ancora leggere, si apre il selettore di Google Drive su quel foglio: basta toccare «Seleziona».', en: 'If you paste the link of a sheet the app can’t read yet, the Google Drive picker opens on that sheet: just tap “Select”.' },
       { it: 'Niente più «Foglio collegato!» quando il foglio non si legge: ora vedi il motivo, e un avviso se non contiene allenamenti.', en: 'No more “Sheet connected!” when the sheet can’t be read: you now see why, and a warning if it has no workouts.' },
       { it: 'Con un foglio in sola lettura il programma si aggiorna lo stesso e i feedback restano nell’app.', en: 'With a read-only sheet the plan still updates and your feedback stays in the app.' },
+      { it: 'Fogli 2027 del coach: «Allenamento svolto» riporta solo l’esito (Svolto, Altro, Non svolto), le sensazioni usano le voci del menu a tendina (Molto buone … Molto negative) e l’RPE finisce nelle note per il coach.', en: '2027 coach sheets: “Allenamento svolto” only holds the outcome (Svolto, Altro, Non svolto), feelings use the dropdown values (Molto buone … Molto negative) and RPE goes into the coach notes.' },
       { it: 'Gare con «10k» nel nome (es. «Valencia 10k Iberçaja (10 km)») riconosciute come gara.', en: 'Races with “10k” in the name (e.g. “Valencia 10k Iberçaja (10 km)”) are recognised as races.' },
     ],
   },

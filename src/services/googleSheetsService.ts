@@ -4,7 +4,7 @@
  * (oppure tramite URL/ID se accessibile). Il foglio RIEPILOGO non viene mai letto né modificato.
  */
 import { t } from '../i18n'
-import { parseGymSheet, parseProgramSheet } from '../lib/sheetDb'
+import { parseGymSheet, parseProgramSheet, type SheetStyle } from '../lib/sheetDb'
 import type { StrengthSheet, WorkoutSession } from '../types'
 import { config, DriveError, getToken } from './googleDriveService'
 
@@ -58,6 +58,7 @@ export interface SheetDatabasePayload {
   programSheet: string
   gymSheet: string | null
   athleteName: string
+  style: SheetStyle
   sessions: WorkoutSession[]
   strengthSheets: StrengthSheet[]
 }
@@ -87,10 +88,10 @@ export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDat
   const progRows = valJson.valueRanges?.[0]?.values ?? []
   const gymRows = gymSheet ? (valJson.valueRanges?.[1]?.values ?? []) : []
 
-  const { athleteName, sessions } = parseProgramSheet(programSheet, progRows)
+  const { athleteName, sessions, style } = parseProgramSheet(programSheet, progRows)
   const strengthSheets = gymRows.length ? parseGymSheet(gymRows) : []
 
-  return { spreadsheetId, title, programSheet, gymSheet, athleteName, sessions, strengthSheets }
+  return { spreadsheetId, title, programSheet, gymSheet, athleteName, style, sessions, strengthSheets }
 }
 
 /** Scrive solo le colonne C, D, E, F della riga corrispondente all'allenamento (non tocca il resto del foglio). */

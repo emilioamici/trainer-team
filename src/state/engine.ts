@@ -13,7 +13,7 @@ import * as drive from '../services/googleDriveService'
 import * as sheets from '../services/googleSheetsService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
-import { formatFeedbackRow } from '../lib/sheetDb'
+import { formatFeedbackRow, type SheetStyle } from '../lib/sheetDb'
 import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
@@ -61,6 +61,8 @@ export class Engine {
   athleteMascot: AthleteMascotId = (LS.get('mascot') as AthleteMascotId) || DEFAULT_ATHLETE_MASCOT
   sheetId: string | null = LS.get('sheetId')
   sheetName: string | null = LS.get('sheetName')
+  /** Come scrivere i feedback nel foglio (letto dalle intestazioni; serve già prima della lettura, quando si inviano i feedback in sospeso). */
+  private sheetStyle: SheetStyle = LS.get('sheetStyle') === 'coach2027' ? 'coach2027' : 'classic'
   private dirtySheetRows: Set<number> = (() => {
     try {
       const v = JSON.parse(LS.get('dirtyRows') || '[]')
@@ -537,7 +539,7 @@ export class Engine {
           const sess = r.db.sessions.find((x) => x.sheetRow === row)
           if (!sess) { this.dirtySheetRows.delete(row); continue }
           try {
-            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess))
+            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess, this.sheetStyle))
           } catch (e) {
             // foglio in sola lettura (es. condiviso dal coach come «Visualizzatore»): i feedback restano nell'app, ma il programma si legge lo stesso
             if (e instanceof drive.DriveError && e.status === 403) { readOnly = true; break }
@@ -549,6 +551,8 @@ export class Engine {
         const payload = await sheets.readSpreadsheetDb(this.sheetId)
         this.sheetName = payload.title
         LS.set('sheetName', this.sheetName)
+        this.sheetStyle = payload.style
+        LS.set('sheetStyle', payload.style)
         const local = r.db
         const localByRow = new Map<number, WorkoutSession>()
         const localById = new Map<string, WorkoutSession>()
