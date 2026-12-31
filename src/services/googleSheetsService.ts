@@ -6,7 +6,7 @@
 import { t } from '../i18n'
 import { parseGymSheet, parseProgramSheet, type SheetStyle } from '../lib/sheetDb'
 import type { StrengthSheet, WorkoutSession } from '../types'
-import { config, DriveError, getToken } from './googleDriveService'
+import { config, DriveError, getToken, hasSheetsScope } from './googleDriveService'
 
 const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets'
 
@@ -39,7 +39,11 @@ const sheetsCall = async (url: string, init: RequestInit = {}): Promise<Response
 
 /** Errore di accesso al foglio: con `drive.file` Google fa leggere all'app solo i file aperti con il Picker, non quelli incollati come link. */
 export const isSheetAccessError = (e: unknown): boolean => e instanceof DriveError && (e.status === 403 || e.status === 404)
-export const sheetAccessMessage = () => t('L’app non ha il permesso di leggere questo foglio: aprilo con «Scegli da Google Drive». Il solo link non basta, Google lo fa leggere solo ai file scelti dal selettore.')
+export const sheetAccessMessage = () => t('Non riesco ad aprire il foglio collegato: in Impostazioni → Database Google Sheet incolla di nuovo il link e tocca «Collega».')
+/** L'accesso a Google è di prima della 2.0.102: manca il permesso sui Fogli, serve ricollegare l'account una volta. */
+export class SheetsScopeError extends DriveError {
+  constructor() { super(403, t('Per leggere e scrivere il foglio dal link serve un nuovo permesso di Google: tocca «Ricollega Google» e accetta l’accesso ai Fogli.')) }
+}
 
 /** Controlla che l'app possa leggere il foglio prima di collegarlo. Se no lancia un DriveError 403/404 con un messaggio chiaro. */
 export async function checkSpreadsheetAccess(spreadsheetId: string): Promise<string> {
@@ -47,8 +51,9 @@ export async function checkSpreadsheetAccess(spreadsheetId: string): Promise<str
     const res = await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}?fields=properties.title`)
     return ((await res.json()) as { properties?: { title?: string } }).properties?.title || 'Google Sheet'
   } catch (e) {
-    if (isSheetAccessError(e)) throw new DriveError((e as DriveError).status, sheetAccessMessage())
-    throw e
+    if (!isSheetAccessError(e)) throw e
+    if (!(await hasSheetsScope())) throw new SheetsScopeError()
+    throw new DriveError((e as DriveError).status, t('Non riesco ad aprire questo foglio con il tuo account Google: controlla il link e che il foglio sia condiviso con te.'))
   }
 }
 

@@ -1,6 +1,8 @@
 import { HttpError, type Env } from './util'
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+/** Chiesti all'accesso: drive.file per i piani + spreadsheets per il foglio del coach aperto dal link (il Picker su iPhone non funziona). */
+export const LOGIN_SCOPES = `${SCOPE} https://www.googleapis.com/auth/spreadsheets`
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 
 export interface Verified { email: string; token: string }

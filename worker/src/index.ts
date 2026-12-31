@@ -1,6 +1,6 @@
 import { aiImport, aiReady, aiStatus } from './ai'
 import { bridgeReady, canAccessFile, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegister, houseUnregister } from './bridge'
-import { emailOf, exchangeCode, refreshAccess, revoke, SCOPE, verifyBearer } from './google'
+import { emailOf, exchangeCode, LOGIN_SCOPES, refreshAccess, revoke, verifyBearer } from './google'
 import { HttpError, allowedOrigins, json, randomId, seal, unseal, type Env } from './util'
 import { stravaActivities, stravaCallback, stravaConnect, stravaDisconnect, stravaLaps, stravaReady, stravaStatus } from './strava'
 import { isPushHost, sendPush, type PushPayload, type PushSub } from './webpush'
@@ -48,7 +48,7 @@ async function authStart(env: Env, url: URL): Promise<Response> {
   await env.KV.put(`st:${state}`, JSON.stringify({ ret: ret.toString() }), { expirationTtl: 600 })
   const g = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   g.search = new URLSearchParams({
-    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: `${url.origin}/auth/callback`, response_type: 'code', scope: SCOPE,
+    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: `${url.origin}/auth/callback`, response_type: 'code', scope: LOGIN_SCOPES,
     access_type: 'offline', prompt: 'consent', state, include_granted_scopes: 'false',
     ...(url.searchParams.get('hint') ? { login_hint: url.searchParams.get('hint')! } : {}),
   }).toString()

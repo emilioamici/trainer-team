@@ -177,6 +177,7 @@ export class Engine {
     if (!id) throw new Error(t('Link o ID Google Sheet non valido.'))
     // prima di tutto: l'app lo può leggere? Un link incollato non dà il permesso (drive.file), serve il Picker
     const title = await sheets.checkSpreadsheetAccess(id)
+    LS.set('pendingSheet', null)
     this.sheetId = id
     this.sheetName = name?.trim() || title
     LS.set('sheetId', this.sheetId)
@@ -191,6 +192,9 @@ export class Engine {
     if (r?.status === 'error' && r.error) throw new Error(r.error)
     return r?.db?.sessions.filter((x) => x.sheetRow).length ?? 0
   }
+
+  /** Link del foglio incollato prima di ricollegare Google (si toglie quando il foglio è collegato). */
+  pendingSheet(): string | null { return LS.get('pendingSheet') }
 
   clearSpreadsheet() {
     this.sheetId = null
@@ -488,6 +492,15 @@ export class Engine {
   async loadAccount() {
     if (this.account || !drive.getToken()) return
     try { this.account = await drive.getAbout(); await this.checkCoach() } catch { /* ignora */ }
+  }
+  /** Nuovo accesso a Google per aggiungere un permesso (es. Fogli Google) senza perdere piani e impostazioni. */
+  async reconnectGoogle(pendingSheet?: string) {
+    // il link del foglio sopravvive al giro sulla pagina di Google: al ritorno è già nel campo, basta toccare «Collega»
+    LS.set('pendingSheet', pendingSheet?.trim() || null)
+    await logoutSession()
+    drive.signOut()
+    this.authState = 'out'
+    await this.connect()
   }
   async disconnect() {
     const tok = drive.getToken()

@@ -16,7 +16,7 @@ import { updateAthlete } from '../lib/db'
 import { fmtDay } from '../lib/dates'
 import { ATHLETE_MASCOTS, mascotFileOf, SPORT_LABEL, SPORTS } from '../lib/mascots'
 import { config } from '../services/googleDriveService'
-import { extractSpreadsheetId, isSheetAccessError, pickSpreadsheet } from '../services/googleSheetsService'
+import { extractSpreadsheetId, isSheetAccessError, pickSpreadsheet, SheetsScopeError } from '../services/googleSheetsService'
 import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
 import { StravaLogo } from '../components/StravaBadge'
@@ -32,7 +32,8 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const [theme, setTheme] = useState<ThemePref>(getTheme)
   const [palette, setPalette] = useState<PaletteId>(getPalette)
   const [name, setName] = useState(e.profileName)
-  const [sheetUrl, setSheetUrl] = useState(e.sheetId ?? '')
+  const [sheetUrl, setSheetUrl] = useState(() => e.pendingSheet() ?? e.sheetId ?? '')
+  const [needRegrant, setNeedRegrant] = useState(false)
   const [sheetBusy, setSheetBusy] = useState(false)
   const [sheetErr, setSheetErr] = useState('')
   const [cid, setCid] = useState(config.clientId())
@@ -82,11 +83,13 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const connectSheetFromInput = async () => {
     setSheetBusy(true)
     setSheetErr('')
+    setNeedRegrant(false)
     try {
       try {
         sheetConnected(await e.setSpreadsheet(sheetUrl))
       } catch (x) {
         // il link da solo non dà il permesso di lettura (drive.file): apriamo il selettore su quel foglio, basta un tocco su «Seleziona»
+        if (x instanceof SheetsScopeError) { setNeedRegrant(true); throw x }
         const id = extractSpreadsheetId(sheetUrl)
         if (!id || !isSheetAccessError(x)) throw x
         const picked = await pickSpreadsheet(id)
@@ -183,6 +186,11 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
           </button>
         </div>
         {sheetErr && <Notice kind="exp">{sheetErr}</Notice>}
+        {needRegrant && (
+          <button type="button" className="btn btn-filled w-full" onClick={() => void e.reconnectGoogle(sheetUrl)}>
+            <RefreshCw size={18} />{t('Ricollega Google')}
+          </button>
+        )}
         {e.sheetId && (
           <div className="flex gap-2">
             <button type="button" className="btn btn-tonal flex-1" disabled={sheetBusy} onClick={() => void e.syncSource('personal')}>

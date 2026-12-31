@@ -34,7 +34,7 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
 
 ## Come funzionano i file su Drive
 
-L'app chiede **solo** lo scope `https://www.googleapis.com/auth/drive.file`: vede esclusivamente i file che crea o che l'utente apre con il Google Picker. Ogni atleta = **un file JSON** (`training-plan-….json`), con struttura `schemaVersion · meta · athlete · sessions · deleted`.
+L'app chiede lo scope `https://www.googleapis.com/auth/drive.file` (vede solo i file che crea o che l'utente apre con il Google Picker) e, dalla 2.0.102, `https://www.googleapis.com/auth/spreadsheets`: serve per leggere e scrivere il Google Sheet del coach dal solo link, perché su iPhone il Picker non funziona (blocca i cookie di terze parti). Ogni atleta = **un file JSON** (`training-plan-….json`), con struttura `schemaVersion · meta · athlete · sessions · deleted`.
 
 ### Modalità A — Solo Atleta (autonomo)
 
@@ -62,7 +62,7 @@ L'app chiede **solo** lo scope `https://www.googleapis.com/auth/drive.file`: ved
 
 1. Vai su <https://console.cloud.google.com/> e crea un **progetto** (es. "Trainer Team").
 2. **API e servizi → Libreria** → abilita **Google Drive API** e **Google Picker API**.
-3. **API e servizi → Schermata consenso OAuth** (Google Auth Platform): tipo *Esterno*; nome app, email di supporto; in *Accesso ai dati* aggiungi lo scope `.../auth/drive.file` (non sensibile: non richiede verifica). Aggiungi come **utenti di prova** i tuoi account (e quelli di coach/atleti) finché l'app è in modalità *Testing*. **Attenzione:** in modalità *Testing* Google fa scadere il token di rinnovo dopo **7 giorni**, quindi l'accesso persistente del Worker non dura. Per la persistenza vera passa l'app in **Produzione** (*Pubblico → Pubblica app*): con il solo scope `drive.file` non serve nessuna verifica. *Non caricare un logo*: obbligherebbe alla verifica dell'app.
+3. **API e servizi → Schermata consenso OAuth** (Google Auth Platform): tipo *Esterno*; nome app, email di supporto; in *Accesso ai dati* aggiungi gli scope `.../auth/drive.file` (non sensibile) e `.../auth/spreadsheets` (sensibile: senza verifica Google mostra l'avviso «app non verificata», si prosegue con *Avanzate → Vai a …*, e l'app resta limitata a 100 utenti). Aggiungi come **utenti di prova** i tuoi account (e quelli di coach/atleti) finché l'app è in modalità *Testing*. **Attenzione:** in modalità *Testing* Google fa scadere il token di rinnovo dopo **7 giorni**, quindi l'accesso persistente del Worker non dura. Per la persistenza vera passa l'app in **Produzione** (*Pubblico → Pubblica app*): con lo scope `spreadsheets` l'app funziona anche senza verifica, con l'avviso «app non verificata» al primo accesso. *Non caricare un logo*: obbligherebbe alla verifica dell'app.
 4. **Credenziali → Crea credenziali → ID client OAuth** → tipo **Applicazione web**. In **Origini JavaScript autorizzate** aggiungi:
    - `https://<tuo-utente>.github.io` (o il tuo dominio personalizzato): solo schema + dominio, **senza** percorso
    - `http://localhost:5173` per lo sviluppo.
