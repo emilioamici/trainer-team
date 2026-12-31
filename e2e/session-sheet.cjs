@@ -8,7 +8,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await ctx.addInitScript(() => { if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1'); localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   await p.getByRole('button', { name: 'Piano' }).first().click(); await p.waitForTimeout(600)
   while (await p.locator('main button[aria-expanded="false"]').count()) await p.locator('main button[aria-expanded="false"]').first().click()
   await p.locator('main').getByText(/Forza funzionale/).first().click()

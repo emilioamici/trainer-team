@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.102',
+    date: '2026-12-31',
+    title: { it: 'Controlli automatici più rapidi', en: 'Faster automated checks' },
+    items: [
+      { it: 'Nessuna novità visibile: sistemati i controlli automatici che verificano ogni modifica prima della pubblicazione.', en: 'No visible changes: fixed the automated checks that verify every change before release.' },
+    ],
+  },
+  {
     version: '2.0.100',
     date: '2026-12-30',
     title: { it: 'Pulizia e alleggerimento del codice', en: 'Code cleanup & bundle reduction' },

@@ -18,7 +18,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   for (let n = 0; n < 30; n++) { await p.waitForTimeout(450); const f = dlg.getByRole('button', { name: /^Fine/ }); if (await f.count()) { await f.click(); break } await dlg.getByRole('button', { name: /Avanti/ }).click() }
   await dlg.waitFor({ state: 'detached' })
   ok(await p.evaluate(() => localStorage.getItem('trainer:walkthrough_done')) === '1', 'tour finito: completamento ricordato')
-  await p.reload(); await p.waitForSelector('text=Oggi'); await p.waitForTimeout(1500)
+  await p.reload(); await p.waitForSelector('text=Oggi >> visible=true'); await p.waitForTimeout(1500)
   ok(await dlg.count() === 0, 'dopo il completamento non riparte')
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
   ok(await p.getByText('Tutorial iniziale').count() === 0, 'Impostazioni: la voce «Tutorial iniziale» non c’è più')
@@ -36,7 +36,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await c.close()
   const old = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await old.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true') })
-  const q = await old.newPage(); await q.goto(BASE); await q.waitForSelector('text=Oggi'); await q.waitForTimeout(1500)
+  const q = await old.newPage(); await q.goto(BASE); await q.waitForSelector('text=Oggi >> visible=true'); await q.waitForTimeout(1500)
   ok(await q.getByRole('dialog', { name: 'Tour guidato' }).count() === 0, 'chi aveva il vecchio tutorial completato non vede il tour da solo')
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })

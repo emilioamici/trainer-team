@@ -7,7 +7,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await ctx.addInitScript(() => { if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1'); localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   await p.getByRole('navigation').getByRole('button', { name: 'Piano', exact: true }).click(); await p.waitForTimeout(600)
   await p.getByRole('button', { name: 'Importa / Esporta' }).click(); await p.getByRole('tab', { name: 'Importa' }).click(); await p.waitForTimeout(500)
   const json = JSON.stringify({ format: 'trainer-team-plan', version: 1, sessions: [{ date: '2026-03-02', title: 'Fondo lento', discipline: 'fondo_lento', blocks: [{ phase: 'main', title: 'Corsa' }] }], sheets: [{ name: 'Excel Scheda X', blocks: [{ phase: 'main', title: 'Panca', sets: '4', reps: '8' }] }] })

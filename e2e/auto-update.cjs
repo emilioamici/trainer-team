@@ -23,15 +23,15 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const swReady = () => p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active })
   const checkForUpdate = () => p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r?.update() })
 
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   ok(await swReady(), 'service worker attivo')
 
   // 1) apertura con una versione nuova pronta: si ricarica da sola, senza tocchi
   setRev(1); loads = 0
-  await p.reload(); await p.waitForSelector('text=Oggi')
+  await p.reload(); await p.waitForSelector('text=Oggi >> visible=true')
   const t0 = Date.now(); while (loads < 2 && Date.now() - t0 < 12000) await p.waitForTimeout(250)
   ok(loads >= 2, `all’apertura la versione nuova si applica da sola (caricamenti: ${loads})`)
-  await p.waitForSelector('text=Oggi')
+  await p.waitForSelector('text=Oggi >> visible=true')
   ok(await p.getByRole('button', { name: 'Aggiorna' }).count() === 0, 'nessun tasto «Aggiorna»')
 
   // 2) l'utente sta usando l'app: nessun ricaricamento finché resta in primo piano
@@ -59,4 +59,4 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
 
   ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''))
   await b.close()
-})().catch((e) => { console.error(e); process.exitCode = 1 }).finally(() => setRev(0))
+})().catch((e) => { console.error(e); process.exitCode = 1 }).finally(() => { setRev(0); process.exit() }) // exit: in caso di errore il browser resta aperto e lo script non finirebbe mai

@@ -8,7 +8,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', 'coach') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
   await p.clock.install()
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
 
   // ---- timer rapido ----
   await p.getByRole('button', { name: 'Timer rapido' }).click()
@@ -36,7 +36,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   // la demo ha un allenamento ogni giorno tranne il giovedì: si fissa un mercoledì perché «Oggi» ne abbia sempre uno
   await ctx2.clock.setFixedTime(new Date(2026, 11, 2, 10, 0, 0))
   const q = await ctx2.newPage(); q.on('pageerror', (e) => errs.push(String(e)))
-  await q.goto('http://localhost:4173/'); await q.waitForSelector('text=Oggi')
+  await q.goto('http://localhost:4173/'); await q.waitForSelector('text=Oggi >> visible=true')
   // dalla card di Oggi (demo) parte il timer guidato
   await q.getByRole('button', { name: 'Avvia timer' }).first().click()
   await q.getByRole('button', { name: 'Inizia' }).click()

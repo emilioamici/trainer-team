@@ -9,7 +9,7 @@ const mk = async (b, w = 390, h = 844) => {
     localStorage.setItem('trainer:tutorial_completed', 'true')
   })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
   return { ctx, p, errs }
 }
 ;(async () => {

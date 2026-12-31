@@ -8,7 +8,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await ctx.addInitScript(() => { if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1'); localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   const openAthlete = async () => {
     await p.getByRole('button', { name: 'Atleti' }).first().click(); await p.waitForSelector('[data-tour="team-card"]'); await p.waitForTimeout(600)
     await p.locator('[data-tour="team-card"]', { hasText: 'Marco Rossi' }).getByRole('button', { name: 'Impostazioni' }).click(); await p.waitForTimeout(600)
@@ -55,7 +55,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(await p.getByRole('button', { name: 'Salva la misurazione' }).last().isDisabled(), 'valore non numerico: «Salva» è disattivato')
   await sh.getByRole('button', { name: 'Annulla' }).click()
   // dopo il ricaricamento restano
-  await p.keyboard.press('Escape'); await p.reload(); await p.waitForSelector('text=Oggi'); sh = await openAthlete()
+  await p.keyboard.press('Escape'); await p.reload(); await p.waitForSelector('text=Oggi >> visible=true'); sh = await openAthlete()
   ok(await sh.getByRole('region', { name: 'Massimale panca' }).count() === 1 && await sh.getByRole('region', { name: 'Salto da fermo' }).count() === 1, 'dopo il ricaricamento le misurazioni ci sono ancora')
   ok(await sh.getByRole('region', { name: 'Salto verticale (CMJ)' }).getByRole('button', { name: /Mostra i valori \(6\)/ }).count() === 1, 'e l’eliminazione è rimasta (6 valori CMJ)')
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)

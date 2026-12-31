@@ -7,7 +7,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'it-IT', colorScheme: 'dark' })
   await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', 'coach') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
   const small = () => p.evaluate(() => [...document.querySelectorAll('input, textarea, select')]
     .filter((el) => !['checkbox', 'radio', 'range', 'file', 'color', 'hidden'].includes(el.type) && el.offsetParent !== null)
     .map((el) => ({ n: el.getAttribute('aria-label') || el.placeholder || el.type || el.tagName, fs: parseFloat(getComputedStyle(el).fontSize) }))

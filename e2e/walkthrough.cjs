@@ -13,7 +13,7 @@ async function run(browser, role, viewport, scheme) {
   const p = await ctx.newPage()
   const errs = []
   p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   const tag = `${role}-${viewport.width}-${scheme}`
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
   await p.getByRole('button', { name: 'Avvia', exact: true }).click()

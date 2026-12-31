@@ -8,7 +8,7 @@ const IDS = [['Notte viola', 'notte'], ['Caffè bordeaux', 'bordeaux'], ['Forest
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', colorScheme: 'dark' })
   await ctx.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', 'coach') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
   const tok = (n) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), n)
   const base = await tok('--bg')
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()
@@ -28,7 +28,7 @@ const IDS = [['Notte viola', 'notte'], ['Caffè bordeaux', 'bordeaux'], ['Forest
   ok(lightBg !== base && /^\d+ \d+ \d+$/.test(lightBg) && +lightBg.split(' ')[0] > 200, `modalità chiara con palette pesca: sfondo chiaro (${lightBg})`)
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/pal-pesca-light.png' })
   // persistenza
-  await p.reload(); await p.waitForSelector('text=Oggi')
+  await p.reload(); await p.waitForSelector('text=Oggi >> visible=true')
   ok((await p.evaluate(() => document.documentElement.dataset.palette)) === 'pesca' && (await tok('--bg')) === lightBg, 'dopo il ricaricamento palette e modo restano')
   // ritorno al classico
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click()

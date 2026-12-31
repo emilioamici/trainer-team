@@ -29,7 +29,7 @@ const W = 'https://worker.test'
     return r.fulfill({ status: 404, json: {}, headers: cors })
   })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
 
   // ---- Oggi vuoto (piano personale): «Importa da Strava» ----
   await p.getByRole('tab', { name: 'Il mio piano' }).click(); await p.waitForTimeout(600)
