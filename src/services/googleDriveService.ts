@@ -130,7 +130,7 @@ const call = async (url: string, init: RequestInit = {}): Promise<Response> => {
   return res
 }
 
-/** Il token corrente ha il permesso sui Fogli Google? (gli accessi fatti prima della 2.0.102 hanno solo drive.file) */
+/** Il token corrente ha il permesso sui Fogli Google? (gli accessi fatti prima della 2.0.103 hanno solo drive.file) */
 export const hasSheetsScope = async (): Promise<boolean> => {
   const tok = getToken()
   if (!tok) return false

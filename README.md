@@ -34,7 +34,7 @@ Stile grafico e architettura: temi grigio chiaro e grigio antracite + automatico
 
 ## Come funzionano i file su Drive
 
-L'app chiede lo scope `https://www.googleapis.com/auth/drive.file` (vede solo i file che crea o che l'utente apre con il Google Picker) e, dalla 2.0.102, `https://www.googleapis.com/auth/spreadsheets`: serve per leggere e scrivere il Google Sheet del coach dal solo link, perché su iPhone il Picker non funziona (blocca i cookie di terze parti). Ogni atleta = **un file JSON** (`training-plan-….json`), con struttura `schemaVersion · meta · athlete · sessions · deleted`.
+L'app chiede lo scope `https://www.googleapis.com/auth/drive.file` (vede solo i file che crea o che l'utente apre con il Google Picker) e, dalla 2.0.103, `https://www.googleapis.com/auth/spreadsheets`: serve per leggere e scrivere il Google Sheet del coach dal solo link, perché su iPhone il Picker non funziona (blocca i cookie di terze parti). Ogni atleta = **un file JSON** (`training-plan-….json`), con struttura `schemaVersion · meta · athlete · sessions · deleted`.
 
 ### Modalità A — Solo Atleta (autonomo)
 

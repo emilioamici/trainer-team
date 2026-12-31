@@ -9,7 +9,7 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '2.0.102',
+    version: '2.0.103',
     date: '2026-12-31',
     title: { it: 'Foglio del coach collegabile da iPhone', en: 'Coach sheet can be connected from iPhone' },
     items: [
