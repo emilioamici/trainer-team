@@ -15,7 +15,7 @@ import { slug } from '../lib/ids'
 import { updateAthlete } from '../lib/db'
 import { fmtDay } from '../lib/dates'
 import { ATHLETE_MASCOTS, mascotFileOf, SPORT_LABEL, SPORTS } from '../lib/mascots'
-import { config } from '../services/googleDriveService'
+import { config, pickerAvailable } from '../services/googleDriveService'
 import { extractSpreadsheetId, isSheetAccessError, pickSpreadsheet, SheetsScopeError } from '../services/googleSheetsService'
 import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
@@ -34,6 +34,7 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
   const [name, setName] = useState(e.profileName)
   const [sheetUrl, setSheetUrl] = useState(() => e.pendingSheet() ?? e.sheetId ?? '')
   const [needRegrant, setNeedRegrant] = useState(false)
+  const usePicker = !isIos() && pickerAvailable()
   const [sheetBusy, setSheetBusy] = useState(false)
   const [sheetErr, setSheetErr] = useState('')
   const [cid, setCid] = useState(config.clientId())
@@ -91,7 +92,7 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         // il link da solo non dà il permesso di lettura (drive.file): apriamo il selettore su quel foglio, basta un tocco su «Seleziona»
         if (x instanceof SheetsScopeError) { setNeedRegrant(true); throw x }
         const id = extractSpreadsheetId(sheetUrl)
-        if (!id || !isSheetAccessError(x)) throw x
+        if (!id || !isSheetAccessError(x) || !usePicker) throw x
         const picked = await pickSpreadsheet(id)
         if (!picked) throw x
         sheetConnected(await e.setSpreadsheet(picked.id, picked.name))
@@ -170,13 +171,16 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
           <p className="text-body-small text-on-surface-variant">
             {e.sheetId
               ? t('Collegato a "{name}". L’app legge il programma e la palestra e salva i tuoi feedback nelle colonne C, D, E, F senza toccare RIEPILOGO.', { name: e.sheetName || e.sheetId })
-              : t('Scegli il tuo Google Sheet da Google Drive oppure incolla il link/ID del foglio.')}
+              : usePicker ? t('Scegli il tuo Google Sheet da Google Drive oppure incolla il link/ID del foglio.') : t('Incolla il link del Google Sheet del coach e tocca «Collega».')}
           </p>
         </div>
-        <button type="button" className="btn btn-filled w-full" disabled={sheetBusy || !e.isAuthed()} onClick={pickSheetFromDrive}>
-          <FileSpreadsheet size={18} />
-          {sheetBusy ? t('Caricamento...') : t('Scegli da Google Drive')}
-        </button>
+        {/* su iPhone il selettore di Google non funziona (cookie bloccati): lì si usa solo il link */}
+        {usePicker && (
+          <button type="button" className="btn btn-filled w-full" disabled={sheetBusy || !e.isAuthed()} onClick={pickSheetFromDrive}>
+            <FileSpreadsheet size={18} />
+            {sheetBusy ? t('Caricamento...') : t('Scegli da Google Drive')}
+          </button>
+        )}
         <div className="flex gap-2 items-end">
           <div className="min-w-0 flex-1">
             <TextField label={t('Link o ID Google Sheet')} code value={sheetUrl} onChange={(ev) => setSheetUrl(ev.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." autoCapitalize="none" autoCorrect="off" />
