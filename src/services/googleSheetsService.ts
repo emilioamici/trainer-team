@@ -40,7 +40,7 @@ const sheetsCall = async (url: string, init: RequestInit = {}): Promise<Response
 /** Errore di accesso al foglio: con `drive.file` Google fa leggere all'app solo i file aperti con il Picker, non quelli incollati come link. */
 export const isSheetAccessError = (e: unknown): boolean => e instanceof DriveError && (e.status === 403 || e.status === 404)
 export const sheetAccessMessage = () => t('Non riesco ad aprire il foglio collegato: in Impostazioni → Database Google Sheet incolla di nuovo il link e tocca «Collega».')
-/** L'accesso a Google è di prima della 2.0.102: manca il permesso sui Fogli, serve ricollegare l'account una volta. */
+/** L'accesso a Google è di prima della 2.0.103: manca il permesso sui Fogli, serve ricollegare l'account una volta. */
 export class SheetsScopeError extends DriveError {
   constructor() { super(403, t('Per leggere e scrivere il foglio dal link serve un nuovo permesso di Google: tocca «Ricollega Google» e accetta l’accesso ai Fogli.')) }
 }
