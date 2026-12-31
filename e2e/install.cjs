@@ -10,7 +10,7 @@ const ctxFor = async (b, dev, { visits, standalone } = {}) => {
     if (st) { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (/display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false } : mm(q)) }
   }, [visits ?? null, !!standalone])
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi'); await p.waitForTimeout(500)
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true'); await p.waitForTimeout(500)
   return { ctx, p, errs }
 }
 const banner = (p) => p.getByRole('note').filter({ hasText: 'Aggiungi Trainer Team alla schermata Home' })
@@ -42,7 +42,7 @@ const banner = (p) => p.getByRole('note').filter({ hasText: 'Aggiungi Trainer Te
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)
   await banner(p).getByRole('button', { name: 'Chiudi' }).click()
   ok(await banner(p).count() === 0, 'la X chiude l’invito')
-  await p.reload(); await p.waitForSelector('text=Oggi'); await p.waitForTimeout(500)
+  await p.reload(); await p.waitForSelector('text=Oggi >> visible=true'); await p.waitForTimeout(500)
   ok(await banner(p).count() === 0, 'dopo il ricaricamento l’invito resta chiuso')
   await ctx.close()
 

@@ -7,7 +7,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
 ;(async () => {
   const b = await chromium.launch()
   const langDlg = (p) => p.getByRole('dialog', { name: 'Lingua / Language' })
-  const gateDlg = (p) => p.getByRole('dialog', { name: /^(Accesso|Sign-in)$/ })
+  const gateDlg = (p) => p.getByRole('heading', { name: /^(Il tuo allenamento|Your training)$/ }) // schermata di benvenuto (mascotte + accesso Google)
 
   // 1) dispositivo inglese: la lingua è la prima schermata, in cima English; l'accesso non si vede ancora
   let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' })
@@ -20,10 +20,10 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await langDlg(p).getByRole('button', { name: /Italiano/ }).click()
   await langDlg(p).waitFor({ state: 'detached' })
   await gateDlg(p).waitFor()
-  ok(await p.getByText('Benvenuto', { exact: true }).count() > 0, 'scelto Italiano: l’accesso è in italiano anche su un dispositivo inglese')
+  ok(await p.getByText('Il tuo allenamento', { exact: true }).count() > 0, 'scelto Italiano: l’accesso è in italiano anche su un dispositivo inglese')
   await p.reload(); await p.waitForTimeout(1200)
   ok(await langDlg(p).count() === 0, 'dopo il ricaricamento la scelta non viene richiesta di nuovo')
-  ok(await p.getByText('Benvenuto', { exact: true }).count() > 0, 'la lingua scelta resta')
+  ok(await p.getByText('Il tuo allenamento', { exact: true }).count() > 0, 'la lingua scelta resta')
   ok(errs.length === 0, 'nessun errore in console ' + errs.join(' | '))
   await ctx.close()
 
@@ -33,7 +33,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok((await langDlg(p).getByRole('button').first().innerText()).includes('Italiano'), 'dispositivo italiano: Italiano è la prima opzione')
   await langDlg(p).getByRole('button', { name: /English/ }).click()
   await gateDlg(p).waitFor()
-  ok(await p.getByText('Welcome', { exact: true }).count() > 0, 'scelto English: l’accesso è in inglese')
+  ok(await p.getByText('Your training', { exact: true }).count() > 0, 'scelto English: l’accesso è in inglese')
   await ctx.close()
 
   // 3) demo già scelta ma lingua no: prima la lingua, il tour parte solo dopo

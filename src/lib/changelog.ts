@@ -18,6 +18,15 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '2.0.102',
+    date: '2026-12-31',
+    title: { it: 'Controlli automatici più rapidi', en: 'Faster automated checks' },
+    items: [
+      { it: 'Il tour guidato evidenzia di nuovo la barra delle sezioni, anche su telefono.', en: 'The guided tour highlights the section bar again, on phones too.' },
+      { it: 'Sistemati i controlli automatici che verificano ogni modifica prima della pubblicazione.', en: 'Fixed the automated checks that verify every change before release.' },
+    ],
+  },
+  {
     version: '2.0.101',
     date: '2026-12-31',
     title: { it: 'Collegamento del Google Sheet più affidabile', en: 'More reliable Google Sheet connection' },

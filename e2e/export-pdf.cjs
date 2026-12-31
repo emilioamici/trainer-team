@@ -16,12 +16,12 @@ async function open(b, dev, opts = {}) {
   await ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }))
   await ctx.addInitScript(() => { if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1'); localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=/^(Oggi|Today)$/')
-  if (opts.locale === 'en-GB') { await p.evaluate(() => localStorage.setItem('trainer:lang', 'en')); await p.reload(); await p.waitForSelector('text=Today') }
+  await p.goto(BASE); await p.waitForSelector('text=/^(Oggi|Today)$/ >> visible=true')
+  if (opts.locale === 'en-GB') { await p.evaluate(() => localStorage.setItem('trainer:lang', 'en')); await p.reload(); await p.waitForSelector('text=Today >> visible=true') }
   return { ctx, p, errs }
 }
 const openExport = async (p, en) => {
-  await p.getByRole('button', { name: en ? 'Athletes' : 'Atleti' }).first().click(); await p.waitForSelector('[data-tour="team-card"]')
+  await p.getByRole('button', { name: en ? 'Plan' : 'Piano', exact: true }).locator('visible=true').first().click()
   await p.getByRole('button', { name: en ? /Import \/ Export/ : 'Importa / Esporta' }).click()
   return p.getByRole('dialog').last()
 }

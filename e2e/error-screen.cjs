@@ -14,7 +14,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(await alert.getByRole('button', { name: 'Copiato' }).count() === 1, 'copia dei dettagli eseguita')
   const clip = await p.evaluate(() => navigator.clipboard.readText())
   ok(/Trainer Team \d+\.\d+\.\d+/.test(clip) && /Errore di prova/.test(clip), 'i dettagli contengono versione ed errore')
-  await p.goto(BASE); await p.waitForSelector('text=Oggi')
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true')
   ok(await p.getByRole('alert').count() === 0, 'senza errore l’app si apre normalmente')
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })
