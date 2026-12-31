@@ -19,7 +19,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   ok(await sheet.getByText(/Trainer Team · versione/).count() === 0, 'la vecchia riga della versione in fondo non c’è più')
   await head.click()
   ok(await sheet.getByText(`Versione ${version}`).count() >= 1, 'aperta: mostra la versione dell’app (da package.json)')
-  ok(await sheet.getByText('L’app per coach e atleti').count() === 1, 'aperta: la descrizione dell’app')
+  ok(await sheet.getByText('Il tuo diario di allenamento con Google Sheets e Strava').count() === 1, 'aperta: la descrizione dell’app')
   ok(await sheet.getByText('Emilio Amici', { exact: true }).count() === 1, 'aperta: «Creata da Emilio Amici»')
   ok(await sheet.getByRole('link', { name: /GitHub/ }).count() === 0, 'niente GitHub tra i collegamenti')
   const li = sheet.getByRole('link', { name: /LinkedIn/ }), ig = sheet.getByRole('link', { name: /Instagram/ })

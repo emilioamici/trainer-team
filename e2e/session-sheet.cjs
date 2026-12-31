@@ -53,7 +53,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await p.locator('main').getByText('Palestra libera').first().click(); await p.waitForTimeout(500)
   await p.getByRole('button', { name: /Completa & inserisci feedback/ }).first().click(); await p.waitForTimeout(500)
   const fb = p.getByRole('dialog', { name: 'Com’è andata?' })
-  const fsel = fb.getByRole('combobox', { name: 'Scheda eseguita' })
+  const fsel = fb.getByRole('combobox', { name: 'Quale scheda hai fatto?' })
   ok(await fsel.count() === 1, 'senza scheda assegnata il feedback chiede quale scheda si è fatta')
   ok(await fsel.inputValue() !== '', 'il feedback propone la scheda scelta prima')
   await fb.getByRole('button', { name: /Salva/ }).last().click(); await p.waitForTimeout(700)

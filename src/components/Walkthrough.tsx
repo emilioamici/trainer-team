@@ -8,7 +8,9 @@ import { markWalkthroughDone, placeTooltip, stepsFor, type Box, type Platform, t
 import type { UserRole } from '../types'
 
 const PAD = 6 // aria attorno all'elemento evidenziato
-const find = (target?: string): HTMLElement | null => (target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null)
+// più elementi possono avere lo stesso data-tour (es. «nav»: barra in basso, rail e barra laterale): si prende quello visibile
+const find = (target?: string): HTMLElement | null =>
+  target ? [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].find((el) => el.getClientRects().length > 0) ?? null : null
 const visible = (el: HTMLElement | null) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
 
 /** Tour guidato: evidenzia gli elementi reali dell'app, cambiando scheda quando serve. */

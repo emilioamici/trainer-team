@@ -10,6 +10,8 @@ async function run(browser, role, viewport, scheme) {
   await ctx.addInitScript((role) => { localStorage.setItem('trainer:lang_chosen', '1');
     localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true'); localStorage.setItem('trainer:role', role)
   }, role)
+  // la demo ha un allenamento ogni giorno tranne il giovedì: si fissa un mercoledì perché «Oggi» abbia la card da evidenziare
+  await ctx.clock.setFixedTime(new Date(2026, 11, 2, 10, 0, 0))
   const p = await ctx.newPage()
   const errs = []
   p.on('pageerror', (e) => errs.push(String(e)))

@@ -21,7 +21,7 @@ async function open(b, dev, opts = {}) {
   return { ctx, p, errs }
 }
 const openExport = async (p, en) => {
-  await p.getByRole('button', { name: en ? 'Athletes' : 'Atleti' }).first().click(); await p.waitForSelector('[data-tour="team-card"]')
+  await p.getByRole('button', { name: en ? 'Plan' : 'Piano', exact: true }).locator('visible=true').first().click()
   await p.getByRole('button', { name: en ? /Import \/ Export/ : 'Importa / Esporta' }).click()
   return p.getByRole('dialog').last()
 }

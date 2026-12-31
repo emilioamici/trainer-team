@@ -13,7 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-31',
     title: { it: 'Controlli automatici più rapidi', en: 'Faster automated checks' },
     items: [
-      { it: 'Nessuna novità visibile: sistemati i controlli automatici che verificano ogni modifica prima della pubblicazione.', en: 'No visible changes: fixed the automated checks that verify every change before release.' },
+      { it: 'Il tour guidato evidenzia di nuovo la barra delle sezioni, anche su telefono.', en: 'The guided tour highlights the section bar again, on phones too.' },
+      { it: 'Sistemati i controlli automatici che verificano ogni modifica prima della pubblicazione.', en: 'Fixed the automated checks that verify every change before release.' },
     ],
   },
   {

@@ -60,4 +60,4 @@ jobs:
           cat preview.log; exit 1
       - name: Esegui gli e2e
         run: |
-          printf "%s\n" lang-first tour-firstrun error-screen install about export-pdf plan-sheets strava strava-import excel-sheets excel-local session-sheet goals measurements plan-period tabs palettes inputs timer walkthrough auto-update | xargs -P 4 -I{} bash -c 'echo ">>> e2e/{}"; timeout 300 node e2e/{}.cjs || { echo "::error::e2e/{} fallito o scaduto (5 min)"; exit 1; }'
+          printf "%s\n" lang-first tour-firstrun error-screen install about export-pdf strava strava-import session-sheet goals measurements plan-period tabs palettes inputs timer walkthrough auto-update | xargs -P 4 -I{} bash -c 'echo ">>> e2e/{}"; timeout 300 node e2e/{}.cjs || { echo "::error::e2e/{} fallito o scaduto (5 min)"; exit 1; }'

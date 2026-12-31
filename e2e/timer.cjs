@@ -42,6 +42,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await q.getByRole('button', { name: 'Inizia' }).click()
   ok(await q.getByTestId('timer-label').count() === 1, 'Oggi: il tasto Timer avvia il timer guidato della sessione')
   await q.getByRole('button', { name: 'Chiudi timer' }).click(); await q.waitForTimeout(400)
+  await q.mouse.move(195, 400); await q.mouse.wheel(0, -3000); await q.waitForTimeout(400) // la barra in basso si nasconde scorrendo verso il basso: torno su
   await q.getByRole('navigation').getByRole('button', { name: 'Piano', exact: true }).click(); await q.waitForSelector('[aria-label="Nuovo allenamento"]')
   await q.getByRole('button', { name: 'Nuovo allenamento' }).click(); await q.waitForTimeout(400)
   await q.getByRole('dialog', { name: 'Cosa vuoi aggiungere?' }).getByRole('button', { name: 'Allenamento', exact: true }).click(); await q.waitForTimeout(600)
