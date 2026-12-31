@@ -82,5 +82,7 @@ describe('Excel letto sul dispositivo (senza AI)', () => {
     expect(guessDiscipline('10 km fondo @4\'30"/40"')).toBe('fondo_veloce')
     expect(guessDiscipline('3 km fondo + 8x500 @ritmo gara + 3 km fondo')).toBe('corsa_intervalli')
     expect(guessDiscipline('Trail Monte Aguzzo')).toBe('gara')
+    expect(guessDiscipline('Valencia 10k Iberçaja (10 km)')).toBe('gara')
+    expect(guessDiscipline('Madrìd Médio Maratòn (21 km)')).toBe('gara')
   })
 })

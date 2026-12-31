@@ -4,7 +4,7 @@
  * (oppure tramite URL/ID se accessibile). Il foglio RIEPILOGO non viene mai letto né modificato.
  */
 import { t } from '../i18n'
-import { parseGymSheet, parseProgramSheet } from '../lib/sheetDb'
+import { parseGymSheet, parseProgramSheet, type SheetStyle } from '../lib/sheetDb'
 import type { StrengthSheet, WorkoutSession } from '../types'
 import { config, DriveError, getToken } from './googleDriveService'
 
@@ -37,12 +37,28 @@ const sheetsCall = async (url: string, init: RequestInit = {}): Promise<Response
   return res
 }
 
+/** Errore di accesso al foglio: con `drive.file` Google fa leggere all'app solo i file aperti con il Picker, non quelli incollati come link. */
+export const isSheetAccessError = (e: unknown): boolean => e instanceof DriveError && (e.status === 403 || e.status === 404)
+export const sheetAccessMessage = () => t('L’app non ha il permesso di leggere questo foglio: aprilo con «Scegli da Google Drive». Il solo link non basta, Google lo fa leggere solo ai file scelti dal selettore.')
+
+/** Controlla che l'app possa leggere il foglio prima di collegarlo. Se no lancia un DriveError 403/404 con un messaggio chiaro. */
+export async function checkSpreadsheetAccess(spreadsheetId: string): Promise<string> {
+  try {
+    const res = await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}?fields=properties.title`)
+    return ((await res.json()) as { properties?: { title?: string } }).properties?.title || 'Google Sheet'
+  } catch (e) {
+    if (isSheetAccessError(e)) throw new DriveError((e as DriveError).status, sheetAccessMessage())
+    throw e
+  }
+}
+
 export interface SheetDatabasePayload {
   spreadsheetId: string
   title: string
   programSheet: string
   gymSheet: string | null
   athleteName: string
+  style: SheetStyle
   sessions: WorkoutSession[]
   strengthSheets: StrengthSheet[]
 }
@@ -72,10 +88,10 @@ export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDat
   const progRows = valJson.valueRanges?.[0]?.values ?? []
   const gymRows = gymSheet ? (valJson.valueRanges?.[1]?.values ?? []) : []
 
-  const { athleteName, sessions } = parseProgramSheet(programSheet, progRows)
+  const { athleteName, sessions, style } = parseProgramSheet(programSheet, progRows)
   const strengthSheets = gymRows.length ? parseGymSheet(gymRows) : []
 
-  return { spreadsheetId, title, programSheet, gymSheet, athleteName, sessions, strengthSheets }
+  return { spreadsheetId, title, programSheet, gymSheet, athleteName, style, sessions, strengthSheets }
 }
 
 /** Scrive solo le colonne C, D, E, F della riga corrispondente all'allenamento (non tocca il resto del foglio). */
@@ -96,8 +112,8 @@ export async function writeSheetFeedback(
   )
 }
 
-/** Apre Google Picker filtrato sui fogli di calcolo Google Sheets dell'utente. */
-export async function pickSpreadsheet(): Promise<{ id: string; name: string } | null> {
+/** Apre Google Picker filtrato sui fogli di calcolo Google Sheets dell'utente. `fileId`: mostra solo quel foglio (es. da un link incollato) per dargli il permesso con un tocco. */
+export async function pickSpreadsheet(fileId?: string): Promise<{ id: string; name: string } | null> {
   if (!config.apiKey() || !config.appId()) {
     throw new DriveError(0, t('Per aprire il selettore di Drive servono API key e App ID (Impostazioni → Sincronizzazione).'))
   }
@@ -116,6 +132,7 @@ export async function pickSpreadsheet(): Promise<{ id: string; name: string } | 
   const g = window.google
   return new Promise<{ id: string; name: string } | null>((resolve) => {
     const view = new g.picker.DocsView(g.picker.ViewId.SPREADSHEETS)
+    if (fileId) view.setFileIds(fileId)
     const picker = new g.picker.PickerBuilder()
       .addView(view)
       .setOrigin(window.location.origin)

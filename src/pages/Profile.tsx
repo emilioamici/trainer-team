@@ -16,7 +16,7 @@ import { updateAthlete } from '../lib/db'
 import { fmtDay } from '../lib/dates'
 import { ATHLETE_MASCOTS, mascotFileOf, SPORT_LABEL, SPORTS } from '../lib/mascots'
 import { config } from '../services/googleDriveService'
-import { pickSpreadsheet } from '../services/googleSheetsService'
+import { extractSpreadsheetId, isSheetAccessError, pickSpreadsheet } from '../services/googleSheetsService'
 import { isIos, isStandalone, pushSupported } from '../services/pushService'
 import { saveWorkerCfg, vapidKey, workerUrl } from '../services/workerService'
 import { StravaLogo } from '../components/StravaBadge'
@@ -67,21 +67,33 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
     try {
       const picked = await pickSpreadsheet()
       if (picked) {
-        await e.setSpreadsheet(picked.id, picked.name)
+        sheetConnected(await e.setSpreadsheet(picked.id, picked.name))
         setSheetUrl(picked.id)
-        e.notify(t('Foglio Google collegato!'))
       }
     } catch (x) {
       setSheetErr(x instanceof Error ? x.message : String(x))
     }
     setSheetBusy(false)
   }
+  const sheetConnected = (count: number) => {
+    if (count > 0) e.notify(t('Foglio Google collegato!'))
+    else setSheetErr(t('Foglio collegato, ma non trovo allenamenti: servono la colonna «Data» e la colonna «Allenamento previsto» compilate.'))
+  }
   const connectSheetFromInput = async () => {
     setSheetBusy(true)
     setSheetErr('')
     try {
-      await e.setSpreadsheet(sheetUrl)
-      e.notify(t('Foglio Google collegato!'))
+      try {
+        sheetConnected(await e.setSpreadsheet(sheetUrl))
+      } catch (x) {
+        // il link da solo non dà il permesso di lettura (drive.file): apriamo il selettore su quel foglio, basta un tocco su «Seleziona»
+        const id = extractSpreadsheetId(sheetUrl)
+        if (!id || !isSheetAccessError(x)) throw x
+        const picked = await pickSpreadsheet(id)
+        if (!picked) throw x
+        sheetConnected(await e.setSpreadsheet(picked.id, picked.name))
+        setSheetUrl(picked.id)
+      }
     } catch (x) {
       setSheetErr(x instanceof Error ? x.message : String(x))
     }

@@ -110,4 +110,31 @@ describe('sheetDb', () => {
     )
     expect(multi[1]).toBe('W 4\'50" · M 3\'40" · C 5\'08"')
   })
+
+  it('foglio 2027 del coach: esito in C, sensazioni dal menu a tendina, RPE nelle note, e si rilegge uguale', () => {
+    const header = ['Data', 'Allenamento previsto', 'Allenamento svolto', 'Passi al km', 'Sensazioni generali', 'Note per il coach', 'Q previsti km', 'F previsti km', 'M previsti km', 'D+ previsto m', 'Q svolti km']
+    const base = { date: '2027-01-12', discipline: 'fondo_lento' as const, blocks: [], coachNotes: '', createdBy: 'coach' as const, planUpdatedAt: '', logUpdatedAt: '', updatedAt: '' }
+    const done = formatFeedbackRow({ ...base, id: 'sheet-14', title: '12 km fondo lento', status: 'done', feedback: { distanceKm: 12, avgPace: '5:21 /km', rpe: 6, feel: 'great', comment: 'Gambe leggere', loggedAt: '' } }, 'coach2027')
+    expect(done).toEqual(['Svolto', '5\'21"', 'Molto buone', 'RPE 6/10 · Gambe leggere'])
+    const changed = formatFeedbackRow({ ...base, id: 'sheet-15', title: 'Ripetute', status: 'partial', feedback: { feel: 'tired', comment: 'Fatte 6 ripetute su 10', loggedAt: '' } }, 'coach2027')
+    expect(changed).toEqual(['Altro', '', 'Negative', 'Fatte 6 ripetute su 10'])
+    const skipped = formatFeedbackRow({ ...base, id: 'sheet-16', title: 'Fondo', status: 'skipped', feedback: { loggedAt: '' } }, 'coach2027')
+    expect(skipped[0]).toBe('Non svolto')
+
+    const { sessions, style } = parseProgramSheet('Programma 2027', [
+      ['Amici Emilio'],
+      header,
+      [46399, '12 km fondo lento', ...done],
+      [46400, 'Ripetute 10x400', ...changed],
+      [46401, 'Fondo 8 km', ...skipped],
+    ])
+    expect(style).toBe('coach2027')
+    expect(sessions.map((x) => x.status)).toEqual(['done', 'partial', 'skipped'])
+    expect(sessions[0].feedback).toMatchObject({ feel: 'great', rpe: 6, comment: 'Gambe leggere' })
+    expect(sessions[1].feedback).toMatchObject({ feel: 'tired' })
+  })
+
+  it('foglio classico resta classico', () => {
+    expect(parseProgramSheet('Programma 2026', [['Atleta'], ['Data', 'Allenamento previsto', 'Allenamento svolto']]).style).toBe('classic')
+  })
 })
