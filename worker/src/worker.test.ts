@@ -133,7 +133,7 @@ describe('accesso persistente', () => {
     const start = await call(env, `/auth/start?return=${encodeURIComponent(ORIGIN + '/marziali-trainer/')}&hint=coach@x.it`, { method: 'GET', origin: null })
     expect(start.status).toBe(302)
     const g = new URL(start.headers.get('location')!)
-    expect(g.searchParams.get('access_type')).toBe('offline'); expect(g.searchParams.get('scope')).toBe(SCOPE)
+    expect(g.searchParams.get('access_type')).toBe('offline'); expect(g.searchParams.get('scope')).toBe(`${SCOPE} https://www.googleapis.com/auth/spreadsheets`)
     expect(g.searchParams.get('redirect_uri')).toBe('https://w.example.workers.dev/auth/callback')
     const cb = await call(env, `/auth/callback?code=abc&state=${g.searchParams.get('state')}`, { method: 'GET', origin: null })
     expect(cb.status).toBe(302)

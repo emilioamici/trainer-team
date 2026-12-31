@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.103',
+    date: '2026-12-31',
+    title: { it: 'Foglio del coach collegabile da iPhone', en: 'Coach sheet can be connected from iPhone' },
+    items: [
+      { it: 'Il Google Sheet del coach si collega incollando il link, senza il selettore di Google Drive che su iPhone mostrava «Can’t access your Google Account».', en: 'The coach’s Google Sheet connects by pasting its link, without the Google Drive picker that showed “Can’t access your Google Account” on iPhone.' },
+      { it: 'Serve un nuovo permesso di Google sui Fogli: se l’app lo chiede, tocca «Ricollega Google» e accettalo una volta.', en: 'A new Google permission for Sheets is needed: if the app asks, tap “Reconnect Google” and allow it once.' },
+    ],
+  },
+  {
     version: '2.0.102',
     date: '2026-12-31',
     title: { it: 'Controlli automatici più rapidi', en: 'Faster automated checks' },

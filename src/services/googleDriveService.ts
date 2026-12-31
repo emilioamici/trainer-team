@@ -7,6 +7,9 @@ import { t } from '../i18n'
 import { clearSession, getSession, health, refreshSession, startLogin, workerPost, WorkerError } from './workerService'
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+/** Fogli Google: legge e scrive il foglio del coach anche dal solo link, senza Google Picker (che su iPhone non funziona: blocca i cookie). */
+export const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
+const LOGIN_SCOPES = `${SCOPE} ${SHEETS_SCOPE}`
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
 const TOKEN_KEY = 'trainer:token'
@@ -85,7 +88,7 @@ export const signIn = async (interactive: boolean): Promise<string> => {
   return new Promise<string>((resolve, reject) => {
     const hint = rememberedAccount() || undefined
     const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: clientId, scope: SCOPE, hint,
+      client_id: clientId, scope: LOGIN_SCOPES, hint,
       callback: (r: { access_token?: string; expires_in?: number; error?: string }) => {
         if (!r.access_token) return reject(new DriveError(401, r.error || t('Accesso negato')))
         storeToken(r.access_token, Date.now() + (r.expires_in ?? 3600) * 1000)
@@ -125,6 +128,17 @@ const call = async (url: string, init: RequestInit = {}): Promise<Response> => {
     throw new DriveError(res.status, msg)
   }
   return res
+}
+
+/** Il token corrente ha il permesso sui Fogli Google? (gli accessi fatti prima della 2.0.103 hanno solo drive.file) */
+export const hasSheetsScope = async (): Promise<boolean> => {
+  const tok = getToken()
+  if (!tok) return false
+  try {
+    const r = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(tok)}`)
+    if (!r.ok) return false
+    return String(((await r.json()) as { scope?: string }).scope || '').split(' ').includes(SHEETS_SCOPE)
+  } catch { return false }
 }
 
 export interface About { email: string; name: string }
