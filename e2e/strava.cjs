@@ -29,7 +29,7 @@ const W = 'https://worker.test'
     return r.fulfill({ status: 404, json: {}, headers: cors })
   })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi')
+  await p.goto('http://localhost:4173/'); await p.waitForSelector('text=Oggi >> visible=true')
 
   // ---- Profilo: collega ----
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.waitForTimeout(700)
@@ -132,7 +132,7 @@ const W = 'https://worker.test'
   ok(await p.getByRole('button', { name: 'Collega Strava' }).count() === 1, 'scollegato: torna «Collega Strava»')
   // ---- Worker senza Strava configurato: la sezione c'è, con la spiegazione ----
   stravaOn = false
-  await p.reload(); await p.waitForSelector('text=Oggi')
+  await p.reload(); await p.waitForSelector('text=Oggi >> visible=true')
   await p.getByRole('button', { name: 'Impostazioni', exact: true }).first().click(); await p.waitForTimeout(700)
   ok(await p.getByRole('button', { name: /^Strava/ }).count() === 1, 'senza Strava sul server la sezione compare lo stesso')
   if (await p.getByText('Strava non è ancora attivo su questo server').count() === 0) await p.getByRole('button', { name: /^Strava/ }).click()

@@ -9,7 +9,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await ctx.addInitScript(() => { if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1'); localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:walkthrough_done', '1'); localStorage.setItem('trainer:role', 'coach'); localStorage.setItem('trainer:seenVersion', '99.0.0') })
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)))
-  await p.goto(BASE); await p.waitForSelector('text=Oggi'); await p.getByRole('button', { name: 'Piano' }).first().click(); await p.waitForTimeout(700)
+  await p.goto(BASE); await p.waitForSelector('text=Oggi >> visible=true'); await p.getByRole('button', { name: 'Piano' }).first().click(); await p.waitForTimeout(700)
   const period = p.locator('[data-tour="plan-view"]')
   const bar = period.locator('xpath=..') // la barra: frecce e periodo
   const weekRe = /\d{1,2} \w{3,4}\.? [–-] \d{1,2} \w{3,4}\.?/

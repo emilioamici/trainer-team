@@ -109,7 +109,7 @@ npm test           # Vitest: merge, import/export, inviti, date, traduzioni, Wor
 npm run build      # tsc + build di produzione (con service worker)
 ```
 
-I flussi coach → invito → atleta → feedback → offline (`e2e/drive-flow.cjs`) e accesso persistente + notifiche in coda (`e2e/worker-flow.cjs`) si provano con Google/Drive/Worker simulati: `npx vite preview --port 4173 &` poi `node e2e/<file>.cjs` (serve `playwright`).
+Le prove nel browser stanno in `e2e/` (una per file) e girano nella CI a ogni PR: `npm run build && npx vite preview --port 4173 &` poi `node e2e/<file>.cjs` (serve `playwright`).
 
 ## Pubblicare su GitHub Pages
 
