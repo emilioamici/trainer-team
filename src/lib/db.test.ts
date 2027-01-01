@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankGoal, setChosenSheet, mergeSession, parseSlot, blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
+import { blankGoal, setChosenSlots, mergeSession, parseSlot, parseSlots, blankSession, mergeDb, mergeRegistry, newAthlete, newDb, parseDb, periodStats, placeholderDb, removeEntry, removeSession, setLog, updateAthlete, upsertEntry, upsertSession, emptyRegistry, parseRegistry, applyTemplate, cloneBlocks, parseTemplate, removeTemplate, templateFromSession, upsertTemplate, putSheet, dropSheet, sheetFromTemplate, parseSession } from './db'
 import { sampleDb } from './sample'
 import { athleteMascotOf, parseMascot } from './mascots'
 
@@ -11,14 +11,16 @@ const sess = (db: ReturnType<typeof mk>, date = '2026-03-02') => {
 const wait = () => new Promise((r) => setTimeout(r, 5))
 
 describe('scheda scelta dall’atleta e obiettivi', () => {
-  it('chosenSheet: si legge, sta nella parte «log» e non passa ai duplicati', () => {
+  it('schede scelte: si leggono (anche nel vecchio formato a un numero), stanno nella parte «log» e non passano ai duplicati', () => {
     let db = parseDb({ athlete: { name: 'A' }, sessions: [{ id: 's1', date: '2026-03-02', title: 'x', discipline: 'potenziamento', chosenSheet: 2, planUpdatedAt: '2026-01-01', logUpdatedAt: '2026-01-01' }] })
-    expect(db.sessions[0].chosenSheet).toBe(2)
-    db = setChosenSheet(db, 's1', 4, 'a')
-    expect(db.sessions[0].chosenSheet).toBe(4)
-    const coach = { ...db.sessions[0], title: 'nuovo titolo', chosenSheet: undefined, planUpdatedAt: '2099-01-01', logUpdatedAt: '2026-01-01' }
+    expect(db.sessions[0].chosenSlots).toEqual([2])
+    db = setChosenSlots(db, 's1', [4, 1, 2, 4], 'a')
+    expect(db.sessions[0].chosenSlots).toEqual([1, 2, 4])
+    expect(parseDb(JSON.parse(JSON.stringify(db))).sessions[0].chosenSlots).toEqual([1, 2, 4])
+    const coach = { ...db.sessions[0], title: 'nuovo titolo', chosenSlots: undefined, planUpdatedAt: '2099-01-01', logUpdatedAt: '2026-01-01' }
     const m = mergeSession(db.sessions[0], coach)
-    expect(m.title).toBe('nuovo titolo'); expect(m.chosenSheet).toBe(4)
+    expect(m.title).toBe('nuovo titolo'); expect(m.chosenSlots).toEqual([1, 2, 4])
+    expect(setChosenSlots(db, 's1', [], 'a').sessions[0].chosenSlots).toBeUndefined()
   })
   it('gara: disciplina valida, sopravvive al parse', () => {
     const g = blankGoal('2026-04-12', 'athlete')
@@ -32,7 +34,9 @@ describe('schede: cinque posti', () => {
   it('i posti validi sono 1-5', () => {
     expect([0, 1, 5, 6, '3', undefined].map(parseSlot)).toEqual([undefined, 1, 5, undefined, undefined, undefined])
     expect(parseDb({ athlete: { name: 'A' }, strengthSheets: [{ slot: 5, name: 'Quinta' }, { slot: 6, name: 'No' }] }).strengthSheets?.map((x) => x.slot)).toEqual([5])
-    expect(parseDb({ athlete: { name: 'A' }, sessions: [{ date: '2026-03-02', title: 'x', discipline: 'potenziamento', sheet: 4 }] }).sessions[0].sheet).toBe(4)
+    expect(parseDb({ athlete: { name: 'A' }, sessions: [{ date: '2026-03-02', title: 'x', discipline: 'potenziamento', sheet: 4 }] }).sessions[0].sheetSlots).toEqual([4])
+    expect(parseDb({ athlete: { name: 'A' }, sessions: [{ date: '2026-03-02', title: 'x', discipline: 'potenziamento', sheetSlots: [4, 1, 9] }] }).sessions[0].sheetSlots).toEqual([1, 4])
+    expect([undefined, [], [7], 3, [3, 3, 2]].map(parseSlots)).toEqual([undefined, undefined, undefined, [3], [2, 3]])
   })
 })
 
@@ -259,9 +263,9 @@ describe('discipline, obiettivo dei fondi e schede di potenziamento', () => {
   })
   it('obiettivo e scheda della sessione si leggono e si ripuliscono', () => {
     const s = parseSession(raw({ discipline: 'fondo_lento', target: { distance: ' 10 km ', pace: '6:00 /km', x: 1 }, sheet: 2 }))!
-    expect(s.target).toEqual({ distance: '10 km', pace: '6:00 /km' }); expect(s.sheet).toBe(2)
+    expect(s.target).toEqual({ distance: '10 km', pace: '6:00 /km' }); expect(s.sheetSlots).toEqual([2])
     const t = parseSession(raw({ target: { distance: '' }, sheet: 7 }))!
-    expect(t.target).toBeUndefined(); expect(t.sheet).toBeUndefined()
+    expect(t.target).toBeUndefined(); expect(t.sheetSlots).toBeUndefined()
   })
   it('le schede condivise: poste, sostituite, tolte con lapide, unite tra copie', () => {
     const tpl = { id: 'tpl-1', name: 'Gambe', discipline: 'potenziamento' as const, coachNotes: 'n', blocks: [{ id: 'b1', phase: 'main' as const, title: 'Squat', sets: '4' }], updatedAt: '' }

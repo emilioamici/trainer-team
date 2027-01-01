@@ -336,7 +336,8 @@ export class Engine {
       for (const s of next.sessions) {
         if (!s.sheetRow) continue
         const p = prevByRow.get(s.sheetRow)
-        if (!p || p.status !== s.status || p.logUpdatedAt !== s.logUpdatedAt || JSON.stringify(p.feedback) !== JSON.stringify(s.feedback)) {
+        // solo esito e feedback vanno nel foglio: la scelta delle schede (logUpdatedAt cambia) resta nell'app e non deve svuotare le colonne C:F
+        if (!p || p.status !== s.status || JSON.stringify(p.feedback) !== JSON.stringify(s.feedback)) {
           this.dirtySheetRows.add(s.sheetRow)
           dirtyChanged = true
         }

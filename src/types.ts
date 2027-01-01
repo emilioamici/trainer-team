@@ -36,7 +36,7 @@ export interface WorkoutFeedback {
   phases?: Partial<Record<'warmup' | 'main' | 'cooldown', PhaseResult>>
   strava?: boolean // distanza, durata e passo importati da Strava
   splits?: Split[] // giri/ripetute importati da Strava (corse non a intervalli o totali)
-  sheet?: SheetSlot // potenziamento: scheda eseguita dall'atleta (se il coach non ne ha assegnata una)
+  sheetSlots?: SheetSlot[] // potenziamento: schede eseguite dall'atleta (se il coach non ne ha assegnate)
   durationMin?: number
   distanceKm?: number
   avgPace?: string
@@ -73,10 +73,10 @@ export interface WorkoutSession {
   blocks: WorkoutBlock[]
   /** obiettivo dei fondi (corsa continua) */
   target?: RunTarget
-  /** potenziamento: quale scheda (1, 2, 3) condivisa con l'atleta */
-  sheet?: SheetSlot
-  /** potenziamento senza scheda del coach: la scheda che l'atleta sceglie di fare (parte «log», la scrive l'atleta) */
-  chosenSheet?: SheetSlot
+  /** potenziamento: quali schede (1-5, anche più di una, es. attivazione + giorno 1 + scarico) condivise con l'atleta */
+  sheetSlots?: SheetSlot[]
+  /** potenziamento senza schede del coach: le schede che l'atleta sceglie di fare (parte «log», la scrive l'atleta) */
+  chosenSlots?: SheetSlot[]
   coachNotes: string
   createdBy: UserRole
   // parte "piano" (coach/autore) e parte "log" (atleta) hanno marche temporali separate:

@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.110',
+    date: '2027-01-01',
+    title: { it: 'Più schede nello stesso giorno di potenziamento', en: 'Several sheets on the same strength day' },
+    items: [
+      { it: 'Nei giorni di potenziamento puoi scegliere più schede insieme (es. Attivazione + Giorno 1 + Scarico): le vedi una sotto l’altra e il timer le fa tutte.', en: 'On strength days you can pick several sheets together (e.g. Activation + Day 1 + Cool down): they show one below the other and the timer runs them all.' },
+      { it: 'Con il Google Sheet del coach la scheda scelta non sparisce più dopo la sincronizzazione, e scegliere una scheda non svuota più la riga del foglio.', en: 'With the coach’s Google Sheet the chosen sheet no longer disappears after syncing, and picking a sheet no longer clears the sheet row.' },
+    ],
+  },
+  {
     version: '2.0.109',
     date: '2027-01-01',
     title: { it: 'Impostazioni e sincronizzazione in alto a destra', en: 'Settings and sync at the top right' },
