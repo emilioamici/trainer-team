@@ -6,7 +6,7 @@ import { clock, plannedKm } from '../lib/stravaMap'
 import { StravaBadge, StravaLogo } from './StravaBadge'
 import { useEngine } from '../state/store'
 import { stravaAvailable } from '../services/stravaService'
-import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isGoal, isRun, sheetOf, sheetSlotOf, timerBlocksOf, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
+import { DISCIPLINES, DISCIPLINE_ORDER, FEELS, INTERVAL_PHASES, isFondo, isGoal, isRun, sheetsLabel, sheetsOf, timerBlocksOf, PHASES, PHASE_ORDER, STATUS_BADGE, STATUS_LABEL } from '../lib/disciplines'
 import { fmtLong } from '../lib/dates'
 import { parseNum, saveFile } from '../lib/files'
 import { fitFilesFor, type FitFile } from '../lib/fit'
@@ -14,12 +14,12 @@ import { fitFilesFor, type FitFile } from '../lib/fit'
 export const saveFit = (f: FitFile) => void saveFile(f.fileName, new Blob([f.bytes as BlobPart], { type: 'application/octet-stream' }), 'application/octet-stream')
 export const fitLabels = () => ({ fondo: t('Scarica .fit'), warmup: t('Warm up .fit'), main: t('Main set .fit'), cooldown: t('Cool down .fit') })
 import { uid } from '../lib/ids'
-import { applyTemplate, parseTarget, SHEET_SLOTS, sheetFromTemplate } from '../lib/db'
+import { applyTemplate, parseSlots, parseTarget, SHEET_SLOTS, sheetFromTemplate } from '../lib/db'
 import { groupBlocks } from '../lib/timer'
 import { EXERCISE_CATEGORIES, searchExercises, type ExerciseCategory, type ExerciseItem } from '../lib/exercises'
 import type { Discipline, RunTarget, SessionStatus, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession, WorkoutTemplate } from '../types'
 import { TemplatePickerSheet } from './TemplateSheets'
-import { Badge, Confirm, Segmented, SelectField, Sheet, TextArea, TextField } from './ui'
+import { Badge, Chip, Confirm, Segmented, SelectField, Sheet, TextArea, TextField } from './ui'
 
 // ---------- visualizzazione ----------
 const detailPills = (b: WorkoutBlock): string[] => {
@@ -138,14 +138,47 @@ export function SplitsList({ splits }: { splits: Split[] }) {
   )
 }
 
-/** L'atleta sceglie prima quale scheda fare (se il coach non l'ha assegnata): così ha gli esercizi e il timer. */
-export function SheetChooser({ s, sheets, onChoose }: { s: WorkoutSession; sheets: StrengthSheet[]; onChoose: (s: WorkoutSession, slot: SheetSlot | undefined) => void }) {
+/** Scelta di una o più schede (es. attivazione + giorno 1 + scarico): un tocco accende o spegne la scheda. */
+export function SheetPicker({ label, value, options, onChange, testId }: {
+  label: string; value: SheetSlot[]; options: { slot: SheetSlot; name?: string }[]; onChange: (slots: SheetSlot[]) => void; testId?: string
+}) {
+  const toggle = (n: SheetSlot) => onChange(parseSlots(value.includes(n) ? value.filter((x) => x !== n) : [...value, n]) ?? [])
   return (
-    <SelectField label={t('Quale scheda fai?')} value={s.chosenSheet ?? s.feedback?.sheet ?? ''} aria-label={t('Scheda da fare')} data-testid="sheet-chooser"
-      onChange={(e) => onChoose(s, e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
-      <option value="">{t('Nessuna scheda')}</option>
-      {sheets.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
-    </SelectField>
+    <div className="space-y-2" role="group" aria-label={label} data-testid={testId}>
+      <span className="label">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <Chip key={o.slot} selected={value.includes(o.slot)} onClick={() => toggle(o.slot)} className="max-w-full">
+            <span className="truncate">{t('Scheda {n}', { n: o.slot })}{o.name ? ` · ${o.name}` : ''}</span>
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** L'atleta sceglie prima quali schede fare (se il coach non le ha assegnate): così ha gli esercizi e il timer. */
+export function SheetChooser({ s, sheets, onChoose }: { s: WorkoutSession; sheets: StrengthSheet[]; onChoose: (s: WorkoutSession, slots: SheetSlot[] | undefined) => void }) {
+  const value = s.chosenSlots?.length ? s.chosenSlots : s.feedback?.sheetSlots ?? []
+  return <SheetPicker label={t('Quali schede fai?')} testId="sheet-chooser" value={value} options={sheets.map((x) => ({ slot: x.slot, name: x.name }))} onChange={(v) => onChoose(s, v.length ? v : undefined)} />
+}
+
+/** Riquadri delle schede da fare, uno per scheda, con esercizi e timer. */
+export function SheetRefs({ list, onTimer }: { list: { slot: SheetSlot; sheet?: StrengthSheet }[]; onTimer?: (ids: string[]) => void }) {
+  return (
+    <>
+      {list.map(({ slot, sheet }) => (
+        <div key={slot} className="rounded-2xl border border-outline-variant bg-surface p-3" data-testid="sheet-ref">
+          <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warning" />{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
+          {sheet ? (
+            <div className="mt-2 space-y-2">
+              {sheet.notes && <p className="text-xs text-on-surface-variant whitespace-pre-wrap">{sheet.notes}</p>}
+              <BlockList blocks={sheet.blocks} onTimer={onTimer} />
+            </div>
+          ) : <p className="mt-1 text-xs text-on-surface-variant">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -180,7 +213,7 @@ export function FeedbackSummary({ fb, status, sheets }: { fb: WorkoutFeedback | 
           </span>
         )}
       </p>
-      {fb?.sheet && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="text-warning" />{t('Scheda eseguita')}: {t('Scheda {n}', { n: fb.sheet })}{sheets?.find((x) => x.slot === fb.sheet) ? ` · ${sheets.find((x) => x.slot === fb.sheet)?.name}` : ''}</p>}
+      {!!fb?.sheetSlots?.length && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold" data-testid="fb-sheet"><Dumbbell size={13} className="shrink-0 text-warning" />{fb.sheetSlots.length > 1 ? t('Schede eseguite') : t('Scheda eseguita')}: {sheetsLabel(fb.sheetSlots.map((slot) => ({ slot, sheet: sheets?.find((x) => x.slot === slot) })))}</p>}
       {bits.length > 0 && <p className="mt-1.5 text-on-surface-variant">{bits.join(' · ')}{fb?.strava && <> <StravaBadge /></>}</p>}
       {fb?.splits && <div className="mt-1.5"><SplitsList splits={fb.splits} /></div>}
       {fb?.phases && <div className="mt-1.5"><PhasesLine phases={fb.phases} /></div>}
@@ -247,7 +280,7 @@ interface DetailProps {
   /** condivisione dell'allenamento: testo per WhatsApp, copia del testo, PDF da stampare */
   sheets?: StrengthSheet[]
   /** atleta: sceglie la scheda da fare quando il coach non l'ha assegnata */
-  onChooseSheet?: (s: WorkoutSession, slot: SheetSlot | undefined) => void
+  onChooseSheet?: (s: WorkoutSession, slots: SheetSlot[] | undefined) => void
   share?: { whatsapp: (s: WorkoutSession) => void; copy: (s: WorkoutSession) => void; pdf: (s: WorkoutSession) => void; pdfBusy: boolean; pdfReady: boolean; pdfSave: () => void }
 }
 
@@ -272,8 +305,7 @@ export function WorkoutDetail({
   const fitFiles = s ? fitFilesFor(s, fitLabels()) : []
   const run = !!s && isRun(s.discipline)
   const [shareOpen, setShareOpen] = useState(false)
-  const slot = s ? sheetSlotOf(s) : undefined
-  const sheet = s ? sheetOf(s, sheets) : undefined
+  const sheetList = s ? sheetsOf(s, sheets) : []
   const timerCount = s ? timerBlocksOf(s, sheets).length : 0
   const goal = !!s && isGoal(s.discipline)
 
@@ -339,22 +371,12 @@ export function WorkoutDetail({
             )}
 
             {(isFondo(s.discipline) || goal) && <RunTargetView target={s.target} />}
-            {s.discipline === 'potenziamento' && !s.sheet && onChooseSheet && (sheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={sheets!} onChoose={onChooseSheet} />}
-            {s.discipline === 'potenziamento' && slot && (
-              <div className="rounded-2xl border border-outline-variant bg-surface p-3" data-testid="sheet-ref">
-                <p className="flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={14} className="text-warning" />{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
-                {sheet ? (
-                  <div className="mt-2 space-y-2">
-                    {sheet.notes && <p className="text-xs text-on-surface-variant whitespace-pre-wrap">{sheet.notes}</p>}
-                    <BlockList blocks={sheet.blocks} onTimer={onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
-                  </div>
-                ) : <p className="mt-1 text-xs text-on-surface-variant">{t('Il coach non ha ancora condiviso questa scheda.')}</p>}
-              </div>
-            )}
+            {s.discipline === 'potenziamento' && !s.sheetSlots?.length && onChooseSheet && (sheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={sheets!} onChoose={onChooseSheet} />}
+            <SheetRefs list={sheetList} onTimer={onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
 
             {s.blocks.length ? (
               <BlockList blocks={s.blocks} interval={s.discipline === 'corsa_intervalli'} fits={fitFiles} onTimer={!run && onStartTimer ? (ids) => onStartTimer(s, ids) : undefined} />
-            ) : !isFondo(s.discipline) && !goal && !(s.discipline === 'potenziamento' && slot) ? (
+            ) : !isFondo(s.discipline) && !goal && !sheetList.length ? (
               <p className="text-sm text-on-surface-variant">{t('Nessun blocco: aggiungili con Modifica.')}</p>
             ) : null}
 
@@ -935,28 +957,26 @@ function EditorForm({
       )}
 
       {s.discipline === 'potenziamento' && (
-        <SelectField label={t('Scheda')} value={libPick ? `tpl:${libPick.id}` : s.sheet ?? ''}
-          onChange={(e) => {
-            const v = e.target.value
-            if (v.startsWith('tpl:')) {
-              const tpl = library.find((x) => `tpl:${x.id}` === v)
-              const slot = freeSlot
-              if (!tpl || !slot) return
-              setLibPick({ ...sheetFromTemplate(tpl, slot), id: `tpl:${tpl.id}` })
-              setS({ ...s, sheet: slot })
-            } else { setLibPick(null); setS({ ...s, sheet: v ? (Number(v) as SheetSlot) : undefined }) }
-          }}>
-          <option value="">{t('Nessuna scheda')}</option>
-          {SHEET_SLOTS.map((n) => {
-            const sh = sheets?.find((x) => x.slot === n)
-            return <option key={n} value={n}>{t('Scheda {n}', { n })}{sh ? ` · ${sh.name}` : ''}</option>
-          })}
+        <div className="space-y-3" data-testid="session-sheets">
+          <SheetPicker label={t('Schede (anche più di una)')} value={s.sheetSlots ?? []}
+            options={SHEET_SLOTS.map((n) => ({ slot: n, name: libPick?.slot === n ? libPick.name : sheets?.find((x) => x.slot === n)?.name }))}
+            onChange={(v) => { if (libPick && !v.includes(libPick.slot)) setLibPick(null); setS({ ...s, sheetSlots: v.length ? v : undefined }) }} />
           {library.length > 0 && (
-            <optgroup label={t('Dalla libreria (usa un posto libero)')}>
+            <SelectField label={t('Aggiungi dalla libreria')} helper={t('Va in un posto libero tra le schede.')} value={libPick ? libPick.id : ''}
+              onChange={(e) => {
+                const v = e.target.value
+                const slot = freeSlot
+                const tpl = library.find((x) => `tpl:${x.id}` === v)
+                const rest = (s.sheetSlots ?? []).filter((n) => n !== libPick?.slot)
+                if (!tpl || !slot) { setLibPick(null); setS({ ...s, sheetSlots: rest.length ? rest : undefined }); return }
+                setLibPick({ ...sheetFromTemplate(tpl, slot), id: `tpl:${tpl.id}` })
+                setS({ ...s, sheetSlots: parseSlots([...rest, slot]) })
+              }}>
+              <option value="">{t('Nessuna')}</option>
               {library.map((x) => <option key={x.id} value={`tpl:${x.id}`} disabled={!freeSlot && libPick?.id !== `tpl:${x.id}`}>{x.name}</option>)}
-            </optgroup>
+            </SelectField>
           )}
-        </SelectField>
+        </div>
       )}
 
       {s.discipline === 'corsa_intervalli' && <BlocksEditor blocks={s.blocks} onChange={(blocks) => setS({ ...s, blocks })} interval />}
@@ -982,8 +1002,8 @@ function EditorForm({
               title: s.title.trim(),
               blocks: s.discipline === 'fondo_lento' || s.discipline === 'fondo_veloce' || s.discipline === 'fondo_progressivo' ? [] : cleanSupersets(s.blocks.filter((b) => b.title.trim() || b.notes || b.duration || b.load || b.distance || b.pace || b.sets)),
               target: isFondo(s.discipline) ? parseTarget(s.target) : undefined,
-              sheet: s.discipline === 'potenziamento' ? s.sheet : undefined,
-            }, s.discipline === 'potenziamento' && libPick && s.sheet === libPick.slot ? { ...libPick, id: `sheet-${libPick.slot}` } : undefined)
+              sheetSlots: s.discipline === 'potenziamento' ? parseSlots(s.sheetSlots) : undefined,
+            }, s.discipline === 'potenziamento' && libPick && s.sheetSlots?.includes(libPick.slot) ? { ...libPick, id: `sheet-${libPick.slot}` } : undefined)
             onClose()
           }}
         >
@@ -1030,8 +1050,8 @@ function FeedbackForm({
   sheets?: StrengthSheet[]
 }) {
   const fb = s.feedback
-  const [doneSheet, setDoneSheet] = useState<SheetSlot | undefined>(fb?.sheet ?? s.chosenSheet)
-  const askSheet = s.discipline === 'potenziamento' && !s.sheet && (sheets?.length ?? 0) > 0
+  const [doneSlots, setDoneSlots] = useState<SheetSlot[]>(fb?.sheetSlots ?? s.chosenSlots ?? [])
+  const askSheet = s.discipline === 'potenziamento' && !s.sheetSlots?.length && (sheets?.length ?? 0) > 0
   const [status, setStatus] = useState<SessionStatus>(s.status === 'planned' ? 'done' : s.status)
   const [dur, setDur] = useState((fb?.durationMin ?? defaultDurationMin)?.toString() ?? '')
   const [rpe, setRpe] = useState<number | undefined>(fb?.rpe)
@@ -1065,7 +1085,7 @@ function FeedbackForm({
       durationMin: skipped ? undefined : parseNum(dur),
       distanceKm: skipped ? undefined : run ? parseNum(km) : fb?.distanceKm,
       avgPace: skipped ? undefined : run ? pace.trim() || undefined : fb?.avgPace,
-      ...(askSheet && !skipped && doneSheet ? { sheet: doneSheet } : {}),
+      ...(askSheet && !skipped && doneSlots.length ? { sheetSlots: doneSlots } : {}),
       rpe: skipped ? undefined : rpe,
       feel,
       comment: comment.trim() || undefined,
@@ -1089,10 +1109,7 @@ function FeedbackForm({
       {!skipped && (
         <>
           {askSheet && (
-            <SelectField label={t('Quale scheda hai fatto?')} value={doneSheet ?? ''} onChange={(e) => setDoneSheet(e.target.value ? (Number(e.target.value) as SheetSlot) : undefined)}>
-              <option value="">{t('Nessuna scheda')}</option>
-              {sheets?.map((x) => <option key={x.slot} value={x.slot}>{t('Scheda {n}', { n: x.slot })} · {x.name}</option>)}
-            </SelectField>
+            <SheetPicker label={t('Quali schede hai fatto?')} testId="fb-sheet-picker" value={doneSlots} options={(sheets ?? []).map((x) => ({ slot: x.slot, name: x.name }))} onChange={setDoneSlots} />
           )}
           {run && (
             <div className="space-y-2" data-testid="run-feedback">

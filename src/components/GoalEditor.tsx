@@ -45,7 +45,7 @@ function GoalForm({ initial, onClose, onSave }: { initial: WorkoutSession; onClo
       <div className="flex gap-2 pt-1">
         <button type="button" className="btn btn-tonal flex-1" onClick={onClose}>{t('Annulla')}</button>
         <button type="button" className="btn btn-filled flex-1" disabled={!valid} onClick={() => {
-          onSave({ ...s, title: s.title.trim(), blocks: [], target: parseTarget(s.target), sheet: undefined })
+          onSave({ ...s, title: s.title.trim(), blocks: [], target: parseTarget(s.target), sheetSlots: undefined })
           onClose()
         }}>{t('Salva')}</button>
       </div>

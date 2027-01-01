@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { t } from '../i18n'
-import { blankGoal, blankSession, duplicateSession, putSheet, removeSession, setChosenSheet, setLog, upsertSession } from '../lib/db'
+import { blankGoal, blankSession, duplicateSession, putSheet, removeSession, setChosenSlots, setLog, upsertSession } from '../lib/db'
 import { isGoal, timerBlocksOf } from '../lib/disciplines'
 import { AddChoiceSheet, GoalEditor } from './GoalEditor'
 import { StravaImportSheet } from './StravaImport'
@@ -81,7 +81,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           canEdit={canEdit || (!!detail && isGoal(detail.discipline) && canLog)}
           canLog={canLog}
           onEdit={(s) => { setDetailId(null); if (isGoal(s.discipline)) setGoal(s); else setEditing(s) }}
-          onChooseSheet={canLog ? (s, slot) => { if (src) e.mutate(src.id, (d) => setChosenSheet(d, s.id, slot, e.by())) } : undefined}
+          onChooseSheet={canLog ? (s, slots) => { if (src) e.mutate(src.id, (d) => setChosenSlots(d, s.id, slots, e.by())) } : undefined}
           onFeedback={(s) => { setDetailId(null); setFbMin(undefined); setFbId(s.id) }}
           share={share}
           sheets={db?.strengthSheets}

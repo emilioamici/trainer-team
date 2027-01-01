@@ -4,12 +4,12 @@ import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { StravaBadge, StravaLogo } from '../components/StravaBadge'
 import { BlockList, FeedbackSummary, RunTargetView, SheetChooser, fitLabels, saveFit } from '../components/Workout'
-import { setChosenSheet } from '../lib/db'
+import { setChosenSlots } from '../lib/db'
 import { useWorkoutSheets } from '../components/WorkoutSheets'
 import { Mascot } from '../components/Mascot'
 import { Badge, EmptyState, PageHeader } from '../components/ui'
 import { fitFilesFor } from '../lib/fit'
-import { DISCIPLINES, isFondo, isGoal, isRun, sheetOf, sheetSlotOf, STATUS_BADGE, STATUS_LABEL, timerBlocksOf } from '../lib/disciplines'
+import { DISCIPLINES, isFondo, isGoal, isRun, sheetsOf, STATUS_BADGE, STATUS_LABEL, timerBlocksOf } from '../lib/disciplines'
 import { addDays, fmtDay, fmtLong, todayISO, weekDays, weekStart } from '../lib/dates'
 import type { WorkoutSession } from '../types'
 
@@ -57,13 +57,13 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         {s.coachNotes && <p className="rounded-md bg-secondary-container px-3 py-2 text-body-medium text-on-secondary-container"><span className="font-semibold">{t('Note del coach')}: </span>{s.coachNotes}</p>}
         {(isFondo(s.discipline) || isGoal(s.discipline)) && <RunTargetView target={s.target} />}
         {isFondo(s.discipline) && fitFilesFor(s, fitLabels()).map((f) => <button key={f.fileName} type="button" className="btn btn-tonal !h-9 !px-3 !text-label-medium" onClick={() => saveFit(f)}><Download size={14} />{f.label}</button>)}
-        {s.discipline === 'potenziamento' && !s.sheet && canLog && (db.strengthSheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={db.strengthSheets!} onChoose={(x, slot) => e.mutate(src.id, (d) => setChosenSheet(d, x.id, slot, e.by()))} />}
-        {sheetSlotOf(s) && (
-          <div className="card-outlined px-3 py-2.5" data-testid="sheet-ref">
-            <p className="text-title-small text-on-surface">{t('Scheda {n}', { n: sheetSlotOf(s)! })}{sheetOf(s, db.strengthSheets) ? ` · ${sheetOf(s, db.strengthSheets)!.name}` : ''}</p>
-            {sheetOf(s, db.strengthSheets) && <div className="mt-2"><BlockList blocks={sheetOf(s, db.strengthSheets)!.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} /></div>}
+        {s.discipline === 'potenziamento' && !s.sheetSlots?.length && canLog && (db.strengthSheets?.length ?? 0) > 0 && <SheetChooser s={s} sheets={db.strengthSheets!} onChoose={(x, slots) => e.mutate(src.id, (d) => setChosenSlots(d, x.id, slots, e.by()))} />}
+        {sheetsOf(s, db.strengthSheets).map(({ slot, sheet }) => (
+          <div key={slot} className="card-outlined px-3 py-2.5" data-testid="sheet-ref">
+            <p className="text-title-small text-on-surface">{t('Scheda {n}', { n: slot })}{sheet ? ` · ${sheet.name}` : ''}</p>
+            {sheet && <div className="mt-2"><BlockList blocks={sheet.blocks} onTimer={canLog || canEdit ? (ids) => sheets.openTimer(s, ids) : undefined} /></div>}
           </div>
-        )}
+        ))}
         <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} fits={fitFilesFor(s, fitLabels())} onTimer={(canLog || canEdit) && !isRun(s.discipline) ? (ids) => sheets.openTimer(s, ids) : undefined} />
         <FeedbackSummary fb={s.feedback} status={s.status} sheets={db.strengthSheets} />
         <div className="flex flex-wrap gap-2">

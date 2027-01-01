@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newAthlete, newDb, parseDb } from './db'
 import { doneColorOf, formatFeedbackRow, mergeSheetSessions, parseCellDate, parseGymSheet, parseProgramSheet, serialToIso } from './sheetDb'
+import type { SheetSlot } from '../types'
 
 describe('sheetDb', () => {
   it('converte i seriali data di Google Sheets in YYYY-MM-DD', () => {
@@ -207,5 +208,13 @@ describe('sheetDb', () => {
     const cleared = mergeSheetSessions([{ ...first[0], status: 'done', feedback: { loggedAt: '' } }], parseProgramSheet('Programma 2027', rows).sessions, new Set())
     expect(cleared.sessions[0].status).toBe('planned')
     expect(cleared.rescueRows).toEqual([])
+  })
+  it('le schede scelte dall’atleta (non stanno nel foglio) restano dopo la rilettura', () => {
+    const rows = [['Amici Emilio'], ['Data', 'Allenamento previsto', 'Allenamento svolto', 'Passi al km', 'Sensazioni generali', 'Note per il coach', 'Q previsti km'],
+      [46388, 'Potenziamento palestra']]
+    const first = parseProgramSheet('Programma 2027', rows).sessions
+    const chosen = [{ ...first[0], chosenSlots: [1, 2, 4] as SheetSlot[] }]
+    expect(mergeSheetSessions(chosen, parseProgramSheet('Programma 2027', rows).sessions, new Set()).sessions[0].chosenSlots).toEqual([1, 2, 4])
+    expect(mergeSheetSessions(first, parseProgramSheet('Programma 2027', rows).sessions, new Set()).sessions[0].chosenSlots).toBeUndefined()
   })
 })

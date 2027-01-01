@@ -3,7 +3,7 @@ import { locale, T, t } from '../i18n'
 import type { Discipline, TrainingPlanDatabase, WorkoutBlock, WorkoutSession } from '../types'
 import { addDays, fmtDay, weekStart } from './dates'
 import { focusText } from './labels'
-import { DISCIPLINES, FEELS, PHASE_ORDER, STATUS_LABEL, printBlocks, phaseNames, sheetOf } from './disciplines'
+import { DISCIPLINES, FEELS, PHASE_ORDER, STATUS_LABEL, printBlocks, phaseNames, sheetsOf } from './disciplines'
 import { plannedKm } from './stravaMap'
 import { groupBlocks } from './timer'
 
@@ -239,12 +239,9 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
     const out: Row[] = []
     const push = (r: Omit<Row, 'h' | 's'>, extra = 0) => out.push({ ...r, s, h: Math.max(...Object.values(r.cells).map(lineHeight), 0) + PY * 2 + extra })
     push({ cells: { ex: cell(s.title || t('Senza titolo'), 'ex', 9 * K, { bold: true }) } })
-    const sheet = sheetOf(s, db.strengthSheets)
-    const blocks = [...printBlocks(s), ...(sheet?.blocks ?? []).map((b) => ({ ...b, phase: b.phase ?? 'main' }))]
-    const phases = PHASE_ORDER.filter((ph) => blocks.some((b) => b.phase === ph))
-    for (const ph of phases) {
-      if (phases.length > 1 || ph !== 'main') push({ cells: { ex: cell(t(phaseNames(s.discipline)[ph]).toUpperCase(), 'ex', 6.5 * K, { bold: true, color: MUTED }) } }, -0.8)
-      for (const g of groupBlocks(blocks.filter((b) => b.phase === ph))) {
+    const header = (label: string) => push({ cells: { ex: cell(label.toUpperCase(), 'ex', 6.5 * K, { bold: true, color: MUTED }) } }, -0.8)
+    const pushBlocks = (list: WorkoutBlock[]) => {
+      for (const g of groupBlocks(list)) {
         g.forEach((b, i) => {
           const tag = g.length > 1 ? `${String.fromCharCode(65 + (i % 26))}1` : undefined
           const c = blockCells(b)
@@ -256,6 +253,19 @@ export async function buildPlanPdf(db: TrainingPlanDatabase, opts: PlanPdfOption
           if (notes.length) out[out.length - 1]!.notes = notes
         })
       }
+    }
+    // le schede da fare (anche più di una, es. attivazione + giorno 1 + scarico): ognuna con il suo titolo, dopo i blocchi dell'allenamento
+    const sheetList = sheetsOf(s, db.strengthSheets).filter((x) => x.sheet?.blocks.length)
+    const shown = new Set(sheetList.map((x) => `${s.id}-sheet-${x.slot}`))
+    const blocks = printBlocks(s).filter((b) => !shown.has(b.id))
+    const phases = PHASE_ORDER.filter((ph) => blocks.some((b) => b.phase === ph))
+    for (const ph of phases) {
+      if (phases.length > 1 || ph !== 'main' || sheetList.length) header(t(phaseNames(s.discipline)[ph]))
+      pushBlocks(blocks.filter((b) => b.phase === ph))
+    }
+    for (const { slot, sheet } of sheetList) {
+      if (sheetList.length > 1 || blocks.length) header(`${t('Scheda {n}', { n: slot })} · ${sheet!.name}`)
+      pushBlocks(PHASE_ORDER.flatMap((ph) => sheet!.blocks.filter((b) => (b.phase ?? 'main') === ph)))
     }
     if (s.coachNotes.trim()) push({ span: true, box: 'note', cells: { ex: { lines: wrap(`${t('Note del coach')}: ${s.coachNotes.trim()}`, 7.5 * K, CW - COL_W.day - COL_W.focus - PX * 4, 'italic'), fs: 7.5 * K, italic: true, color: [70, 76, 86] } } }, 1.4)
     const f = opts.withFeedback ? feedbackSummary(s) : null

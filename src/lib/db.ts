@@ -136,7 +136,7 @@ export const parseFeedback = (raw: unknown): WorkoutFeedback | null => {
   return {
     phases: parsePhases(raw.phases),
     ...(raw.strava === true ? { strava: true } : {}),
-    ...(parseSlot(raw.sheet) ? { sheet: parseSlot(raw.sheet) } : {}),
+    ...(parseSlots(raw.sheetSlots ?? raw.sheet) ? { sheetSlots: parseSlots(raw.sheetSlots ?? raw.sheet) } : {}),
     ...(parseSplits(raw.splits) ? { splits: parseSplits(raw.splits) } : {}),
     durationMin: num(raw.durationMin), distanceKm: num(raw.distanceKm), avgPace: opt(raw.avgPace),
     rpe: rpe === undefined ? undefined : Math.min(10, Math.max(1, Math.round(rpe))),
@@ -154,6 +154,12 @@ export const parseTarget = (raw: unknown): RunTarget | undefined => {
 }
 export const SHEET_SLOTS: SheetSlot[] = [1, 2, 3, 4, 5]
 export const parseSlot = (v: unknown): SheetSlot | undefined => (SHEET_SLOTS.find((n) => n === v))
+/** Una o più schede (1-5): accetta anche il vecchio formato con un solo numero. In ordine, senza doppioni; undefined se nessuna. */
+export const parseSlots = (v: unknown): SheetSlot[] | undefined => {
+  const list = (Array.isArray(v) ? v : [v]).map(parseSlot).filter((x): x is SheetSlot => !!x)
+  const out = SHEET_SLOTS.filter((n) => list.includes(n))
+  return out.length ? out : undefined
+}
 
 export const parseSheet = (raw: unknown): StrengthSheet | null => {
   if (!isObj(raw)) return null
@@ -169,8 +175,8 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
   const blocks = Array.isArray(raw.blocks) ? raw.blocks.map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
   const attendance = Array.isArray(raw.attendance) ? raw.attendance.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : undefined
   const target = parseTarget(raw.target)
-  const sheet = parseSlot(raw.sheet)
-  const chosenSheet = parseSlot(raw.chosenSheet)
+  const sheetSlots = parseSlots(raw.sheetSlots ?? raw.sheet) // «sheet»: un solo numero, prima della 2.0.111
+  const chosenSlots = parseSlots(raw.chosenSlots ?? raw.chosenSheet)
   return {
     id: str(raw.id) || uid('s-'),
     date: str(raw.date),
@@ -178,8 +184,8 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
     discipline: parseDiscipline(raw.discipline),
     blocks,
     ...(target ? { target } : {}),
-    ...(sheet ? { sheet } : {}),
-    ...(chosenSheet ? { chosenSheet } : {}),
+    ...(sheetSlots ? { sheetSlots } : {}),
+    ...(chosenSlots ? { chosenSlots } : {}),
     coachNotes: str(raw.coachNotes),
     createdBy: raw.createdBy === 'athlete' ? 'athlete' : 'coach',
     planUpdatedAt: str(raw.planUpdatedAt) || base,
@@ -295,7 +301,7 @@ export const mergeSession = (a: WorkoutSession, b: WorkoutSession): WorkoutSessi
   const log = newerOrEqual(a.logUpdatedAt, b.logUpdatedAt) ? a : b
   return {
     ...plan,
-    status: log.status, feedback: log.feedback, logUpdatedAt: log.logUpdatedAt, chosenSheet: log.chosenSheet,
+    status: log.status, feedback: log.feedback, logUpdatedAt: log.logUpdatedAt, chosenSlots: log.chosenSlots,
     attendance: newerOrEqual(a.planUpdatedAt, b.planUpdatedAt) ? (a.attendance ?? b.attendance) : (b.attendance ?? a.attendance),
     updatedAt: a.updatedAt > b.updatedAt ? a.updatedAt : b.updatedAt,
   }
@@ -386,10 +392,11 @@ export const setLog = (db: TrainingPlanDatabase, id: string, status: SessionStat
   }
 }
 
-/** L'atleta sceglie quale scheda fare (parte «log»: non tocca il piano del coach). */
-export const setChosenSheet = (db: TrainingPlanDatabase, id: string, slot: SheetSlot | undefined, by: string): TrainingPlanDatabase => {
+/** L'atleta sceglie quali schede fare, anche più di una (parte «log»: non tocca il piano del coach). */
+export const setChosenSlots = (db: TrainingPlanDatabase, id: string, slots: SheetSlot[] | undefined, by: string): TrainingPlanDatabase => {
   const now = nowISO()
-  return { ...db, meta: touch(db, by), sessions: db.sessions.map((s) => (s.id === id ? { ...s, chosenSheet: slot, logUpdatedAt: now, updatedAt: now } : s)) }
+  const chosenSlots = parseSlots(slots)
+  return { ...db, meta: touch(db, by), sessions: db.sessions.map((s) => (s.id === id ? { ...s, chosenSlots, logUpdatedAt: now, updatedAt: now } : s)) }
 }
 
 /** Nuovo obiettivo (per ora solo «gara») nel giorno indicato. */
@@ -445,7 +452,7 @@ export const duplicateSession = (s: WorkoutSession, date: string): WorkoutSessio
   const ss = new Map<string, string>()
   const remap = (id?: string) => (id ? (ss.get(id) ?? (ss.set(id, uid('ss-')), ss.get(id)!)) : undefined)
   return {
-    ...s, id: uid('s-'), date, status: 'planned', feedback: null, chosenSheet: undefined,
+    ...s, id: uid('s-'), date, status: 'planned', feedback: null, chosenSlots: undefined,
     blocks: s.blocks.map((b) => ({ ...b, id: uid('b-'), ...(b.supersetId ? { supersetId: remap(b.supersetId) } : {}) })), planUpdatedAt: now, logUpdatedAt: now, updatedAt: now,
   }
 }

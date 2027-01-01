@@ -31,15 +31,20 @@ export const isGoal = (d: Discipline) => d === 'gara'
 /** Tipi di obiettivo (per ora solo la gara). */
 export const GOAL_KINDS: { id: Discipline; label: string }[] = [{ id: 'gara', label: T('Gara') }]
 
-/** Scheda da fare: quella assegnata dal coach, altrimenti quella scelta dall'atleta (prima o nel feedback). */
-export const sheetSlotOf = (s: WorkoutSession): SheetSlot | undefined =>
-  s.discipline === 'potenziamento' ? s.sheet ?? s.chosenSheet ?? s.feedback?.sheet : undefined
-export const sheetOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): StrengthSheet | undefined => {
-  const slot = sheetSlotOf(s)
-  return slot ? sheets?.find((x) => x.slot === slot) : undefined
+/** Schede da fare (anche più di una): quelle assegnate dal coach, altrimenti quelle scelte dall'atleta (prima o nel feedback). */
+export const sheetSlotsOf = (s: WorkoutSession): SheetSlot[] => {
+  if (s.discipline !== 'potenziamento') return []
+  const pick = (x?: SheetSlot[]) => (x?.length ? x : undefined)
+  return pick(s.sheetSlots) ?? pick(s.chosenSlots) ?? pick(s.feedback?.sheetSlots) ?? []
 }
-/** Blocchi per il timer: quelli dell'allenamento più quelli della scheda da fare. */
-export const timerBlocksOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): WorkoutBlock[] => [...s.blocks, ...(sheetOf(s, sheets)?.blocks ?? [])]
+/** Le schede da fare, nell'ordine dei posti (es. attivazione, giorno 1, scarico); `slot` senza scheda salvata: solo il numero. */
+export const sheetsOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): { slot: SheetSlot; sheet?: StrengthSheet }[] =>
+  sheetSlotsOf(s).map((slot) => ({ slot, sheet: sheets?.find((x) => x.slot === slot) }))
+/** Blocchi per il timer: quelli dell'allenamento più quelli delle schede da fare. */
+export const timerBlocksOf = (s: WorkoutSession, sheets: StrengthSheet[] | undefined): WorkoutBlock[] => [...s.blocks, ...sheetsOf(s, sheets).flatMap((x) => x.sheet?.blocks ?? [])]
+/** «Scheda 1 · Attivazione + Scheda 2 · Giorno 1». */
+export const sheetsLabel = (list: { slot: SheetSlot; sheet?: StrengthSheet }[]): string =>
+  list.map((x) => `${t('Scheda {n}', { n: x.slot })}${x.sheet ? ` · ${x.sheet.name}` : ''}`).join(' + ')
 
 export const PHASES: Record<Phase, string> = {
   warmup: T('Riscaldamento'),
@@ -83,6 +88,6 @@ export const printBlocks = (s: WorkoutSession): WorkoutBlock[] => {
   if ((isFondo(s.discipline) || s.discipline === 'gara') && s.target && (s.target.distance || s.target.duration || s.target.pace)) {
     extra.push({ id: `${s.id}-target`, phase: 'main', title: t('Obiettivo'), ...(s.target.distance ? { distance: s.target.distance } : {}), ...(s.target.duration ? { duration: s.target.duration } : {}), ...(s.target.pace ? { pace: s.target.pace } : {}) })
   }
-  if (s.discipline === 'potenziamento' && s.sheet) extra.push({ id: `${s.id}-sheet`, phase: 'main', title: t('Scheda {n}', { n: s.sheet }) })
+  if (s.discipline === 'potenziamento') for (const n of s.sheetSlots ?? []) extra.push({ id: `${s.id}-sheet-${n}`, phase: 'main', title: t('Scheda {n}', { n }) })
   return [...extra, ...s.blocks]
 }

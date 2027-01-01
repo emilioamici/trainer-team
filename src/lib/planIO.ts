@@ -1,6 +1,6 @@
 import type { Source, TrainingPlanDatabase, WorkoutSession } from '../types'
 import { addDays, nowISO } from './dates'
-import { parseDiscipline, parseBlock, parseFeedback, parseSlot, parseTarget } from './db'
+import { parseDiscipline, parseBlock, parseFeedback, parseSlots, parseTarget } from './db'
 import { T } from '../i18n'
 import { uid } from './ids'
 
@@ -33,7 +33,7 @@ export const exportPlan = (db: TrainingPlanDatabase, opts: { from?: string; to?:
     exportedAt: nowISO(),
     athlete: db.athlete.name,
     sessions: list.map((s) => ({
-      date: s.date, title: s.title, discipline: s.discipline, ...(s.target ? { target: s.target } : {}), ...(s.sheet ? { sheet: s.sheet } : {}), coachNotes: s.coachNotes, blocks: s.blocks.map((b) => ({ ...b, id: undefined })),
+      date: s.date, title: s.title, discipline: s.discipline, ...(s.target ? { target: s.target } : {}), ...(s.sheetSlots?.length ? { sheets: s.sheetSlots } : {}), coachNotes: s.coachNotes, blocks: s.blocks.map((b) => ({ ...b, id: undefined })),
       ...(opts.withLog ? { status: s.status, feedback: s.feedback } : {}),
     })),
   }
@@ -137,13 +137,13 @@ export const parsePlanFile = (text: string, startMonday: string, by: 'coach' | '
     }
     if (!date) { skipped++; continue }
     const blocks = (Array.isArray(item.blocks) ? item.blocks : []).map(parseBlock).filter((b) => !!b).map((b) => ({ ...b!, id: uid('b-') }))
-    const target = parseTarget(item.target), sheet = parseSlot(item.sheet)
+    const target = parseTarget(item.target), sheetSlots = parseSlots(item.sheets ?? item.sheet)
     const withLog = item.status === 'done' || item.status === 'partial' || item.status === 'skipped'
     out.push({
       id: uid('s-'), date,
       title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Allenamento',
       discipline: parseDiscipline(item.discipline),
-      ...(target ? { target } : {}), ...(sheet ? { sheet } : {}),
+      ...(target ? { target } : {}), ...(sheetSlots ? { sheetSlots } : {}),
       blocks, coachNotes: typeof item.coachNotes === 'string' ? item.coachNotes : '', createdBy: by,
       planUpdatedAt: now, status: withLog ? (item.status as WorkoutSession['status']) : 'planned',
       feedback: withLog ? parseFeedback(item.feedback) : null, logUpdatedAt: now, updatedAt: now,
@@ -156,10 +156,10 @@ export const parsePlanFile = (text: string, startMonday: string, by: 'coach' | '
 export const templatePlan = () => ({
   format: PLAN_FORMAT,
   version: 1,
-  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: fondo_lento, fondo_veloce, fondo_progressivo, corsa_intervalli, potenziamento. Fondi: "target": {"distance","duration","pace"}. Potenziamento: "sheet": da 1 a 5. Fasi: warmup, main, cooldown.',
+  note: 'Modello: "day" va da 1 (lunedì) a 7 (domenica); "week" (facoltativo) sposta in avanti di N settimane. In alternativa usa "date": "AAAA-MM-GG". Discipline ammesse: fondo_lento, fondo_veloce, fondo_progressivo, corsa_intervalli, potenziamento. Fondi: "target": {"distance","duration","pace"}. Potenziamento: "sheets": elenco di schede da 1 a 5 (es. [1, 2, 4]). Fasi: warmup, main, cooldown.',
   sessions: [
     {
-      day: 1, title: 'Potenziamento: scheda 1', discipline: 'potenziamento', sheet: 1,
+      day: 1, title: 'Potenziamento: scheda 1', discipline: 'potenziamento', sheets: [1],
       coachNotes: 'Cura la profondità dello squat e la stabilità.',
       blocks: [
         { phase: 'warmup', title: 'Mobilità anche 90-90 e caviglie', duration: "8'" },
