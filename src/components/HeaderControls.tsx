@@ -4,13 +4,12 @@ import {
   BellRing,
   Check,
   CheckCheck,
+  CircleAlert,
   Cloud,
   CloudOff,
   Dumbbell,
-  Loader2,
   RefreshCw,
   Settings,
-  TriangleAlert,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { timeAgo } from '../lib/dates'
@@ -18,64 +17,76 @@ import { useNotifications, type AppNotification } from '../lib/notifications'
 import { useActive } from './common'
 import { Sheet } from './ui'
 
-export function SyncPill() {
+/**
+ * Stato della sincronizzazione, come in Clean Duo e Money Duo: solo l'icona (il testo è nel tooltip).
+ * Sincronizzato = nuvola con la spunta verde; in corso = frecce che girano; accesso scaduto, offline o errore = cerchio rosso con «!»;
+ * solo sul dispositivo (demo o non collegato) = nuvola barrata; modifiche da inviare = puntino.
+ * Al tocco sincronizza (le frecce girano almeno 600 ms) o, se l'accesso è scaduto, si riconnette.
+ */
+export function SyncButton() {
   const { e, src } = useActive()
   const st = src ? e.statusOf(src.id) : null
   const [spinning, setSpinning] = useState(false)
 
   const isSyncing = st?.status === 'syncing' || spinning
   const isAuthErr = st?.status === 'auth' || e.authState === 'expired'
-  const isOffline = st?.status === 'offline'
+  const isProblem = isAuthErr || st?.status === 'offline' || st?.status === 'error'
+  const isLocal = !st || st.status === 'local'
+  const dirty = !!st && (st.dirty || st.status === 'pending')
+
+  const text = isSyncing
+    ? t('Sync…')
+    : isAuthErr
+      ? t('Riconnetti')
+      : st?.status === 'offline'
+        ? t('Offline')
+        : st?.status === 'error'
+          ? t('Errore di sincronizzazione')
+          : isLocal
+            ? t('Solo su questo dispositivo')
+            : dirty
+              ? t('Modifiche da inviare')
+              : t('Sincronizzato')
 
   const handleClick = async () => {
     if (isAuthErr) {
       e.connect()
       return
     }
+    if (spinning) return
     setSpinning(true)
     try {
-      await e.syncAll()
+      await Promise.all([Promise.resolve(e.syncAll()).catch(() => undefined), new Promise((r) => setTimeout(r, 600))])
     } finally {
-      setTimeout(() => setSpinning(false), 600)
+      setSpinning(false)
     }
   }
 
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={() => void handleClick()}
       data-tour="sync"
       aria-label={t('Sincronizza')}
-      className={`group flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-label-medium transition-colors ${
-        isAuthErr
-          ? 'border-transparent bg-warning-container text-on-warning-container'
-          : isOffline
-            ? 'border-outline-variant bg-surface-container-high text-on-surface-variant'
-            : 'border-outline-variant bg-surface-container-low text-on-surface'
-      }`}
+      title={text}
+      data-status={st?.status ?? 'local'}
+      className="icon-btn"
     >
       {isSyncing ? (
-        <Loader2 size={14} className="animate-spin text-primary" />
-      ) : isAuthErr ? (
-        <TriangleAlert size={14} className="text-on-warning-container" />
-      ) : isOffline ? (
-        <CloudOff size={14} className="text-on-surface-variant" />
+        <RefreshCw size={20} className="animate-spin text-warning" />
+      ) : isProblem ? (
+        <CircleAlert size={20} className="text-error" />
+      ) : isLocal ? (
+        <CloudOff size={20} />
       ) : (
-        <Cloud size={14} className="text-primary" />
+        <span className="relative inline-flex">
+          <Cloud size={20} />
+          <Check size={11} strokeWidth={3.5} className="absolute -bottom-0.5 -right-1 text-success" />
+        </span>
       )}
-      <span className="hidden min-[420px]:inline">
-        {isSyncing
-          ? t('Sync…')
-          : isAuthErr
-            ? t('Riconnetti')
-            : isOffline
-              ? t('Offline')
-              : t('Sync now')}
-      </span>
-      <RefreshCw
-        size={12}
-        className={`opacity-70 transition group-hover:opacity-100 ${isSyncing ? 'animate-spin' : ''}`}
-      />
+      {dirty && !isSyncing && !isProblem && (
+        <span aria-hidden className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning" />
+      )}
     </button>
   )
 }
@@ -131,7 +142,7 @@ export function TopHeader({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <SyncPill />
+      <SyncButton />
       <NotificationBell onClick={onOpenNotifications} />
       <SettingsButton onClick={onOpenSettings} />
     </div>

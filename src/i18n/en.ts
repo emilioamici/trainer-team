@@ -345,7 +345,6 @@ export const en: Record<string, string> = {
   "Su iPhone servono iOS 16.4+ e l’app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).": "On iPhone you need iOS 16.4+ and the app added to the Home Screen (Share → Add to Home Screen).",
   "Successiva": "Next",
   "Svuota": "Clear",
-  "Sync now": "Sync now",
   "Sync…": "Syncing…",
   "T-Drill agilità e cambi di direzione": "T-Drill Agility & Change of Direction",
   "TRX o Panca inclinata": "TRX or Incline Bench",

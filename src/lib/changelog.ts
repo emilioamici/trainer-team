@@ -11,9 +11,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '2.0.109',
     date: '2027-01-01',
-    title: { it: 'Impostazioni in alto a destra', en: 'Settings at the top right' },
+    title: { it: 'Impostazioni e sincronizzazione in alto a destra', en: 'Settings and sync at the top right' },
     items: [
       { it: 'In alto a destra, al posto della mascotte, c’è il pulsante a ingranaggio delle Impostazioni, come nelle altre app.', en: 'At the top right, the mascot is replaced by the gear Settings button, like in other apps.' },
+      { it: 'La sincronizzazione è una sola icona: nuvola con la spunta verde quando è tutto salvato, frecce che girano mentre sincronizza, cerchio rosso se c’è un problema. Toccala per sincronizzare subito.', en: 'Sync is a single icon: a cloud with a green tick when everything is saved, spinning arrows while syncing, a red circle if there is a problem. Tap it to sync right away.' },
     ],
   },
   {
