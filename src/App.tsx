@@ -18,7 +18,6 @@ import Plan from './pages/Plan'
 import Team from './pages/Team'
 import Today from './pages/Today'
 import { captureStrava } from './services/stravaService'
-import { pickSpreadsheet } from './services/googleSheetsService'
 import { useEngine } from './state/store'
 import { WhatsNew } from './components/WhatsNew'
 import { CHANGELOG, type ChangelogEntry } from './lib/changelog'
@@ -85,19 +84,6 @@ export default function App() {
     setTab(next)
   }
 
-  const pickSheetFromBanner = async () => {
-    try {
-      const picked = await pickSpreadsheet()
-      if (picked) {
-        const count = await e.setSpreadsheet(picked.id, picked.name)
-        e.notify(count > 0 ? t('Foglio collegato!') : t('Foglio collegato, ma non trovo allenamenti: servono la colonna «Data» e la colonna «Allenamento previsto» compilate.'), count > 0 ? undefined : 'err')
-      }
-    } catch (err) {
-      e.notify(err instanceof Error ? err.message : t('Impossibile aprire Google Drive. Usa le Impostazioni per incollare il link.'), 'err')
-      setSettingsOpen(true)
-    }
-  }
-
   return (
     <>
       <Background />
@@ -137,25 +123,16 @@ export default function App() {
                       <Mascot who="coach" kind="bust" className="h-12 w-12 shrink-0" />
                       <div className="min-w-0">
                         <div className="text-title-small font-bold">{t('Collega il tuo Google Sheet')}</div>
-                        <div className="text-body-small opacity-90">{t('Scegli il file dal tuo Google Drive per caricare il programma e salvare i feedback.')}</div>
+                        <div className="text-body-small opacity-90">{t('Incolla il link del foglio del coach per caricare il programma e salvare i feedback.')}</div>
                       </div>
                     </div>
-                    <div className="flex shrink-0 gap-2">
-                      <button
-                        type="button"
-                        onClick={pickSheetFromBanner}
-                        className="rounded-full bg-primary px-4 py-2 text-label-large font-bold text-on-primary shadow-sm"
-                      >
-                        {t('Scegli da Drive')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSettingsOpen(true)}
-                        className="rounded-full bg-surface-container-high px-3 py-2 text-label-medium font-semibold text-on-surface"
-                      >
-                        {t('Link')}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsOpen(true)}
+                      className="shrink-0 rounded-full bg-primary px-4 py-2 text-label-large font-bold text-on-primary shadow-sm"
+                    >
+                      {t('Collega')}
+                    </button>
                   </div>
                 )}
                 <AnimatePresence mode="wait" initial={false}>

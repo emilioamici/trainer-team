@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.104',
+    date: '2026-12-31',
+    title: { it: 'Niente selettore di Drive su iPhone', en: 'No Drive picker on iPhone' },
+    items: [
+      { it: 'Il riquadro «Collega il tuo Google Sheet» apre le Impostazioni, dove incolli il link del foglio: non apre più il selettore di Google, che su iPhone dava errore.', en: 'The “Connect your Google Sheet” card opens Settings, where you paste the sheet link: it no longer opens the Google picker, which failed on iPhone.' },
+      { it: 'Su iPhone e iPad il pulsante «Scegli da Google Drive» non compare più: si usa solo il link.', en: 'On iPhone and iPad the “Choose from Google Drive” button is gone: only the link is used.' },
+    ],
+  },
+  {
     version: '2.0.103',
     date: '2026-12-31',
     title: { it: 'Foglio del coach collegabile da iPhone', en: 'Coach sheet can be connected from iPhone' },
