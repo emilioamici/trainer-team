@@ -9,6 +9,14 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.109',
+    date: '2027-01-01',
+    title: { it: 'Impostazioni in alto a destra', en: 'Settings at the top right' },
+    items: [
+      { it: 'In alto a destra, al posto della mascotte, c’è il pulsante a ingranaggio delle Impostazioni, come nelle altre app.', en: 'At the top right, the mascot is replaced by the gear Settings button, like in other apps.' },
+    ],
+  },
+  {
     version: '2.0.108',
     date: '2027-01-01',
     title: { it: 'Fasi degli allenamenti dal foglio del coach', en: 'Workout phases from the coach’s sheet' },

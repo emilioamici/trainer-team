@@ -9,13 +9,13 @@ import {
   Dumbbell,
   Loader2,
   RefreshCw,
+  Settings,
   TriangleAlert,
 } from 'lucide-react'
 import { t } from '../i18n'
 import { timeAgo } from '../lib/dates'
 import { useNotifications, type AppNotification } from '../lib/notifications'
 import { useActive } from './common'
-import { Mascot } from './Mascot'
 import { Sheet } from './ui'
 
 export function SyncPill() {
@@ -106,6 +106,7 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
   )
 }
 
+/** Ingranaggio in alto a destra, ultimo della fila, come in Clean Duo e Money Duo. */
 export function SettingsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -113,9 +114,10 @@ export function SettingsButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       data-tour="settings"
       aria-label={t('Impostazioni')}
-      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-title-small font-semibold text-on-secondary-container"
+      title={t('Impostazioni')}
+      className="icon-btn"
     >
-      <Mascot who="auto" kind="face" className="h-full w-full scale-110 object-cover" />
+      <Settings size={20} />
     </button>
   )
 }
