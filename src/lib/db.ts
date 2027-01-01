@@ -175,7 +175,7 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
   const blocks = Array.isArray(raw.blocks) ? raw.blocks.map(parseBlock).filter((b): b is WorkoutBlock => !!b) : []
   const attendance = Array.isArray(raw.attendance) ? raw.attendance.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : undefined
   const target = parseTarget(raw.target)
-  const sheetSlots = parseSlots(raw.sheetSlots ?? raw.sheet) // «sheet»: un solo numero, prima della 2.0.110
+  const sheetSlots = parseSlots(raw.sheetSlots ?? raw.sheet) // «sheet»: un solo numero, prima della 2.0.111
   const chosenSlots = parseSlots(raw.chosenSlots ?? raw.chosenSheet)
   return {
     id: str(raw.id) || uid('s-'),
