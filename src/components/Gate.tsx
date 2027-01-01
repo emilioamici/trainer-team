@@ -32,7 +32,7 @@ export function Gate({ mode }: { mode: 'login' | 'relogin' }) {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-3 py-1 text-label-small font-bold uppercase tracking-wider text-on-primary-container">
               <Sparkles className="h-3.5 w-3.5" />
-              Trainer Team
+              Training Plan
             </span>
             <h1 className="mt-2 text-headline-small font-bold tracking-tight text-on-surface">
               {mode === 'relogin' ? t('Sessione scaduta') : t('Il tuo allenamento')}

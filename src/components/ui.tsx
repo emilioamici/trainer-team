@@ -17,10 +17,10 @@ export function Background() {
 // ---------- logo ----------
 export function Logo({ className = '' }: { className?: string }) {
   return (
-    <div className={`flex min-w-0 items-center gap-2 ${className}`} role="img" aria-label="Trainer Team">
+    <div className={`flex min-w-0 items-center gap-2 ${className}`} role="img" aria-label="Training Plan">
       <Mascot who="coach" kind="bust" fade className="h-10 w-auto shrink-0" />
       <span className="block truncate text-title-large font-semibold tracking-tight text-on-surface">
-        Trainer <span className="text-primary">Team</span>
+        Training <span className="text-primary">Plan</span>
       </span>
     </div>
   )

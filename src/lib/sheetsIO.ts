@@ -66,7 +66,7 @@ const EXAMPLE = {
 export const buildSheetsPrompt = (lang: 'it' | 'en'): string => {
   const example = JSON.stringify(EXAMPLE, null, 2)
   if (lang === 'en') {
-    return `You convert gym / strength sheets into a JSON file for the app "Trainer Team". I am attaching a file (PDF, Excel, Word, photo, text…) with one or more strength sheets.
+    return `You convert gym / strength sheets into a JSON file for the app "Training Plan". I am attaching a file (PDF, Excel, Word, photo, text…) with one or more strength sheets.
 
 GOAL: read the WHOLE file and reply with ONLY valid JSON (no text before or after, no comments, no markdown), in this format:
 ${example}
@@ -78,7 +78,7 @@ RULES
 4. Warm-up and cool-down exercises go in "warmup" / "cooldown", the rest in "main".
 5. Before replying check: valid JSON, no trailing commas, nothing invented.`
   }
-  return `Converti delle schede di palestra / potenziamento in un file JSON per l'app «Trainer Team». Ti allego un file (PDF, Excel, Word, foto, testo…) con una o più schede di potenziamento.
+  return `Converti delle schede di palestra / potenziamento in un file JSON per l'app «Training Plan». Ti allego un file (PDF, Excel, Word, foto, testo…) con una o più schede di potenziamento.
 
 OBIETTIVO: leggi TUTTO il file e rispondi con SOLO un JSON valido (nessun testo prima o dopo, nessun commento, niente markdown), in questo formato:
 ${example}
