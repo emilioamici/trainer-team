@@ -58,10 +58,12 @@ const REST = /^(riposo|rest|off|recupero|-+)$/i
  *   «Sensazioni generali» è un menu a tendina (Molto buone … Molto negative) e l'RPE va nelle note.
  */
 export type SheetStyle = 'classic' | 'coach2027'
-export const detectSheetStyle = (header: string[]): SheetStyle => (header.some((c) => /svolti\s*km/i.test(c)) ? 'coach2027' : 'classic')
+// basta una delle colonne dei volumi (G «Q previsti km» … N «D+ svolto m»): il foglio va letto almeno fino alla colonna G
+export const detectSheetStyle = (header: string[]): SheetStyle => (header.some((c) => /(previst[io]|svolt[io]|verificat[io])\s*(km|m)\b/i.test(c)) ? 'coach2027' : 'classic')
 
 /** Voci del menu a tendina «Sensazioni generali» del foglio 2027. */
 export const COACH_FEELS: Record<Feel, string> = { great: 'Molto buone', good: 'Buone', ok: 'Discrete', tired: 'Negative', bad: 'Molto negative' }
+const COACH_FEEL_VALUES = new Set(Object.values(COACH_FEELS))
 const coachFeelOf = (colE: string): Feel | undefined => {
   const e = norm(colE)
   // le voci più lunghe prima («Molto buone» contiene «buone»)
@@ -104,7 +106,11 @@ function parseExistingFeedback(colC: string, colD: string, colE: string, colF: s
  * - A1: nome atleta (se presente)
  * - riga intestazione: Data | Allenamento previsto | Allenamento svolto | Passi al km | Sensazioni generali | Note per il coach
  */
-export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athleteName: string; sessions: WorkoutSession[]; style: SheetStyle } {
+/**
+ * `fixRows`: righe (1-based) del foglio 2027 con «Sensazioni generali» fuori dal menu a tendina. Le ha scritte l'app con lo stile
+ * vecchio (a mano Google non lo permette): vanno riscritte nel formato del coach.
+ */
+export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athleteName: string; sessions: WorkoutSession[]; style: SheetStyle; fixRows: number[] } {
   const yearMatch = /\b(20\d{2})\b/.exec(sheetName)
   const fallbackYear = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear()
   let headerRow = -1
@@ -176,7 +182,10 @@ export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athle
     })
   }
 
-  return { athleteName, sessions, style }
+  const fixRows = style === 'coach2027'
+    ? sessions.filter((x) => { const e = txt(rows[(x.sheetRow ?? 0) - 1]?.[colFeel]); return !!e && !COACH_FEEL_VALUES.has(e) }).map((x) => x.sheetRow!)
+    : []
+  return { athleteName, sessions, style, fixRows }
 }
 
 const GYM_SECTION = /^(attivazione|giorno\s*\d+|scheda\s*\w+|scarico|day\s*\d+|warm\s*up|cool\s*down)$/i
@@ -366,3 +375,11 @@ function formatCoach2027Row(s: WorkoutSession): [string, string, string, string]
   const colF = [fb?.rpe ? `RPE ${fb.rpe}/10` : '', fb?.comment?.trim() ?? ''].filter(Boolean).join(' · ')
   return [colC, colD, colE, colF]
 }
+
+/**
+ * Colore del testo di «Allenamento svolto» (regola di Emilio): verde se svolto come da programma, arancione se svolto in parte,
+ * nessun colore (quello del foglio) negli altri casi.
+ */
+export type DoneColor = 'green' | 'orange' | null
+export const doneColorOf = (s: Pick<WorkoutSession, 'status'>): DoneColor => (s.status === 'done' ? 'green' : s.status === 'partial' ? 'orange' : null)
+
