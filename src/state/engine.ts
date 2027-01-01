@@ -13,7 +13,7 @@ import * as drive from '../services/googleDriveService'
 import * as sheets from '../services/googleSheetsService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
-import { doneColorOf, formatFeedbackRow, type SheetStyle } from '../lib/sheetDb'
+import { doneColorOf, formatFeedbackRow, mergeSheetSessions, type SheetStyle } from '../lib/sheetDb'
 import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
@@ -567,34 +567,7 @@ export class Engine {
         this.sheetStyle = payload.style
         LS.set('sheetStyle', payload.style)
         const local = r.db
-        const localByRow = new Map<number, WorkoutSession>()
-        const localById = new Map<string, WorkoutSession>()
-        for (const ls of local.sessions) {
-          if (ls.sheetRow) localByRow.set(ls.sheetRow, ls)
-          localById.set(ls.id, ls)
-        }
-        const mergedSheetSessions: WorkoutSession[] = payload.sessions.map((rs) => {
-          const prev = (rs.sheetRow ? localByRow.get(rs.sheetRow) : undefined) ?? localById.get(rs.id)
-          if (!prev) return rs
-          const keepLocalLog = !!(rs.sheetRow && this.dirtySheetRows.has(rs.sheetRow))
-          const fb = keepLocalLog
-            ? prev.feedback
-            : rs.feedback
-              ? {
-                  ...rs.feedback,
-                  splits: prev.feedback?.splits ?? rs.feedback.splits,
-                  phases: prev.feedback?.phases ?? rs.feedback.phases,
-                  strava: prev.feedback?.strava ?? rs.feedback.strava,
-                }
-              : prev.feedback
-          return {
-            ...rs,
-            status: keepLocalLog ? prev.status : rs.status,
-            feedback: fb,
-            logUpdatedAt: keepLocalLog ? prev.logUpdatedAt : (rs.logUpdatedAt || prev.logUpdatedAt),
-          }
-        })
-        const extraLocal = local.sessions.filter((ls) => !ls.sheetRow)
+        const merged = mergeSheetSessions(local.sessions, payload.sessions, this.dirtySheetRows)
         r.db = {
           ...local,
           athlete: {
@@ -604,13 +577,14 @@ export class Engine {
             mascot: this.athleteMascot,
             updatedAt: nowISO(),
           },
-          sessions: [...mergedSheetSessions, ...extraLocal],
+          sessions: merged.sessions,
           strengthSheets: payload.strengthSheets.length ? payload.strengthSheets : local.strengthSheets,
         }
         r.seq++
         // righe scritte dalle versioni precedenti fuori dalle regole del foglio (es. «Bene · RPE 3/10» nel menu Sensazioni): si riscrivono
-        if (!readOnly && payload.fixRows.length) {
-          for (const row of payload.fixRows) this.dirtySheetRows.add(row)
+        // + feedback rimasti solo sul dispositivo (dati a una copia doppia della seduta): si scrivono nel foglio
+        if (!readOnly && (payload.fixRows.length || merged.rescueRows.length)) {
+          for (const row of [...payload.fixRows, ...merged.rescueRows]) this.dirtySheetRows.add(row)
           LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
           this.schedule(id)
         }

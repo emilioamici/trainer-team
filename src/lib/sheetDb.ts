@@ -383,3 +383,41 @@ function formatCoach2027Row(s: WorkoutSession): [string, string, string, string]
 export type DoneColor = 'green' | 'orange' | null
 export const doneColorOf = (s: Pick<WorkoutSession, 'status'>): DoneColor => (s.status === 'done' ? 'green' : s.status === 'partial' ? 'orange' : null)
 
+/**
+ * Unisce le sedute lette dal foglio con quelle sul dispositivo.
+ * - Il foglio comanda, tranne per le righe con feedback ancora da inviare (`dirtyRows`).
+ * - Una seduta del foglio (id `sheet-…` o con `sheetRow`) non resta mai come copia locale: niente doppioni.
+ * - `rescueRows`: righe vuote nel foglio con un feedback dato sul dispositivo a una copia senza riga (che quindi non è mai partito):
+ *   si tiene e si scrive nel foglio.
+ */
+export function mergeSheetSessions(local: WorkoutSession[], fromSheet: WorkoutSession[], dirtyRows: ReadonlySet<number>): { sessions: WorkoutSession[]; rescueRows: number[] } {
+  const fromSheetCopy = (x: WorkoutSession) => !!x.sheetRow || x.id.startsWith('sheet-')
+  const byRow = new Map<number, WorkoutSession>()
+  const byId = new Map<string, WorkoutSession[]>()
+  for (const ls of local) {
+    if (ls.sheetRow) byRow.set(ls.sheetRow, ls)
+    byId.set(ls.id, [...(byId.get(ls.id) ?? []), ls])
+  }
+  const logged = (x?: WorkoutSession) => !!x && x.status !== 'planned'
+  const rescueRows: number[] = []
+  const sessions = fromSheet.map((rs) => {
+    const sameId = byId.get(rs.id) ?? []
+    // tra le copie, quella con il feedback (la più recente)
+    const cands = [rs.sheetRow ? byRow.get(rs.sheetRow) : undefined, ...sameId].filter((x): x is WorkoutSession => !!x)
+    const prev = cands.filter(logged).sort((a, b) => (b.logUpdatedAt || '').localeCompare(a.logUpdatedAt || ''))[0] ?? cands[0]
+    if (!prev) return rs
+    // solo una copia senza riga (non poteva essere inviata): se la riga del foglio è vuota perché qualcuno l'ha svuotata, vince il foglio
+    const rescue = !!rs.sheetRow && !dirtyRows.has(rs.sheetRow) && !rs.feedback && rs.status === 'planned' && logged(prev) && !prev.sheetRow
+    if (rescue) rescueRows.push(rs.sheetRow!)
+    const keepLocalLog = rescue || !!(rs.sheetRow && dirtyRows.has(rs.sheetRow))
+    const fb = keepLocalLog
+      ? prev.feedback
+      : rs.feedback
+        ? { ...rs.feedback, splits: prev.feedback?.splits ?? rs.feedback.splits, phases: prev.feedback?.phases ?? rs.feedback.phases, strava: prev.feedback?.strava ?? rs.feedback.strava }
+        : prev.feedback
+    return { ...rs, status: keepLocalLog ? prev.status : rs.status, feedback: fb, logUpdatedAt: keepLocalLog ? prev.logUpdatedAt : (rs.logUpdatedAt || prev.logUpdatedAt) }
+  })
+  const extraLocal = local.filter((ls) => !fromSheetCopy(ls))
+  return { sessions: [...sessions, ...extraLocal], rescueRows }
+}
+

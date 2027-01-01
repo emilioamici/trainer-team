@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.107',
+    date: '2027-01-01',
+    title: { it: 'Niente più allenamenti doppi', en: 'No more duplicate workouts' },
+    items: [
+      { it: 'Dopo aver riaperto l’app gli allenamenti del Google Sheet comparivano due volte: ora ognuno compare una volta sola e i doppioni già presenti spariscono alla prossima sincronizzazione.', en: 'After reopening the app, Google Sheet workouts appeared twice: now each one shows once and existing duplicates disappear at the next sync.' },
+      { it: 'Un feedback salvato su una copia doppia non si perde: viene scritto nel foglio.', en: 'Feedback saved on a duplicate copy is not lost: it is written to the sheet.' },
+    ],
+  },
+  {
     version: '2.0.106',
     date: '2027-01-01',
     title: { it: 'Feedback nel foglio secondo le regole del coach', en: 'Sheet feedback follows the coach’s rules' },
