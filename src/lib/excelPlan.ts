@@ -60,16 +60,44 @@ const metersOf = (s: string) => { const m = /\b(\d{2,4})\s*m\b/i.exec(s); return
 const paceOf = (s: string) => { const m = /@\s*([0-9]{1,2}['’:][0-9]{2}"?(?:\s*\/\s*[0-9]{1,2}"?)?)/.exec(s); return m ? m[1].trim() : undefined }
 
 interface Block { phase: 'warmup' | 'main' | 'cooldown'; title: string; sets?: string; reps?: string; distance?: string; pace?: string; rest?: string; load?: string; notes?: string; supersetId?: string }
-/** Ripetute: «3km fondo + 10x500 @3'30" con 1' rec + 2km fondo» → warm up · main set · cool down. */
-const intervalBlocks = (text: string): Block[] => {
-  const parts = text.split(/\s\+\s|\n/).map((x) => x.trim()).filter(Boolean)
+
+/** Divide l'allenamento sui «+» (e sugli a capo) che non stanno tra parentesi: «8 km fondo + 5x(100 forte + 100 lento)» → 2 parti. */
+const splitParts = (text: string): string[] => {
+  const out: string[] = []
+  let depth = 0, cur = ''
+  for (const ch of text) {
+    if (ch === '(' || ch === '[') depth++
+    else if ((ch === ')' || ch === ']') && depth > 0) depth--
+    if ((ch === '+' || ch === '\n') && depth === 0) { out.push(cur); cur = ''; continue }
+    cur += ch
+  }
+  out.push(cur)
+  return out.map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)
+}
+/** «6x500 …» senza unità: la ripetuta è in metri. */
+const repMetersOf = (p: string) => { const m = /^\d+\s*x\s*(\d{2,4})\b(?![.,]\d|\s*(?:k|'|’|"))/i.exec(p); return m ? `${m[1]} m` : undefined }
+/** Parte «facile» (riscaldamento / defaticamento): fondo, scarico (anche «scrico»), lento, riscaldamento, defaticamento, oppure solo una distanza («2 km»). */
+const isEasyPart = (p: string): boolean => {
+  const s = norm(p)
+  if (/\d+\s*x|variat|progressiv|ripetut|soglia|medio|forte|ritmo|@/.test(s)) return false
+  return /fondo|scari|scric|riscald|defat|lento|lenta|easy|warm|cool|jog|sciolt/.test(s) || /^\d+(?:[.,]\d+)?\s*(km|k|m)?$/.test(s)
+}
+
+/**
+ * Ripetute: «3km fondo + 10x500 @3'30" con 1' rec + 2km fondo» → warm up · main set · cool down.
+ * Anche più di 3 parti: la prima parte facile è il warm up, l'ultima il cool down, tutto quello che sta in mezzo è main set
+ * («2 km fondo + 6x500 + 3 km medio + 2 km defaticamento» → warm up · 2 main set · cool down).
+ */
+export const intervalBlocks = (text: string): Block[] => {
+  const parts = splitParts(text)
+  const n = parts.length
   return parts.map((p, i): Block => {
-    const easy = /fondo|scarico|riscald|defatic|lento/i.test(p) && !/\d+\s*x/i.test(p)
-    const phase = easy && i === 0 && parts.length > 1 ? 'warmup' : easy && i === parts.length - 1 && parts.length > 1 ? 'cooldown' : 'main'
+    const easy = n > 1 && isEasyPart(p)
+    const phase = easy && i === 0 ? 'warmup' : easy && i === n - 1 ? 'cooldown' : 'main'
     const sets = /^(\d+)\s*x/i.exec(p)?.[1]
-    const rest = /(\d+(?:['’]|''|")\d*\s*(?:"|'')?)\s*rec/i.exec(p)?.[1]
+    const rest = (/(\d+(?:['’]|''|")\d*\s*(?:"|'')?)\s*rec/i.exec(p) ?? /\b(?:rec(?:upero)?|re)\.?\s*(\d+(?:['’]|''|")\d*\s*(?:"|'')?)/i.exec(p))?.[1]
     const b: Block = { phase, title: p }
-    const dist = distanceOf(p) ?? metersOf(p); const pace = paceOf(p)
+    const dist = distanceOf(p) ?? metersOf(p) ?? repMetersOf(p); const pace = paceOf(p)
     if (sets) b.sets = sets
     if (dist) b.distance = dist
     if (pace) b.pace = pace

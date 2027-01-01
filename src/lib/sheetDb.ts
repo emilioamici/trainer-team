@@ -1,4 +1,4 @@
-import { guessDiscipline } from './excelPlan'
+import { guessDiscipline, intervalBlocks } from './excelPlan'
 import { FEELS } from './disciplines'
 import type { Feel, SheetSlot, Split, StrengthSheet, WorkoutBlock, WorkoutFeedback, WorkoutSession } from '../types'
 
@@ -162,14 +162,18 @@ export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athle
     const dist = distanceOf(planned)
     const pace = paceOf(planned)
     const rowNumber = r + 1 // 1-based per Google Sheets
+    // ripetute: il testo si divide in warm up · main set · cool down (anche più di un main set). Id stabili: il foglio si rilegge a ogni sync.
+    const blocks: WorkoutBlock[] = discipline === 'corsa_intervalli'
+      ? intervalBlocks(planned).map((b, i) => ({ ...b, id: `sheet-${rowNumber}-b${i + 1}` }))
+      : []
 
     sessions.push({
       id: `sheet-${rowNumber}`,
       date,
       title: planned.length > 80 ? `${planned.slice(0, 77)}…` : planned,
       discipline,
-      blocks: [],
-      ...(dist || pace ? { target: { ...(dist ? { distance: dist } : {}), ...(pace ? { pace } : {}) } } : {}),
+      blocks,
+      ...(!blocks.length && (dist || pace) ? { target: { ...(dist ? { distance: dist } : {}), ...(pace ? { pace } : {}) } } : {}),
       coachNotes: planned.length > 80 ? planned : '',
       createdBy: 'coach',
       planUpdatedAt: now,
