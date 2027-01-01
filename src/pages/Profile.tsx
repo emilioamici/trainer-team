@@ -379,7 +379,7 @@ export function SettingsContent({ onOpenTour, onOpenNews, onOpenInstall }: { onO
         <div className="flex items-center gap-3">
           <Mascot who="coach" kind="bust" className="h-14 w-14 shrink-0" />
           <div className="min-w-0">
-            <p className="text-title-large font-semibold leading-tight text-on-surface">Trainer Team</p>
+            <p className="text-title-large font-semibold leading-tight text-on-surface">Training Plan</p>
             <p className="text-label-medium text-primary">{t('Versione {v}', { v: APP_VERSION })}</p>
             <p className="text-body-small text-on-surface-variant">{t('Il tuo diario di allenamento con Google Sheets e Strava')}</p>
           </div>

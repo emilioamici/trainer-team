@@ -32,7 +32,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   await d.getByRole('button', { name: 'Ragazza' }).click()
   await d.getByRole('button', { name: /Prova la demo senza account/ }).click()
   const t = d.getByRole('dialog', { name: 'Tour guidato' }); await t.waitFor({ timeout: 8000 })
-  ok(/Benvenuto in Trainer Team/.test(await t.locator('h3').innerText()) && /di 12$/i.test(await t.locator('p.label').first().innerText()), 'demo da Gate: parte il tour atleta (12 passi)')
+  ok(/Benvenuto in Training Plan/.test(await t.locator('h3').innerText()) && /di 12$/i.test(await t.locator('p.label').first().innerText()), 'demo da Gate: parte il tour atleta (12 passi)')
   await c.close()
   const old = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
   await old.addInitScript(() => { localStorage.setItem('trainer:lang_chosen', '1'); localStorage.setItem('trainer:gate', 'skip'); localStorage.setItem('trainer:tutorial_completed', 'true') })

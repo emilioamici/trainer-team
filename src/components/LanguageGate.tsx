@@ -18,10 +18,10 @@ export function LanguageGate({ onDone }: { onDone: () => void }) {
     <div className="fixed inset-0 z-[80] overflow-y-auto bg-surface-container-high" role="dialog" aria-modal="true" aria-label="Lingua / Language">
       <Background />
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
-        <div className="mx-auto mb-6 flex flex-col items-center gap-3 text-center" role="img" aria-label="Trainer Team">
+        <div className="mx-auto mb-6 flex flex-col items-center gap-3 text-center" role="img" aria-label="Training Plan">
           <SportMascots className="h-[5.5rem]" />
           <span className="flex items-center gap-2.5">
-            <span className="text-2xl font-black tracking-tight text-on-surface">Trainer Team</span>
+            <span className="text-2xl font-black tracking-tight text-on-surface">Training Plan</span>
           </span>
         </div>
         <div className="bg-surface-container-low shadow-2 space-y-4 rounded-[2rem] p-5">

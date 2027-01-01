@@ -18,6 +18,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    version: '2.0.110',
+    date: '2027-01-01',
+    title: { it: 'Trainer Team ora si chiama Training Plan', en: 'Trainer Team is now called Training Plan' },
+    items: [
+      { it: 'Nuovo nome: l’app si chiama Training Plan, nel logo, nell’icona, nei PDF e nei messaggi condivisi.', en: 'New name: the app is now called Training Plan, in the logo, the icon, PDFs and shared messages.' },
+      { it: 'I tuoi dati, il collegamento a Google e quello con il coach restano come prima.', en: 'Your data, your Google connection and your coach link stay as they were.' },
+      { it: 'Se l’hai aggiunta alla schermata Home, il nuovo nome e la nuova icona possono comparire solo dopo qualche giorno, oppure togliendola e aggiungendola di nuovo.', en: 'If you added it to your Home Screen, the new name and icon may take a few days to show, or appear after you remove it and add it again.' },
+    ],
+  },
+  {
     version: '2.0.109',
     date: '2027-01-01',
     title: { it: 'Impostazioni e sincronizzazione in alto a destra', en: 'Settings and sync at the top right' },

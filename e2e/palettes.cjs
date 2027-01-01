@@ -37,7 +37,7 @@ const IDS = [['Notte viola', 'notte'], ['Caffè bordeaux', 'bordeaux'], ['Forest
   await p.locator('button', { hasText: /^Classico$/ }).click(); await p.waitForTimeout(250)
   ok((await p.evaluate(() => document.documentElement.dataset.palette)) === undefined, '«Classico» toglie la palette')
   await p.keyboard.press('Escape'); await p.waitForTimeout(700)
-  ok(await p.getByRole('img', { name: 'Trainer Team' }).count() === 1, 'col Classico torna il logo Trainer Team')
+  ok(await p.getByRole('img', { name: 'Training Plan' }).count() === 1, 'col Classico torna il logo Training Plan')
   ok(errs.length === 0, 'nessun errore in console ' + errs.join(' | '))
   await b.close()
 })().catch((e) => { console.error('ERRORE', e); process.exit(1) })
