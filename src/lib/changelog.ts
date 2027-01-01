@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.108',
+    date: '2027-01-01',
+    title: { it: 'Fasi degli allenamenti dal foglio del coach', en: 'Workout phases from the coach’s sheet' },
+    items: [
+      { it: 'Le ripetute del foglio del coach (es. «4 km fondo + 6x500 progressivi + 2 km defaticamento») si dividono da sole in Warm up, Main set e Cool down.', en: 'Intervals from the coach’s sheet (e.g. “4 km fondo + 6x500 progressivi + 2 km defaticamento”) are split into Warm up, Main set and Cool down automatically.' },
+      { it: 'Con più di tre parti, quelle in mezzo diventano più main set; i «+» tra parentesi restano nella stessa parte.', en: 'With more than three parts, the middle ones become several main sets; a “+” inside brackets stays in the same part.' },
+      { it: 'Vale anche per gli allenamenti già importati, alla prossima sincronizzazione.', en: 'It also applies to workouts already imported, at the next sync.' },
+    ],
+  },
+  {
     version: '2.0.106',
     date: '2027-01-01',
     title: { it: 'Feedback nel foglio secondo le regole del coach', en: 'Sheet feedback follows the coach’s rules' },

@@ -35,6 +35,31 @@ describe('sheetDb', () => {
     })
   })
 
+  it('divide le ripetute in warm up, main set e cool down (anche più di 3 parti)', () => {
+    const rows = [
+      ['Data', 'Allenamento previsto'],
+      [46393, '4 km fondo + 6x500 progressivi 1-6 re 1\'30" + 2 km defaticamento'],
+      [46394, '4 km fondo + 10 km variati (1 km a 3 45 + 1 km a 4 30) + 1 km scrico'],
+      [46395, '8 km fondo + 5x(100 forte + 100 lento)'],
+      [46396, '2 km riscaldamento + 6x400 @3\'40" + 3 km medio + 4x200 + 2 km defaticamento'],
+      [46397, '10 km scarico'],
+    ]
+    const { sessions } = parseProgramSheet('Programma 2027', rows)
+    const phases = (i: number) => sessions[i].blocks.map((b) => b.phase)
+    expect(sessions[0].blocks).toMatchObject([
+      { id: 'sheet-2-b1', phase: 'warmup', title: '4 km fondo', distance: '4 km' },
+      { id: 'sheet-2-b2', phase: 'main', title: '6x500 progressivi 1-6 re 1\'30"', sets: '6', distance: '500 m', rest: '1\'30"' },
+      { id: 'sheet-2-b3', phase: 'cooldown', title: '2 km defaticamento', distance: '2 km' },
+    ])
+    expect(sessions[0].target).toBeUndefined()
+    expect(phases(1)).toEqual(['warmup', 'main', 'cooldown'])
+    expect(sessions[1].blocks[1].title).toBe('10 km variati (1 km a 3 45 + 1 km a 4 30)')
+    expect(phases(2)).toEqual(['warmup', 'main'])
+    expect(sessions[2].blocks[1].title).toBe('5x(100 forte + 100 lento)')
+    expect(phases(3)).toEqual(['warmup', 'main', 'main', 'main', 'cooldown'])
+    expect(sessions[4]).toMatchObject({ discipline: 'fondo_lento', blocks: [], target: { distance: '10 km' } })
+  })
+
   it('legge le schede palestra ignorando le spunte x in colonna A', () => {
     const rows = [
       ['', 'SCHEDA PALESTRA 2027'],
