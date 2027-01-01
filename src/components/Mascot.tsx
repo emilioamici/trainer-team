@@ -3,7 +3,7 @@ import { useEngine } from '../state/store'
 
 export type MascotWho = 'atleta' | 'atleta-f' | 'coach' | 'coach-run' | (string & {})
 
-/** Le mascotte di Trainer Team. `auto` usa la mascotte scelta dall'atleta (sport + genere). */
+/** Le mascotte di Training Plan. `auto` usa la mascotte scelta dall'atleta (sport + genere). */
 export function Mascot({
   who = 'auto',
   kind = 'full',

@@ -43,13 +43,13 @@ export const installStep = (platform: Platform = detectPlatform()): TourStep => 
       t('Apri questa pagina in Safari (da altri browser la voce potrebbe non comparire).'),
       t('Tocca Condividi, il quadrato con la freccia verso l’alto.'),
       t('Scorri e scegli «Aggiungi alla schermata Home».'),
-      t('Tocca «Aggiungi»: l’icona di Trainer Team compare nella Home.'),
+      t('Tocca «Aggiungi»: l’icona di Training Plan compare nella Home.'),
     ] },
     { id: 'android', label: t('Android'), steps: [
       t('Apri questa pagina in Chrome.'),
       t('Tocca il menu ⋮ in alto a destra.'),
       t('Scegli «Installa app» (su alcuni telefoni «Aggiungi a schermata Home»).'),
-      t('Conferma con «Installa»: l’icona di Trainer Team compare nella Home.'),
+      t('Conferma con «Installa»: l’icona di Training Plan compare nella Home.'),
     ] },
   ],
 })
@@ -72,7 +72,7 @@ export const shouldAutoStartTour = (opts: { legacyDone?: boolean } = {}): boolea
 export const stepsFor = (_role: UserRole, opts: { standalone?: boolean; platform?: Platform } = {}): TourStep[] => {
   const install = (opts.standalone ?? isStandalone()) ? [] : [installStep(opts.platform)]
   return [
-    { id: 'welcome', mascot: true, title: t('Benvenuto in Trainer Team'), body: t('Con Trainer Team segui il tuo programma di allenamento, sincronizzi con Google Sheets e tieni traccia di ogni sessione.') },
+    { id: 'welcome', mascot: true, title: t('Benvenuto in Training Plan'), body: t('Con Training Plan segui il tuo programma di allenamento, sincronizzi con Google Sheets e tieni traccia di ogni sessione.') },
     { id: 'nav', target: 'nav', tab: 'today', title: t('Le sezioni dell’app'), body: t('Oggi mostra l’allenamento del giorno, Piano il calendario, Potenziamento le schede di palestra e Progressi le tue statistiche.') },
     { id: 'today', target: 'today-card', tab: 'today', title: t('L’allenamento di oggi'), body: t('Qui trovi i blocchi dell’allenamento, le note del coach e le indicazioni su carichi e recuperi.') },
     { id: 'feedback', target: 'today-feedback', tab: 'today', title: t('Completa e lascia il feedback'), body: t('Segna l’allenamento come completato, parziale o saltato, indica lo sforzo (RPE) e le sensazioni e scrivi un commento: si salva direttamente nel tuo Google Sheet.') },

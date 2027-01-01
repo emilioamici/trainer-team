@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'prompt', // l'aggiornamento lo applica <AutoUpdate> nei momenti sicuri (apertura o background, mai a metà di qualcosa)
       includeAssets: ['brand/*.png', 'brand/*.webp', 'icons/*.png', 'icons/*.svg', 'privacy.html', 'esempio-piano.json', 'push-sw.js'],
       manifest: {
-        name: 'Trainer Team',
-        short_name: 'Trainer Team',
+        name: 'Training Plan',
+        short_name: 'Training Plan',
         description: "Piani di allenamento per atleti e coach, sincronizzati su Google Drive.",
         lang: 'it',
         start_url: base,

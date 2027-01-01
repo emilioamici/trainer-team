@@ -87,7 +87,7 @@ export function NavDrawer({ tab, onChange, role }: { tab: Tab; onChange: (t: Tab
   return (
     <aside data-tour="nav" aria-label={t('Navigazione')} className="hidden h-full w-[17.5rem] shrink-0 select-none flex-col gap-1 overflow-y-auto bg-surface-container p-3 lg:flex">
       <p className="px-4 py-[1.125rem] text-title-large font-semibold text-on-surface">
-        Trainer <span className="text-primary">Team</span>
+        Training <span className="text-primary">Plan</span>
       </p>
       <nav className="flex flex-col gap-1">
         {items.map(({ id, label, icon: Icon }) => {

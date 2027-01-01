@@ -16,7 +16,7 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
   const head = sheet.getByRole('button', { name: /Info sull’app/ })
   ok(await head.count() === 1, 'Impostazioni: c’è la sezione «Info sull’app»')
   ok((await head.innerText()).includes(`Versione ${version}`), `sezione chiusa: riepilogo «Versione ${version}»`)
-  ok(await sheet.getByText(/Trainer Team · versione/).count() === 0, 'la vecchia riga della versione in fondo non c’è più')
+  ok(await sheet.getByText(/Training Plan · versione/).count() === 0, 'la vecchia riga della versione in fondo non c’è più')
   await head.click()
   ok(await sheet.getByText(`Versione ${version}`).count() >= 1, 'aperta: mostra la versione dell’app (da package.json)')
   ok(await sheet.getByText('Il tuo diario di allenamento con Google Sheets e Strava').count() === 1, 'aperta: la descrizione dell’app')
