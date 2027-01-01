@@ -137,4 +137,21 @@ describe('sheetDb', () => {
   it('foglio classico resta classico', () => {
     expect(parseProgramSheet('Programma 2026', [['Atleta'], ['Data', 'Allenamento previsto', 'Allenamento svolto']]).style).toBe('classic')
   })
+
+  it('foglio 2027: riconosciuto dalle colonne dei volumi e righe scritte nel formato vecchio da riscrivere', () => {
+    const header = ['Data', 'Allenamento previsto', 'Allenamento svolto', 'Passi al km', 'Sensazioni generali', 'Note per il coach', 'Q previsti km', 'F previsti km', 'M previsti km', 'D+ previsto m', 'Q svolti km', 'F svolti km', 'M svolti km', 'D+ svolto m', 'Km verificati']
+    const { style, sessions, fixRows } = parseProgramSheet('Programma 2027', [
+      ['Amici Emilio'],
+      header,
+      [46388, 'Riposo'],
+      [46389, '10 km scarico', 'Scarico > 4\'58" avg', '4\'58"', 'Bene · RPE 3/10', 'Tutto ok'],
+      [46390, '4 km fondo', 'Svolto', '', 'Buone', ''],
+    ])
+    expect(style).toBe('coach2027')
+    expect(fixRows).toEqual([4])
+    const s4 = sessions.find((x) => x.sheetRow === 4)!
+    expect(formatFeedbackRow(s4, style)).toEqual(['Svolto', '4\'58"', 'Buone', 'RPE 3/10 · Tutto ok'])
+    // anche leggendo solo fino alla colonna H il foglio resta riconosciuto
+    expect(parseProgramSheet('Programma 2027', [['A'], header.slice(0, 8)]).style).toBe('coach2027')
+  })
 })

@@ -608,6 +608,12 @@ export class Engine {
           strengthSheets: payload.strengthSheets.length ? payload.strengthSheets : local.strengthSheets,
         }
         r.seq++
+        // righe scritte dalle versioni precedenti fuori dalle regole del foglio (es. «Bene · RPE 3/10» nel menu Sensazioni): si riscrivono
+        if (!readOnly && payload.fixRows.length) {
+          for (const row of payload.fixRows) this.dirtySheetRows.add(row)
+          LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
+          this.schedule(id)
+        }
         r.dirty = !readOnly && this.dirtySheetRows.size > 0
         r.reconciled = true
         r.canEdit = true

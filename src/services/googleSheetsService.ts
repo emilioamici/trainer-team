@@ -64,6 +64,8 @@ export interface SheetDatabasePayload {
   gymSheet: string | null
   athleteName: string
   style: SheetStyle
+  /** righe da riscrivere nel formato del coach (vedi parseProgramSheet) */
+  fixRows: number[]
   sessions: WorkoutSession[]
   strengthSheets: StrengthSheet[]
 }
@@ -84,7 +86,7 @@ export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDat
   if (!programSheet) throw new DriveError(404, t('Foglio del programma non trovato nel file selezionato.'))
   const gymSheet = sheetTitles.find(isGymSheet) ?? null
 
-  const ranges = [`'${programSheet}'!A1:H1000`, ...(gymSheet ? [`'${gymSheet}'!A1:H200`] : [])]
+  const ranges = [`'${programSheet}'!A1:S1000`, ...(gymSheet ? [`'${gymSheet}'!A1:H200`] : [])]
   const qs = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&')
   const valRes = await sheetsCall(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values:batchGet?${qs}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
@@ -93,10 +95,10 @@ export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDat
   const progRows = valJson.valueRanges?.[0]?.values ?? []
   const gymRows = gymSheet ? (valJson.valueRanges?.[1]?.values ?? []) : []
 
-  const { athleteName, sessions, style } = parseProgramSheet(programSheet, progRows)
+  const { athleteName, sessions, style, fixRows } = parseProgramSheet(programSheet, progRows)
   const strengthSheets = gymRows.length ? parseGymSheet(gymRows) : []
 
-  return { spreadsheetId, title, programSheet, gymSheet, athleteName, style, sessions, strengthSheets }
+  return { spreadsheetId, title, programSheet, gymSheet, athleteName, style, fixRows, sessions, strengthSheets }
 }
 
 /** Scrive solo le colonne C, D, E, F della riga corrispondente all'allenamento (non tocca il resto del foglio). */

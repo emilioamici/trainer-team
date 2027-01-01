@@ -1,7 +1,7 @@
 {
   "name": "trainer-team",
   "private": true,
-  "version": "2.0.104",
+  "version": "2.0.106",
   "type": "module",
   "scripts": {
     "dev": "vite",
