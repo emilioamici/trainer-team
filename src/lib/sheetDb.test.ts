@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { doneColorOf, formatFeedbackRow, parseCellDate, parseGymSheet, parseProgramSheet, serialToIso } from './sheetDb'
+import { newAthlete, newDb, parseDb } from './db'
+import { doneColorOf, formatFeedbackRow, mergeSheetSessions, parseCellDate, parseGymSheet, parseProgramSheet, serialToIso } from './sheetDb'
 
 describe('sheetDb', () => {
   it('converte i seriali data di Google Sheets in YYYY-MM-DD', () => {
@@ -160,5 +161,26 @@ describe('sheetDb', () => {
     expect(doneColorOf({ status: 'partial' })).toBe('orange')
     expect(doneColorOf({ status: 'skipped' })).toBeNull()
     expect(doneColorOf({ status: 'planned' })).toBeNull()
+  })
+
+  it('niente doppioni dopo un riavvio: le sedute del foglio restano una sola, e il feedback dato a una copia si salva', () => {
+    const rows = [['Amici Emilio'], ['Data', 'Allenamento previsto', 'Allenamento svolto', 'Passi al km', 'Sensazioni generali', 'Note per il coach', 'Q previsti km'],
+      [46388, 'Riposo'], [46389, '10 km scarico'], [46390, '4 km fondo + 10 km variati']]
+    const first = parseProgramSheet('Programma 2027', rows).sessions
+    // copia salvata sul dispositivo e riletta: prima della correzione la riga del foglio andava persa
+    const cached = parseDb({ ...newDb(newAthlete('Emilio')), sessions: first }).sessions
+    expect(cached.map((x) => x.sheetRow)).toEqual([4, 5])
+    // copie senza riga (come nelle versioni precedenti), una con feedback
+    const old = first.map(({ sheetRow: _r, sheetName: _n, ...x }) => x as typeof x & { sheetRow?: number })
+    old[0] = { ...old[0], status: 'done', feedback: { feel: 'good', loggedAt: '' }, logUpdatedAt: '2027-01-02T10:00:00Z' }
+    const mine = { ...old[1], id: 's-mia', title: 'Corsa extra' }
+    const { sessions, rescueRows } = mergeSheetSessions([...first, ...old, mine], parseProgramSheet('Programma 2027', rows).sessions, new Set())
+    expect(sessions.map((x) => x.title)).toEqual(['10 km scarico', '4 km fondo + 10 km variati', 'Corsa extra'])
+    expect(sessions[0]).toMatchObject({ status: 'done', sheetRow: 4 })
+    expect(rescueRows).toEqual([4])
+    // riga svuotata nel foglio da qualcuno: vince il foglio
+    const cleared = mergeSheetSessions([{ ...first[0], status: 'done', feedback: { loggedAt: '' } }], parseProgramSheet('Programma 2027', rows).sessions, new Set())
+    expect(cleared.sessions[0].status).toBe('planned')
+    expect(cleared.rescueRows).toEqual([])
   })
 })

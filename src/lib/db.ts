@@ -188,6 +188,9 @@ export const parseSession = (raw: unknown): WorkoutSession | null => {
     logUpdatedAt: str(raw.logUpdatedAt) || base,
     updatedAt: base,
     ...(attendance && attendance.length > 0 ? { attendance } : {}),
+    // riga del Google Sheet collegato: senza, dopo un riavvio l'app non riconosce più le sedute del foglio e le raddoppia
+    ...(typeof raw.sheetRow === 'number' && Number.isInteger(raw.sheetRow) && raw.sheetRow > 0 ? { sheetRow: raw.sheetRow } : {}),
+    ...(typeof raw.sheetName === 'string' && raw.sheetName ? { sheetName: raw.sheetName } : {}),
   }
 }
 
