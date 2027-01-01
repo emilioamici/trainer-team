@@ -375,3 +375,11 @@ function formatCoach2027Row(s: WorkoutSession): [string, string, string, string]
   const colF = [fb?.rpe ? `RPE ${fb.rpe}/10` : '', fb?.comment?.trim() ?? ''].filter(Boolean).join(' · ')
   return [colC, colD, colE, colF]
 }
+
+/**
+ * Colore del testo di «Allenamento svolto» (regola di Emilio): verde se svolto come da programma, arancione se svolto in parte,
+ * nessun colore (quello del foglio) negli altri casi.
+ */
+export type DoneColor = 'green' | 'orange' | null
+export const doneColorOf = (s: Pick<WorkoutSession, 'status'>): DoneColor => (s.status === 'done' ? 'green' : s.status === 'partial' ? 'orange' : null)
+

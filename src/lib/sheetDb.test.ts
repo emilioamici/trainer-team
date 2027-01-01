@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFeedbackRow, parseCellDate, parseGymSheet, parseProgramSheet, serialToIso } from './sheetDb'
+import { doneColorOf, formatFeedbackRow, parseCellDate, parseGymSheet, parseProgramSheet, serialToIso } from './sheetDb'
 
 describe('sheetDb', () => {
   it('converte i seriali data di Google Sheets in YYYY-MM-DD', () => {
@@ -153,5 +153,12 @@ describe('sheetDb', () => {
     expect(formatFeedbackRow(s4, style)).toEqual(['Svolto', '4\'58"', 'Buone', 'RPE 3/10 · Tutto ok'])
     // anche leggendo solo fino alla colonna H il foglio resta riconosciuto
     expect(parseProgramSheet('Programma 2027', [['A'], header.slice(0, 8)]).style).toBe('coach2027')
+  })
+
+  it('colore della scritta di «Allenamento svolto»', () => {
+    expect(doneColorOf({ status: 'done' })).toBe('green')
+    expect(doneColorOf({ status: 'partial' })).toBe('orange')
+    expect(doneColorOf({ status: 'skipped' })).toBeNull()
+    expect(doneColorOf({ status: 'planned' })).toBeNull()
   })
 })

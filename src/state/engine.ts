@@ -13,7 +13,7 @@ import * as drive from '../services/googleDriveService'
 import * as sheets from '../services/googleSheetsService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
-import { formatFeedbackRow, type SheetStyle } from '../lib/sheetDb'
+import { doneColorOf, formatFeedbackRow, type SheetStyle } from '../lib/sheetDb'
 import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
@@ -552,7 +552,7 @@ export class Engine {
           const sess = r.db.sessions.find((x) => x.sheetRow === row)
           if (!sess) { this.dirtySheetRows.delete(row); continue }
           try {
-            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess, this.sheetStyle))
+            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess, this.sheetStyle), doneColorOf(sess))
           } catch (e) {
             // foglio in sola lettura (es. condiviso dal coach come «Visualizzatore»): i feedback restano nell'app, ma il programma si legge lo stesso
             if (e instanceof drive.DriveError && e.status === 403) { readOnly = true; break }

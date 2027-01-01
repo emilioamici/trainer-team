@@ -4,7 +4,7 @@
  * (oppure tramite URL/ID se accessibile). Il foglio RIEPILOGO non viene mai letto né modificato.
  */
 import { t } from '../i18n'
-import { parseGymSheet, parseProgramSheet, type SheetStyle } from '../lib/sheetDb'
+import { parseGymSheet, parseProgramSheet, type DoneColor, type SheetStyle } from '../lib/sheetDb'
 import type { StrengthSheet, WorkoutSession } from '../types'
 import { config, DriveError, getToken, hasSheetsScope } from './googleDriveService'
 
@@ -107,6 +107,7 @@ export async function writeSheetFeedback(
   sheetName: string,
   row: number,
   values: [string, string, string, string],
+  color: DoneColor = null,
 ): Promise<void> {
   const range = `'${sheetName}'!C${row}:F${row}`
   await sheetsCall(
@@ -117,6 +118,41 @@ export async function writeSheetFeedback(
       body: JSON.stringify({ range, majorDimension: 'ROWS', values: [values] }),
     },
   )
+  await colorDoneCell(spreadsheetId, sheetName, row, color)
+}
+
+/** Verde e arancione ben leggibili sia sullo sfondo chiaro sia su quello scuro del foglio. */
+const RGB: Record<'green' | 'orange', { red: number; green: number; blue: number }> = {
+  green: { red: 0.2, green: 0.66, blue: 0.33 }, // #34A853
+  orange: { red: 0.98, green: 0.55, blue: 0.0 }, // #FA8C00
+}
+const gids = new Map<string, number>()
+const sheetGid = async (spreadsheetId: string, sheetName: string): Promise<number | null> => {
+  const key = `${spreadsheetId}|${sheetName}`
+  if (gids.has(key)) return gids.get(key)!
+  const res = await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties(sheetId,title)`)
+  const j = (await res.json()) as { sheets?: { properties?: { sheetId?: number; title?: string } }[] }
+  for (const sh of j.sheets ?? []) if (sh.properties?.title !== undefined && sh.properties.sheetId !== undefined) gids.set(`${spreadsheetId}|${sh.properties.title}`, sh.properties.sheetId)
+  return gids.get(key) ?? null
+}
+
+/** Colora solo il testo della cella C della riga (senza toccare sfondo, bordi o altre formattazioni); `null` torna al colore del foglio. */
+export async function colorDoneCell(spreadsheetId: string, sheetName: string, row: number, color: DoneColor): Promise<void> {
+  const gid = await sheetGid(spreadsheetId, sheetName)
+  if (gid === null) return
+  await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}:batchUpdate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({
+      requests: [{
+        repeatCell: {
+          range: { sheetId: gid, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 2, endColumnIndex: 3 },
+          cell: { userEnteredFormat: { textFormat: color ? { foregroundColorStyle: { rgbColor: RGB[color] } } : {} } },
+          fields: 'userEnteredFormat.textFormat.foregroundColorStyle',
+        },
+      }],
+    }),
+  })
 }
 
 /** Apre Google Picker filtrato sui fogli di calcolo Google Sheets dell'utente. `fileId`: mostra solo quel foglio (es. da un link incollato) per dargli il permesso con un tocco. */

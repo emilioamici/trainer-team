@@ -15,6 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       { it: 'Il foglio 2027 del coach ora viene sempre riconosciuto: le sensazioni si scrivono con le voci del menu a tendina (Molto buone … Molto negative) e non più come «Bene · RPE 3/10».', en: 'The coach’s 2027 sheet is now always recognised: feelings are written with the dropdown values (Molto buone … Molto negative), no longer as “Bene · RPE 3/10”.' },
       { it: 'Le righe già scritte nel formato sbagliato vengono corrette da sole alla prossima sincronizzazione.', en: 'Rows already written in the wrong format are fixed automatically at the next sync.' },
+      { it: 'Nel foglio la scritta di «Allenamento svolto» diventa verde se l’allenamento è svolto come da programma e arancione se svolto in parte.', en: 'In the sheet, the “Allenamento svolto” text turns green when the workout was done as planned and orange when partly done.' },
     ],
   },
   {
