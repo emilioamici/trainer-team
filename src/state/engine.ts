@@ -553,7 +553,7 @@ export class Engine {
           const sess = r.db.sessions.find((x) => x.sheetRow === row)
           if (!sess) { this.dirtySheetRows.delete(row); continue }
           try {
-            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess, this.sheetStyle), doneColorOf(sess))
+            await sheets.writeSheetFeedback(this.sheetId, sess.sheetName || 'Programma 2027', row, formatFeedbackRow(sess, this.sheetStyle), doneColorOf(sess), sess.status === 'skipped')
           } catch (e) {
             // foglio in sola lettura (es. condiviso dal coach come «Visualizzatore»): i feedback restano nell'app, ma il programma si legge lo stesso
             if (e instanceof drive.DriveError && e.status === 403) { readOnly = true; break }

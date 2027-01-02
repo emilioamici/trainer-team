@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.112',
+    date: '2027-01-02',
+    title: { it: 'Allenamenti saltati in rosso nel foglio', en: 'Skipped workouts in red in the sheet' },
+    items: [
+      { it: 'Quando segni un allenamento come saltato, nel foglio del coach la scritta di «Allenamento previsto» diventa rossa. Se poi cambi idea, torna del colore di prima.', en: 'When you mark a workout as skipped, the “Allenamento previsto” text in the coach’s sheet turns red. If you change your mind, it goes back to its previous colour.' },
+      { it: 'Anche per un allenamento saltato le sensazioni che scegli finiscono in «Sensazioni generali».', en: 'For a skipped workout too, the feelings you pick go into “Sensazioni generali”.' },
+    ],
+  },
+  {
     version: '2.0.111',
     date: '2027-01-01',
     title: { it: 'Più schede nello stesso giorno di potenziamento', en: 'Several sheets on the same strength day' },
