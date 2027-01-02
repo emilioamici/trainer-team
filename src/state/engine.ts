@@ -14,6 +14,7 @@ import * as sheets from '../services/googleSheetsService'
 import * as push from '../services/pushService'
 import * as bridge from '../services/bridgeService'
 import { doneColorOf, formatFeedbackRow, mergeSheetSessions, type SheetStyle } from '../lib/sheetDb'
+import { applyExtras, emptyExtras, mergeExtras, parseExtras, sameExtras, stampExtras, type SheetExtras } from '../lib/sheetExtras'
 import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
@@ -71,6 +72,9 @@ export class Engine {
   })()
   // all'avvio si apre il piano PRINCIPALE (il primo nell'ordine scelto), non l'ultimo usato
   private storedActive: string | null = null
+  /** schede delle sedute del foglio (il foglio non le ha): sul dispositivo e in _duoDB/training-plan su Drive */
+  private extras: SheetExtras = (() => { try { return parseExtras(JSON.parse(LS.get('sheetExtras') || 'null'), LS.get('sheetId') || '') } catch { return emptyExtras(LS.get('sheetId') || '') } })()
+  private saveExtras() { LS.set('sheetExtras', JSON.stringify(this.extras)) }
   private planOrder: string[] = (() => { try { const v = JSON.parse(LS.get('planOrder') || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } })()
   demoEnabled = LS.get('demo') !== '0'
   profileName = LS.get('profileName') || ''
@@ -343,6 +347,9 @@ export class Engine {
         }
       }
       if (dirtyChanged) LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
+      if (this.extras.spreadsheetId !== this.sheetId) this.extras = emptyExtras(this.sheetId)
+      const stamped = stampExtras(prev.sessions, next.sessions, this.extras, nowISO())
+      if (stamped !== this.extras) { this.extras = stamped; this.saveExtras() }
     }
     const s = this.allSources().find((x) => x.id === id)
     if (s && s.kind !== 'demo') { r.dirty = true; r.status = this.online ? 'pending' : 'offline'; this.schedule(id) }
@@ -578,7 +585,7 @@ export class Engine {
             mascot: this.athleteMascot,
             updatedAt: nowISO(),
           },
-          sessions: merged.sessions,
+          sessions: applyExtras(merged.sessions, this.extrasFor(this.sheetId)),
           strengthSheets: payload.strengthSheets.length ? payload.strengthSheets : local.strengthSheets,
         }
         r.seq++
@@ -589,6 +596,8 @@ export class Engine {
           LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
           this.schedule(id)
         }
+        // schede scelte: si uniscono con la copia su Drive (se non riesce restano quelle del dispositivo, e si riprova alla prossima)
+        if (await this.syncExtras(this.sheetId)) { r.db = { ...r.db, sessions: applyExtras(r.db.sessions, this.extras) }; r.seq++ }
         r.dirty = !readOnly && this.dirtySheetRows.size > 0
         r.reconciled = true
         r.canEdit = true
@@ -641,6 +650,35 @@ export class Engine {
     }
     await this.persist(id)
     this.emit()
+  }
+
+  private extrasFor(sheetId: string): SheetExtras {
+    if (this.extras.spreadsheetId !== sheetId) { this.extras = emptyExtras(sheetId); this.saveExtras(); LS.set('sheetExtrasFile', null) }
+    return this.extras
+  }
+  /** Unisce le schede del dispositivo con il JSON su Drive e lo aggiorna. true se sul dispositivo è cambiato qualcosa. */
+  private async syncExtras(sheetId: string): Promise<boolean> {
+    try {
+      const local = this.extrasFor(sheetId)
+      let fileId = LS.get('sheetExtrasFile')
+      if (!fileId) fileId = await drive.findSheetExtrasFile(sheetId)
+      if (!fileId) {
+        if (!Object.keys(local.items).length) return false
+        LS.set('sheetExtrasFile', await drive.createSheetExtrasFile(sheetId, local))
+        this.saveExtras()
+        return false
+      }
+      LS.set('sheetExtrasFile', fileId)
+      let remote: SheetExtras
+      try { remote = parseExtras(await drive.download(fileId), sheetId) }
+      catch (e) { if (e instanceof drive.DriveError && e.status === 404) { LS.set('sheetExtrasFile', null) } throw e }
+      const merged = mergeExtras(this.extras, remote) // this.extras: rilette dopo l'attesa, con le scelte fatte nel frattempo
+      const changed = !sameExtras(merged, this.extras)
+      this.extras = merged
+      if (!sameExtras(merged, remote)) await drive.updateFile(fileId, merged)
+      this.saveExtras()
+      return changed
+    } catch { return false }
   }
 
   /** Il file di un piano è stato creato: lo ricordiamo dove serve. */

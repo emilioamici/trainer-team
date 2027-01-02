@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.113',
+    date: '2027-01-02',
+    title: { it: 'Le schede scelte non spariscono più', en: 'Chosen sheets no longer disappear' },
+    items: [
+      { it: 'Con il Google Sheet del coach, le schede impostate in un giorno di potenziamento restano dopo la sincronizzazione.', en: 'With the coach’s Google Sheet, the sheets set on a strength day stay after syncing.' },
+      { it: 'Le schede scelte si salvano anche sul tuo Drive, nella cartella _duoDB/training-plan: le ritrovi su tutti i tuoi dispositivi.', en: 'Chosen sheets are also saved to your Drive, in the _duoDB/training-plan folder: you find them on all your devices.' },
+    ],
+  },
+  {
     version: '2.0.112',
     date: '2027-01-02',
     title: { it: 'Colori dell’esito anche su «Allenamento previsto»', en: 'Outcome colours on “Allenamento previsto” too' },
