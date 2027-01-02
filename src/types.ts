@@ -25,6 +25,11 @@ export interface WorkoutBlock {
   notes?: string
   equipment?: string // attrezzo principale consigliato
   supersetId?: string // blocchi consecutivi con lo stesso id formano un superset
+  // foglio «Palestra» del coach: riga dell'esercizio e colonne «CARICHI UTILIZZATI DAL CLIENTE» (1° sett … 10° sett)
+  sheetRow?: number // riga 1-based
+  weekCol?: number // colonna (0-based) della 1° settimana
+  weeks?: number // quante settimane ha il foglio
+  loads?: string[] // pesi già scritti, una voce per settimana ('' = vuota)
 }
 
 /** Risultato di una fase di una corsa a intervalli (Warm up · Main set · Cool down), per esempio da Strava. */

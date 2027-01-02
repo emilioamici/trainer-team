@@ -6,12 +6,13 @@ import { AddChoiceSheet, GoalEditor } from './GoalEditor'
 import { StravaImportSheet } from './StravaImport'
 import { stravaAvailable } from '../services/stravaService'
 import { addDays } from '../lib/dates'
-import type { Source, TrainingPlanDatabase, UserRole, WorkoutSession } from '../types'
+import type { Source, TrainingPlanDatabase, UserRole, WorkoutBlock, WorkoutSession } from '../types'
 import { useEngine } from '../state/store'
 import { FeedbackSheet, WorkoutDetail, WorkoutEditor } from './Workout'
 import { TemplateNameSheet } from './TemplateSheets'
 import { QuickTimer, WorkoutTimer } from './WorkoutTimer'
-import { buildSteps } from '../lib/timer'
+import { buildSteps, parseSets } from '../lib/timer'
+import { suggestKg, wantsWeight, weightsOf } from '../lib/gymLoads'
 import { copyText } from '../lib/files'
 import { loadCoachMascotDataUrl, loadLogoDataUrl } from '../lib/logo'
 import { buildPlanPdf, planPdfFileName } from '../lib/planPdf'
@@ -60,6 +61,18 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
   const timerS = live(timerId)
   const timerAll = useMemo(() => (timerS ? timerBlocksOf(timerS, db?.strengthSheets) : []), [timerS, db?.strengthSheets])
   const timerSteps = useMemo(() => buildSteps(timerBlocks ? timerAll.filter((b) => timerBlocks.includes(b.id)) : timerAll), [timerAll, timerBlocks])
+  // palestra: «Avvia allenamento» chiede il peso a fine serie (solo a chi registra i propri allenamenti)
+  const gymBlocks = useMemo(() => (timerS?.discipline === 'potenziamento' && canLog ? timerAll.filter((b) => (!timerBlocks || timerBlocks.includes(b.id)) && wantsWeight(b)) : []), [timerS?.discipline, canLog, timerAll, timerBlocks])
+  const gym = timerS && src && gymBlocks.length ? {
+    blocks: gymBlocks,
+    suggest: (b: WorkoutBlock, set: number, cur: Record<string, number | null>) => suggestKg(b, set, e.loads(), { first: e.gymFirst(src.id), current: weightsOf(cur, b, parseSets(b.sets)) }),
+    onWeights: (w: Record<string, number | null>) => {
+      const entries = gymBlocks.map((b) => ({ block: b, kg: weightsOf(w, b, parseSets(b.sets)) })).filter((x) => x.kg.some((k) => typeof k === 'number'))
+      if (!entries.length) return
+      const r = e.saveGymLoads(src.id, timerS, entries)
+      e.notify(r.cells ? t('Pesi salvati: li scrivo nel foglio del coach') : r.outOfRange ? t('Pesi salvati nell’app: questa settimana non ha una colonna nel foglio') : t('Pesi salvati'))
+    },
+  } : undefined
   const suggestions = [...new Set((db?.sessions ?? []).map((s) => s.title).filter(Boolean))]
 
   // il coach (o chi può modificare il piano) sceglie tra allenamento e obiettivo; l'atleta che può solo registrare aggiunge un obiettivo
@@ -107,6 +120,7 @@ export function useWorkoutSheets(src: Source | null, db: TrainingPlanDatabase | 
           title={timerBlocks && timerS ? timerAll.filter((b) => timerBlocks.includes(b.id)).map((b) => b.title).filter(Boolean).join(' + ') || t('Timer') : timerS?.title || t('Allenamento')}
           steps={timerSteps}
           onClose={() => setTimerId(null)}
+          gym={gym}
           onFinish={canLog && timerS && !timerBlocks ? (min) => { setTimerId(null); setFbMin(min); setFbId(timerS.id) } : undefined}
         />
         <AddChoiceSheet open={!!choiceDate} onClose={() => setChoiceDate(null)}

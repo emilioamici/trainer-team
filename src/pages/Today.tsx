@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarOff, Check, ChevronDown, Download, Plus, Timer, UserCheck } from 'lucide-react'
+import { CalendarOff, Check, ChevronDown, Download, Dumbbell, Plus, Timer, UserCheck } from 'lucide-react'
 import { t } from '../i18n'
 import { SourcePicker, useActive } from '../components/common'
 import { StravaBadge, StravaLogo } from '../components/StravaBadge'
@@ -67,7 +67,7 @@ export default function Today({ onGoPlan }: { onGoPlan: (date?: string) => void 
         <BlockList interval={s.discipline === 'corsa_intervalli'} blocks={s.blocks} fits={fitFilesFor(s, fitLabels())} onTimer={(canLog || canEdit) && !isRun(s.discipline) ? (ids) => sheets.openTimer(s, ids) : undefined} />
         <FeedbackSummary fb={s.feedback} status={s.status} sheets={db.strengthSheets} />
         <div className="flex flex-wrap gap-2">
-          {(canLog || canEdit) && timerBlocksOf(s, db.strengthSheets).length > 0 && !isRun(s.discipline) && <button type="button" data-tour="today-timer" className="btn btn-tonal" aria-label={t('Avvia timer')} onClick={() => sheets.openTimer(s)}><Timer size={18} />{t('Timer')}</button>}
+          {(canLog || canEdit) && timerBlocksOf(s, db.strengthSheets).length > 0 && !isRun(s.discipline) && <button type="button" data-tour="today-timer" className={`btn btn-tonal ${s.discipline === 'potenziamento' ? 'w-full' : ''}`} aria-label={s.discipline === 'potenziamento' ? t('Avvia allenamento') : t('Avvia timer')} onClick={() => sheets.openTimer(s)}>{s.discipline === 'potenziamento' ? <><Dumbbell size={18} />{t('Avvia allenamento')}</> : <><Timer size={18} />{t('Timer')}</>}</button>}
           {canLog && <button type="button" data-tour="today-feedback" className={`btn flex-1 ${s.status === 'planned' ? 'btn-filled' : 'btn-tonal'}`} onClick={() => sheets.openFeedback(s)}><Check size={18} />{isGoal(s.discipline) ? (s.status === 'planned' ? t('Inserisci il risultato') : t('Modifica il risultato')) : s.status === 'planned' ? t('Completa & inserisci feedback') : t('Modifica feedback')}</button>}
           {(canEdit || (isGoal(s.discipline) && canLog)) && <button type="button" className="btn btn-tonal" onClick={() => sheets.openDetail(s)}>{t('Dettagli')}</button>}
         </div>
