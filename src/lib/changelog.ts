@@ -9,6 +9,15 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.112',
+    date: '2027-01-02',
+    title: { it: 'Colori dell’esito anche su «Allenamento previsto»', en: 'Outcome colours on “Allenamento previsto” too' },
+    items: [
+      { it: 'Nel foglio del coach anche la scritta di «Allenamento previsto» prende il colore dell’esito: verde se svolto, arancione se svolto in parte, rosso se saltato. Senza esito torna del colore di prima.', en: 'In the coach’s sheet the “Allenamento previsto” text takes the outcome colour too: green if done, orange if partly done, red if skipped. With no outcome it goes back to its previous colour.' },
+      { it: 'Anche per un allenamento saltato le sensazioni che scegli finiscono in «Sensazioni generali».', en: 'For a skipped workout too, the feelings you pick go into “Sensazioni generali”.' },
+    ],
+  },
+  {
     version: '2.0.111',
     date: '2027-01-01',
     title: { it: 'Più schede nello stesso giorno di potenziamento', en: 'Several sheets on the same strength day' },

@@ -147,6 +147,9 @@ describe('sheetDb', () => {
     expect(changed).toEqual(['Altro', '', 'Negative', 'Fatte 6 ripetute su 10'])
     const skipped = formatFeedbackRow({ ...base, id: 'sheet-16', title: 'Fondo', status: 'skipped', feedback: { loggedAt: '' } }, 'coach2027')
     expect(skipped[0]).toBe('Non svolto')
+    // saltato: le sensazioni inserite si scrivono lo stesso
+    const skippedFeel = formatFeedbackRow({ ...base, id: 'sheet-17', title: 'Fondo', status: 'skipped', feedback: { feel: 'bad', comment: 'Febbre', loggedAt: '' } }, 'coach2027')
+    expect(skippedFeel).toEqual(['Non svolto', '', 'Molto negative', 'Febbre'])
 
     const { sessions, style } = parseProgramSheet('Programma 2027', [
       ['Amici Emilio'],
