@@ -419,8 +419,8 @@ export function mergeSheetSessions(local: WorkoutSession[], fromSheet: WorkoutSe
       : rs.feedback
         ? { ...rs.feedback, splits: prev.feedback?.splits ?? rs.feedback.splits, phases: prev.feedback?.phases ?? rs.feedback.phases, strava: prev.feedback?.strava ?? rs.feedback.strava, ...(prev.feedback?.sheetSlots ? { sheetSlots: prev.feedback.sheetSlots } : {}) }
         : prev.feedback
-    // le schede scelte dall'atleta non stanno nel foglio: restano quelle del dispositivo
-    return { ...rs, status: keepLocalLog ? prev.status : rs.status, feedback: fb, logUpdatedAt: keepLocalLog ? prev.logUpdatedAt : (rs.logUpdatedAt || prev.logUpdatedAt), ...(prev.chosenSlots?.length ? { chosenSlots: prev.chosenSlots } : {}) }
+    // le schede (impostate con «Modifica» o scelte dall'atleta) non stanno nel foglio: restano quelle del dispositivo
+    return { ...rs, status: keepLocalLog ? prev.status : rs.status, feedback: fb, logUpdatedAt: keepLocalLog ? prev.logUpdatedAt : (rs.logUpdatedAt || prev.logUpdatedAt), ...(prev.chosenSlots?.length ? { chosenSlots: prev.chosenSlots } : {}), ...(prev.sheetSlots?.length ? { sheetSlots: prev.sheetSlots } : {}) }
   })
   const extraLocal = local.filter((ls) => !fromSheetCopy(ls))
   return { sessions: [...sessions, ...extraLocal], rescueRows }

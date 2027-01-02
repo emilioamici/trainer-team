@@ -221,6 +221,35 @@ export const ensureDbFolder = async (): Promise<string> => {
   return dbFolderId
 }
 
+let appFolderId: string | null = null
+/** Cartella di Training Plan sul Drive dell'utente: _duoDB/training-plan (creata se manca). */
+const ensureAppFolder = async (): Promise<string> => {
+  if (appFolderId) return appFolderId
+  const root = await ensureFolder('_duoDB', 'root')
+  appFolderId = await ensureFolder('training-plan', root)
+  return appFolderId
+}
+
+/** JSON dell'app legato a un Google Sheet (es. le schede scelte, che il foglio non ha): lo ritrova o null. */
+export const findSheetExtrasFile = async (spreadsheetId: string): Promise<string | null> => {
+  const q = encodeURIComponent(`appProperties has { key='trainerteam' and value='sheet-extras' } and appProperties has { key='sheet' and value='${spreadsheetId.replace(/[^\w-]/g, '')}' } and trashed=false`)
+  const j = await (await call(`${API}/files?q=${q}&orderBy=modifiedTime desc&pageSize=1&fields=files(id)`)).json()
+  return (j.files?.[0]?.id as string | undefined) ?? null
+}
+export const createSheetExtrasFile = async (spreadsheetId: string, json: unknown): Promise<string> => {
+  const make = async () => {
+    const parent = await ensureAppFolder()
+    const { type, body } = multipart({ name: `schede-foglio-${spreadsheetId.slice(0, 8)}.json`, mimeType: 'application/json', parents: [parent], appProperties: { trainerteam: 'sheet-extras', sheet: spreadsheetId }, writersCanShare: false }, JSON.stringify(json))
+    return call(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': type }, body })
+  }
+  let res: Response
+  try { res = await make() }
+  catch (e) { if (e instanceof DriveError && e.status === 404) { appFolderId = null; res = await make() } else throw e }
+  const id = (await res.json())?.id
+  if (typeof id !== 'string' || !id) throw new DriveError(0, 'File non creato')
+  return id
+}
+
 export const createFile = async (name: string, json: unknown, kind: 'athlete' | 'registry'): Promise<FileMeta> => {
   const make = async () => {
     const parent = await ensureDbFolder()
