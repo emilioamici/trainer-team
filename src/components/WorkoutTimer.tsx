@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Minus, Pause, Play, Plus, Volume2, VolumeX, X } from 'lucide-react'
 import { t } from '../i18n'
 import { Fixed, Sheet } from './ui'
 import { Mascot } from './Mascot'
 import { fmtClock, intervalSteps, totalSeconds, type TimerStep } from '../lib/timer'
+import { fmtKg, setKey, type SetWeights } from '../lib/gymLoads'
+import type { WorkoutBlock } from '../types'
 
 const SOUND_KEY = 'trainer:timerSound'
 const loadSound = () => {
@@ -17,10 +19,25 @@ interface Props {
   onClose: () => void
   /** chiamato dal tasto finale: minuti effettivi di allenamento */
   onFinish?: (minutes: number) => void
+  /**
+   * Allenamento in palestra («Avvia allenamento»): a fine serie degli esercizi in `blocks` si inserisce il peso usato,
+   * proposto da `suggest` (l'ultimo usato). `onWeights` riceve i pesi alla fine (o chiudendo a metà, se ce n'è qualcuno).
+   */
+  gym?: {
+    blocks: WorkoutBlock[]
+    suggest: (b: WorkoutBlock, set: number, current: SetWeights) => number | undefined
+    onWeights: (w: SetWeights) => void
+  }
 }
 
+const parseKg = (v: string): number | null => {
+  const n = parseFloat(v.replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
+}
+const stepOf = (kg: number) => (kg < 10 ? 1 : 2.5)
+
 /** Player a schermo intero: guida serie, recuperi e superset. Il tempo è calcolato su orologio reale (non perde colpi in background). */
-export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
+export function WorkoutTimer({ open, title, steps, onClose, onFinish, gym }: Props) {
   const [started, setStarted] = useState(false)
   const [idx, setIdx] = useState(0)
   const [remaining, setRemaining] = useState(0) // ms
@@ -28,6 +45,15 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
   const [elapsed, setElapsed] = useState(0) // ms
   const [sound, setSound] = useState(loadSound)
   const done = started && idx >= steps.length
+  // pesi della seduta (palestra) e campo della serie in corso
+  const [weights, setWeights] = useState<SetWeights>({})
+  const [kg, setKg] = useState('')
+  const weightsRef = useRef<SetWeights>({})
+  weightsRef.current = weights
+  const saved = useRef('') // pesi già consegnati (per non salvarli due volte)
+  const gymRef = useRef(gym)
+  gymRef.current = gym
+  const weighBlock = (st?: TimerStep) => (st && st.kind === 'manual' && st.blockId ? gym?.blocks.find((b) => b.id === st.blockId) : undefined)
 
   const ctx = useRef<AudioContext | null>(null)
   const last = useRef(0)
@@ -57,12 +83,45 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
     const s = steps[i]
     setRemaining((s?.seconds ?? 0) * 1000)
     last.current = Date.now()
+    // peso da proporre: quello già inserito per questa serie, altrimenti l'ultimo usato
+    const g = gymRef.current
+    const b = s && s.kind === 'manual' && s.blockId ? g?.blocks.find((x) => x.id === s.blockId) : undefined
+    if (g && b) {
+      const have = weightsRef.current[setKey(b.id, s.set ?? 1)]
+      const v = have !== undefined ? have : g.suggest(b, s.set ?? 1, weightsRef.current)
+      setKg(typeof v === 'number' ? fmtKg(v) : '')
+    }
   }, [steps])
+
+  const deliver = useCallback(() => {
+    const w = weightsRef.current
+    const sig = JSON.stringify(w)
+    if (!gymRef.current || !Object.values(w).some((x) => typeof x === 'number') || sig === saved.current) return
+    saved.current = sig
+    gymRef.current.onWeights(w)
+  }, [])
+
+  /** «Fatto» / «Serie fatta»: registra il peso della serie (palestra) e passa avanti. */
+  const complete = () => {
+    const b = weighBlock(steps[idx])
+    if (b) {
+      const k = setKey(b.id, steps[idx].set ?? 1)
+      const next = { ...weightsRef.current, [k]: parseKg(kg) }
+      weightsRef.current = next
+      setWeights(next)
+    }
+    goTo(idx + 1)
+  }
+
+  // fine allenamento: i pesi si salvano subito (anche se poi si chiude senza feedback)
+  useEffect(() => { if (done) deliver() }, [done, deliver])
+  const close = () => { deliver(); onClose() }
 
   // reset all'apertura
   useEffect(() => {
     if (!open) return
     setStarted(false); setIdx(0); setPaused(false); setElapsed(0)
+    setWeights({}); weightsRef.current = {}; saved.current = ''; setKg('')
     setRemaining((steps[0]?.seconds ?? 0) * 1000)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -129,12 +188,22 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
   const kindLabel = s?.kind === 'rest' ? t('Recupero') : s?.kind === 'work' ? t('Lavoro') : t('Esercizio')
   const accent = s?.kind === 'rest' ? 'text-success' : 'text-primary'
   const mins = Math.max(1, Math.round(elapsed / 60000))
+  const wb = weighBlock(s)
+  const bump = (d: number) => {
+    const cur = parseKg(kg) ?? 0
+    const n = Math.max(0, Math.round((cur + d * stepOf(cur)) * 100) / 100)
+    setKg(n > 0 ? fmtKg(n) : '')
+  }
+  const summary = gym ? gym.blocks.map((b) => {
+    const list = Object.entries(weights).filter(([k, v]) => k.startsWith(b.id + ':') && typeof v === 'number').sort(([a], [c]) => +a.split(':').pop()! - +c.split(':').pop()!).map(([, v]) => v as number)
+    return list.length ? { id: b.id, title: b.title, text: list.map(fmtKg).join(' / ') } : null
+  }).filter((x): x is { id: string; title: string; text: string } => !!x) : []
 
   return (
     <Fixed>
-      <div role="dialog" aria-label={t('Timer allenamento')} className="fixed inset-0 z-[70] flex flex-col bg-surface-container-high px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div role="dialog" aria-label={gym ? t('Allenamento') : t('Timer allenamento')} className="fixed inset-0 z-[70] flex flex-col bg-surface-container-high px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
-          <button className="icon-btn" aria-label={t('Chiudi timer')} onClick={onClose}><X size={20} /></button>
+          <button className="icon-btn" aria-label={gym ? t('Chiudi allenamento') : t('Chiudi timer')} onClick={close}><X size={20} /></button>
           <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">{title}</p>
           <button className="icon-btn" aria-label={sound ? t('Disattiva suoni') : t('Attiva suoni')} onClick={toggleSound}>
             {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
@@ -148,6 +217,7 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
             <p className="text-sm text-on-surface-variant">
               {t('{n} passaggi', { n: steps.length })}{total ? ` · ~${Math.ceil(total / 60)} min ${t('di tempo programmato')}` : ''}
             </p>
+            {gym && gym.blocks.length > 0 && <p className="max-w-xs text-sm font-medium">{t('A fine serie inserisci il peso usato: ti propongo l’ultimo.')}</p>}
             <p className="max-w-xs text-xs text-on-surface-variant">{t('Lo schermo resta acceso durante il timer. Su iPhone i suoni funzionano solo con l’app aperta.')}</p>
             <button className="btn btn-filled !px-10 !py-3.5 text-lg" onClick={start} disabled={!steps.length}>
               <Play size={20} />{t('Inizia')}
@@ -158,12 +228,17 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
             <Mascot className="h-52 drop-shadow-lg" />
             <h2 className="text-2xl font-extrabold">{t('Allenamento finito!')}</h2>
             <p className="text-sm text-on-surface-variant">{t('Tempo totale: {time}', { time: fmtClock(elapsed / 1000) })}</p>
+            {summary.length > 0 && (
+              <ul className="w-full max-w-xs space-y-1 rounded-lg bg-surface-container px-4 py-3 text-left text-sm" data-testid="gym-summary">
+                {summary.map((x) => <li key={x.id} className="flex justify-between gap-3"><span className="min-w-0 truncate">{x.title}</span><span className="shrink-0 font-semibold tabular-nums">{x.text} kg</span></li>)}
+              </ul>
+            )}
             {onFinish && (
               <button className="btn btn-filled w-full max-w-xs !py-3" onClick={() => onFinish(mins)}>
                 <Check size={18} />{t('Completa & inserisci feedback')}
               </button>
             )}
-            <button className="btn btn-tonal w-full max-w-xs" onClick={onClose}>{t('Chiudi')}</button>
+            <button className="btn btn-tonal w-full max-w-xs" onClick={close}>{t('Chiudi')}</button>
           </div>
         ) : (
           <>
@@ -181,8 +256,27 @@ export function WorkoutTimer({ open, title, steps, onClose, onFinish }: Props) {
                 <p className={`font-mono text-7xl font-extrabold tabular-nums ${accent}`} data-testid="timer-clock" aria-live="off">
                   {fmtClock(remaining / 1000)}
                 </p>
+              ) : wb ? (
+                <div className="flex flex-col items-center gap-3">
+                  <p className="label !mb-0 flex items-center gap-1.5"><Dumbbell size={16} />{t('Peso usato')}</p>
+                  <div className="flex items-center gap-3">
+                    <button type="button" className="btn btn-tonal !p-3" aria-label={t('Meno peso')} onClick={() => bump(-1)}><Minus size={20} /></button>
+                    <label className="flex items-baseline gap-1">
+                      <input
+                        className="w-28 rounded-lg bg-surface-container-highest px-2 py-2 text-center font-mono text-4xl font-extrabold tabular-nums outline-none focus:ring-2 focus:ring-primary"
+                        inputMode="decimal" aria-label={t('Peso usato (kg)')} data-testid="gym-kg" placeholder="—"
+                        value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
+                      />
+                      <span className="text-lg font-bold text-on-surface-variant">kg</span>
+                    </label>
+                    <button type="button" className="btn btn-tonal !p-3" aria-label={t('Più peso')} onClick={() => bump(1)}><Plus size={20} /></button>
+                  </div>
+                  <button className="btn btn-filled !px-10 !py-4 text-xl" onClick={complete}>
+                    <Check size={22} />{t('Serie fatta')}
+                  </button>
+                </div>
               ) : (
-                <button className="btn btn-filled !px-10 !py-4 text-xl" onClick={() => goTo(idx + 1)}>
+                <button className="btn btn-filled !px-10 !py-4 text-xl" onClick={complete}>
                   <Check size={22} />{t('Fatto')}
                 </button>
               )}

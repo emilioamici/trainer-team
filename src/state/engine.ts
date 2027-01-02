@@ -16,9 +16,10 @@ import * as bridge from '../services/bridgeService'
 import { doneColorOf, formatFeedbackRow, mergeSheetSessions, type SheetStyle } from '../lib/sheetDb'
 import { applyExtras, emptyExtras, mergeExtras, parseExtras, sameExtras, stampExtras, type SheetExtras } from '../lib/sheetExtras'
 import { DEFAULT_ATHLETE_MASCOT, DEFAULT_SPORT } from '../lib/mascots'
+import { firstGymDate, loadCells, rememberLoads, type LoadCell, type LoadMemory } from '../lib/gymLoads'
 import { coachRestricted, isCoachEmail } from '../lib/coachAccess'
 import { captureSession, getSession, health, logoutSession, workerUrl, WorkerError, type Health } from '../services/workerService'
-import type { AthleteMascotId, CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, SportId, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutSession, WorkoutTemplate } from '../types'
+import type { AthleteMascotId, CoachRegistry, RegistryEntry, ScheduleSlot, SessionStatus, SportId, Source, SyncStatus, TargetKind, TrainingPlanDatabase, UserRole, WorkoutBlock, WorkoutSession, WorkoutTemplate } from '../types'
 
 export const SYNC_EVERY_MS = 120_000
 export const DEBOUNCE_MS = 2_000
@@ -75,6 +76,46 @@ export class Engine {
   /** schede delle sedute del foglio (il foglio non le ha): sul dispositivo e in _duoDB/training-plan su Drive */
   private extras: SheetExtras = (() => { try { return parseExtras(JSON.parse(LS.get('sheetExtras') || 'null'), LS.get('sheetId') || '') } catch { return emptyExtras(LS.get('sheetId') || '') } })()
   private saveExtras() { LS.set('sheetExtras', JSON.stringify(this.extras)) }
+  /** nome del foglio palestra del coach (es. «Palestra base 2027»), per scrivere i pesi */
+  private gymSheet: string | null = LS.get('gymSheet')
+  /** ultimi pesi usati per esercizio (proposti nella serie successiva) */
+  private loadMemory: LoadMemory = (() => { try { const v = JSON.parse(LS.get('loadMemory') || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v as LoadMemory : {} } catch { return {} } })()
+  /** pesi ancora da scrivere nel foglio (senza rete si riprova alla prossima sincronizzazione) */
+  private pendingLoads: LoadCell[] = (() => { try { const v = JSON.parse(LS.get('pendingLoads') || '[]'); return Array.isArray(v) ? v as LoadCell[] : [] } catch { return [] } })()
+  loads = () => this.loadMemory
+  /** Prima palestra del programma del foglio (la «1° sett» del foglio palestra). */
+  gymFirst = (srcId: string) => (srcId === 'personal' && this.sheetId ? firstGymDate(this.rt.get(srcId)?.db?.sessions ?? []) : null)
+  /**
+   * Fine di un allenamento in palestra: ricorda i pesi e, con il foglio del coach, li scrive nella colonna della settimana.
+   * Restituisce quante celle andranno nel foglio e se la settimana è fuori dalle colonne del foglio.
+   */
+  saveGymLoads(srcId: string, session: WorkoutSession, entries: { block: WorkoutBlock; kg: (number | null)[] }[]): { cells: number; outOfRange: boolean } {
+    this.loadMemory = rememberLoads(this.loadMemory, entries, session.date)
+    LS.set('loadMemory', JSON.stringify(this.loadMemory))
+    if (srcId !== 'personal' || !this.sheetId || !this.gymSheet) return { cells: 0, outOfRange: false }
+    const { cells, outOfRange } = loadCells(this.gymSheet, entries, session.date, this.gymFirst(srcId))
+    if (cells.length) {
+      const k = (c: LoadCell) => `${c.sheet}|${c.row}|${c.col}`
+      const fresh = new Set(cells.map(k))
+      this.pendingLoads = [...this.pendingLoads.filter((c) => !fresh.has(k(c))), ...cells]
+      LS.set('pendingLoads', JSON.stringify(this.pendingLoads))
+      // anche nell'app, subito: il peso si ritrova prima della rilettura del foglio
+      const r = this.rt.get(srcId)
+      if (r?.db?.strengthSheets) {
+        r.db = { ...r.db, strengthSheets: r.db.strengthSheets.map((sh) => ({ ...sh, blocks: sh.blocks.map((b) => {
+          const c = cells.find((x) => x.row === b.sheetRow && b.weekCol !== undefined && b.weeks && x.col >= b.weekCol && x.col < b.weekCol + b.weeks)
+          if (!c || b.weekCol === undefined || !b.weeks) return b
+          const loads = Array.from({ length: b.weeks }, (_, i) => b.loads?.[i] ?? '')
+          loads[c.col - b.weekCol] = String(c.value)
+          return { ...b, loads }
+        }) })) }
+        r.seq++; void this.persist(srcId)
+      }
+      this.schedule(srcId)
+    }
+    this.emit()
+    return { cells: cells.length, outOfRange }
+  }
   private planOrder: string[] = (() => { try { const v = JSON.parse(LS.get('planOrder') || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } })()
   demoEnabled = LS.get('demo') !== '0'
   profileName = LS.get('profileName') || ''
@@ -569,7 +610,20 @@ export class Engine {
           this.dirtySheetRows.delete(row)
         }
         LS.set('dirtyRows', JSON.stringify([...this.dirtySheetRows]))
+        if (!readOnly && this.pendingLoads.length) {
+          const sent = this.pendingLoads
+          try {
+            await sheets.writeLoadCells(this.sheetId, sent)
+            this.pendingLoads = this.pendingLoads.filter((c) => !sent.includes(c))
+            LS.set('pendingLoads', JSON.stringify(this.pendingLoads))
+          } catch (e) {
+            if (e instanceof drive.DriveError && e.status === 403) readOnly = true
+            else throw e
+          }
+        }
         const payload = await sheets.readSpreadsheetDb(this.sheetId)
+        this.gymSheet = payload.gymSheet
+        LS.set('gymSheet', payload.gymSheet)
         this.sheetName = payload.title
         LS.set('sheetName', this.sheetName)
         this.sheetStyle = payload.style
@@ -598,7 +652,7 @@ export class Engine {
         }
         // schede scelte: si uniscono con la copia su Drive (se non riesce restano quelle del dispositivo, e si riprova alla prossima)
         if (await this.syncExtras(this.sheetId)) { r.db = { ...r.db, sessions: applyExtras(r.db.sessions, this.extras) }; r.seq++ }
-        r.dirty = !readOnly && this.dirtySheetRows.size > 0
+        r.dirty = !readOnly && (this.dirtySheetRows.size > 0 || this.pendingLoads.length > 0)
         r.reconciled = true
         r.canEdit = true
         if (readOnly) { keepError = true; r.error = t('Il foglio è in sola lettura: i tuoi feedback restano nell’app finché il coach non ti dà il permesso di modifica.') }

@@ -80,6 +80,16 @@ describe('sheetDb', () => {
     expect(sheets[1].blocks[0]).toMatchObject({ title: 'Squat', sets: '4', reps: '8', rest: "90''", load: '60 kg' })
   })
 
+  it('schede palestra: riga dell’esercizio, colonne dei carichi per settimana e «10-12» letto come data', () => {
+    const rows = [
+      ['x', 'GIORNO 1', '', '', '', '', '', '', '', 'CARICHI UTILIZZATI DAL CLIENTE'],
+      ['', 'Esercizio e variante', '', '', 'Serie', 'Reps / tempo', 'Recupero (s)', 'Carico', 'Indicazioni del coach', '1° sett', '2° sett', '3° sett'],
+      ['', 'Leg curl prono', '', '', 3, 46366, "75''", '', '', 30, '', '35'],
+    ]
+    const [sheet] = parseGymSheet(rows)
+    expect(sheet.blocks[0]).toMatchObject({ title: 'Leg curl prono', reps: '10-12', sheetRow: 3, weekCol: 9, weeks: 3, loads: ['30', '', '35'] })
+  })
+
   it('formatta correttamente il feedback per le colonne C, D, E, F nello stile del foglio', () => {
     const row = formatFeedbackRow({
       id: 'sheet-4',

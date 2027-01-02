@@ -195,26 +195,48 @@ export function parseProgramSheet(sheetName: string, rows: unknown[][]): { athle
 const GYM_SECTION = /^(attivazione|giorno\s*\d+|scheda\s*\w+|scarico|day\s*\d+|warm\s*up|cool\s*down)$/i
 const prettySection = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
+/** Colonne «1° sett», «2° sett»… (carichi utilizzati dal cliente): prima colonna e quante sono, consecutive. */
+const weekCols = (cells: string[]): { week?: number; weeks: number } => {
+  const isWeek = (c?: string) => !!c && /^\d+\s*[°ª^o]?\s*(sett|week|sett\.)/i.test(norm(c))
+  const week = cells.findIndex((c) => isWeek(c))
+  if (week < 0) return { weeks: 0 }
+  let weeks = 0
+  while (isWeek(cells[week + weeks])) weeks++
+  return { week, weeks }
+}
+
+/** «10-12» scritto dal coach diventa una data per Google Sheets (10 dicembre): torna «10-12». */
+const repsText = (raw: unknown, text: string): string => {
+  if (typeof raw !== 'number' || raw < 20000 || raw > 80000) return text
+  const iso = serialToIso(raw)
+  if (!iso) return text
+  return `${+iso.slice(8, 10)}-${+iso.slice(5, 7)}`
+}
+
 /**
  * Legge il foglio «Palestra ...» (es. Palestra base 2027) con sezioni ATTIVAZIONE, GIORNO 1, GIORNO 2, SCARICO.
  */
 export function parseGymSheet(rows: unknown[][]): StrengthSheet[] {
   const sections: { name: string; blocks: WorkoutBlock[] }[] = []
   let cur: { name: string; blocks: WorkoutBlock[] } | null = null
-  let cols: { ex: number; sets?: number; reps?: number; rest?: number; load?: number } | null = null
+  let cols: { ex: number; sets?: number; reps?: number; rest?: number; load?: number; week?: number; weeks: number } | null = null
   const now = new Date().toISOString()
 
   for (let r = 0; r < rows.length; r++) {
     const cells = (rows[r] ?? []).map(txt)
     // cerca titolo sezione (anche se in colonna A c'è una 'x' di spunta)
     const titleCandidate = cells.find((c, idx) => c && !(idx === 0 && /^x$/i.test(c)))
-    const nonMarker = cells.filter((c, idx) => c && !(idx === 0 && /^x$/i.test(c)))
+    // accanto al titolo può esserci l'intestazione «CARICHI UTILIZZATI DAL CLIENTE» delle colonne dei pesi
+    const nonMarker = cells.filter((c, idx) => c && !(idx === 0 && /^x$/i.test(c)) && !/^carichi\b/i.test(norm(c)))
     if (nonMarker.length === 1 && titleCandidate && GYM_SECTION.test(norm(titleCandidate))) {
       cur = { name: prettySection(titleCandidate), blocks: [] }
       sections.push(cur)
       cols = null
       continue
     }
+
+    // in fondo al foglio le istruzioni del coach («COME UTILIZZARE IL MODELLO»): non sono esercizi
+    if (nonMarker.length === 1 && titleCandidate && /^(come utilizzare|istruzioni|how to use)/i.test(norm(titleCandidate))) { cur = null; cols = null; continue }
 
     const exIdx = cells.findIndex((c) => /^esercizi|^exercise/i.test(norm(c)))
     if (exIdx >= 0) {
@@ -228,6 +250,7 @@ export function parseGymSheet(rows: unknown[][]): StrengthSheet[] {
         reps: f(/^rep|^rip/),
         rest: f(/^recuper|^rest|^rec\b/),
         load: f(/^carico|^peso|^kg|^load/),
+        ...weekCols(cells),
       }
       continue
     }
@@ -237,9 +260,15 @@ export function parseGymSheet(rows: unknown[][]): StrengthSheet[] {
     if (!title) continue
     const b: WorkoutBlock = { id: `gym-${sections.length}-${cur.blocks.length + 1}`, phase: 'main', title }
     if (cols.sets !== undefined && cells[cols.sets]) b.sets = cells[cols.sets]
-    if (cols.reps !== undefined && cells[cols.reps]) b.reps = cells[cols.reps]
+    if (cols.reps !== undefined && cells[cols.reps]) b.reps = repsText(rows[r]?.[cols.reps], cells[cols.reps])
     if (cols.rest !== undefined && cells[cols.rest]) b.rest = cells[cols.rest]
     if (cols.load !== undefined && cells[cols.load]) b.load = cells[cols.load]
+    b.sheetRow = r + 1
+    if (cols.week !== undefined && cols.weeks) {
+      b.weekCol = cols.week
+      b.weeks = cols.weeks
+      b.loads = Array.from({ length: cols.weeks }, (_, i) => cells[cols!.week! + i] ?? '')
+    }
     cur.blocks.push(b)
   }
 

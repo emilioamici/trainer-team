@@ -4,6 +4,7 @@
  * (oppure tramite URL/ID se accessibile). Il foglio RIEPILOGO non viene mai letto né modificato.
  */
 import { t } from '../i18n'
+import { colLetter, type LoadCell } from '../lib/gymLoads'
 import { parseGymSheet, parseProgramSheet, type DoneColor, type SheetStyle } from '../lib/sheetDb'
 import type { StrengthSheet, WorkoutSession } from '../types'
 import { config, DriveError, getToken, hasSheetsScope } from './googleDriveService'
@@ -86,7 +87,7 @@ export async function readSpreadsheetDb(spreadsheetId: string): Promise<SheetDat
   if (!programSheet) throw new DriveError(404, t('Foglio del programma non trovato nel file selezionato.'))
   const gymSheet = sheetTitles.find(isGymSheet) ?? null
 
-  const ranges = [`'${programSheet}'!A1:S1000`, ...(gymSheet ? [`'${gymSheet}'!A1:H200`] : [])]
+  const ranges = [`'${programSheet}'!A1:S1000`, ...(gymSheet ? [`'${gymSheet}'!A1:AF200`] : [])]
   const qs = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join('&')
   const valRes = await sheetsCall(
     `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values:batchGet?${qs}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
@@ -121,6 +122,17 @@ export async function writeSheetFeedback(
   )
   await colorDoneCell(spreadsheetId, sheetName, row, color)
   await colorPlannedCell(spreadsheetId, sheetName, row, skipped ? 'red' : color)
+}
+
+/** Pesi della palestra nelle colonne «CARICHI UTILIZZATI DAL CLIENTE» (RAW: «10/12» resta testo e non diventa una data). */
+export async function writeLoadCells(spreadsheetId: string, cells: LoadCell[]): Promise<void> {
+  if (!cells.length) return
+  const data = cells.map((c) => { const range = `'${c.sheet}'!${colLetter(c.col)}${c.row}`; return { range, majorDimension: 'ROWS', values: [[c.value]] } })
+  await sheetsCall(`${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({ valueInputOption: 'RAW', data }),
+  })
 }
 
 /** Verde e arancione ben leggibili sia sullo sfondo chiaro sia su quello scuro del foglio. */

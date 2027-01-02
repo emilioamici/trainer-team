@@ -9,6 +9,16 @@ export type ChangelogEntry = { version: string; date: string; title: Bilingual; 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.114',
+    date: '2027-01-02',
+    title: { it: 'Avvia allenamento: i pesi della palestra', en: 'Start workout: your gym weights' },
+    items: [
+      { it: 'Nei giorni di palestra «Avvia timer» diventa «Avvia allenamento»: a fine serie inserisci il peso usato, l’app ti propone l’ultimo.', en: 'On gym days “Start timer” becomes “Start workout”: at the end of each set enter the weight you used, the app suggests the last one.' },
+      { it: 'Con il Google Sheet del coach i pesi vanno nel foglio palestra, nelle colonne «Carichi utilizzati dal cliente» della settimana giusta.', en: 'With the coach’s Google Sheet the weights go into the gym sheet, in the “Carichi utilizzati dal cliente” column of the right week.' },
+      { it: 'Le ripetizioni come «10-12» non diventano più un numero strano.', en: 'Reps such as “10-12” no longer turn into an odd number.' },
+    ],
+  },
+  {
     version: '2.0.113',
     date: '2027-01-02',
     title: { it: 'Le schede scelte non spariscono più', en: 'Chosen sheets no longer disappear' },

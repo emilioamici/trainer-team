@@ -89,7 +89,18 @@ export const parseBlock = (raw: unknown): WorkoutBlock | null => {
     sets: opt(raw.sets), reps: opt(raw.reps), distance: opt(raw.distance), duration: opt(raw.duration),
     pace: opt(raw.pace), zone: opt(raw.zone), load: opt(raw.load), rest: opt(raw.rest), notes: opt(raw.notes),
     equipment: opt(raw.equipment), supersetId: opt(raw.supersetId),
+    ...sheetPos(raw),
   }
+}
+
+/** Posizione dell'esercizio nel foglio palestra del coach (solo se valida). */
+const sheetPos = (raw: Record<string, unknown>): Pick<WorkoutBlock, 'sheetRow' | 'weekCol' | 'weeks' | 'loads'> => {
+  const int = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined)
+  const sheetRow = int(raw.sheetRow, 10000)
+  if (!sheetRow) return {}
+  const weekCol = int(raw.weekCol, 200), weeks = int(raw.weeks, 60)
+  const loads = Array.isArray(raw.loads) ? raw.loads.slice(0, 60).map((x) => (typeof x === 'string' ? x.slice(0, 40) : '')) : undefined
+  return { sheetRow, ...(weekCol !== undefined && weeks ? { weekCol, weeks, ...(loads ? { loads } : {}) } : {}) }
 }
 
 /** Una misurazione letta da un file: data valida, valore numerico, misura nota o personalizzata con nome; altrimenti si scarta. */

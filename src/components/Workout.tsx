@@ -340,7 +340,7 @@ export function WorkoutDetail({
               )}
               {!run && !goal && onStartTimer && timerCount > 0 && (
                 <button className="btn btn-tonal flex-1 !py-3" onClick={() => onStartTimer(s)}>
-                  <Timer size={18} />{t('Avvia timer')}
+                  {s.discipline === 'potenziamento' ? <><Dumbbell size={18} />{t('Avvia allenamento')}</> : <><Timer size={18} />{t('Avvia timer')}</>}
                 </button>
               )}
               {canLog && (
