@@ -31,7 +31,7 @@ describe('colore di «Allenamento svolto»', () => {
     vi.unstubAllGlobals()
   })
 
-  it('saltato: «Allenamento previsto» in rosso, e al ripristino torna il colore di prima (es. arancione del coach)', async () => {
+  it('«Allenamento previsto»: rosso saltato, verde svolto, arancione in parte; senza esito torna il colore di prima (es. arancione del coach)', async () => {
     const store = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) })
     const orange = { rgbColor: { red: 1, green: 0.6, blue: 0 } }
@@ -47,14 +47,18 @@ describe('colore di «Allenamento svolto»', () => {
       return Response.json({})
     }))
     const { colorPlannedCell } = await import('./googleSheetsService')
-    await colorPlannedCell('ID2', 'Programma 2027', 12, true)
+    await colorPlannedCell('ID2', 'Programma 2027', 12, 'red')
     expect(sent[0]).toEqual({ foregroundColorStyle: { rgbColor: { red: 0.85, green: 0.19, blue: 0.15 } } })
-    await colorPlannedCell('ID2', 'Programma 2027', 12, true) // già rosso: niente
+    await colorPlannedCell('ID2', 'Programma 2027', 12, 'red') // già rosso: niente
     expect(sent).toHaveLength(1)
-    await colorPlannedCell('ID2', 'Programma 2027', 12, false)
-    expect(sent[1]).toEqual({ foregroundColorStyle: orange })
-    await colorPlannedCell('ID2', 'Programma 2027', 12, false) // colore del coach: non si tocca
-    expect(sent).toHaveLength(2)
+    await colorPlannedCell('ID2', 'Programma 2027', 12, 'green') // da saltato a svolto: verde, senza perdere l'arancione del coach
+    expect(sent[1]).toEqual({ foregroundColorStyle: { rgbColor: { red: 0.2, green: 0.66, blue: 0.33 } } })
+    await colorPlannedCell('ID2', 'Programma 2027', 12, 'orange')
+    expect(sent[2]).toEqual({ foregroundColorStyle: { rgbColor: { red: 0.98, green: 0.55, blue: 0 } } })
+    await colorPlannedCell('ID2', 'Programma 2027', 12, null)
+    expect(sent[3]).toEqual({ foregroundColorStyle: orange })
+    await colorPlannedCell('ID2', 'Programma 2027', 12, null) // colore del coach: non si tocca
+    expect(sent).toHaveLength(4)
     vi.unstubAllGlobals()
   })
 })

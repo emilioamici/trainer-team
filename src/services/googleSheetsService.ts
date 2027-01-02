@@ -120,7 +120,7 @@ export async function writeSheetFeedback(
     },
   )
   await colorDoneCell(spreadsheetId, sheetName, row, color)
-  await colorPlannedCell(spreadsheetId, sheetName, row, skipped)
+  await colorPlannedCell(spreadsheetId, sheetName, row, skipped ? 'red' : color)
 }
 
 /** Verde e arancione ben leggibili sia sullo sfondo chiaro sia su quello scuro del foglio. */
@@ -159,15 +159,19 @@ export async function colorDoneCell(spreadsheetId: string, sheetName: string, ro
 
 /** Rosso per «Allenamento previsto» quando l'allenamento è saltato (regola di Emilio). */
 const RED = { red: 0.85, green: 0.19, blue: 0.15 } // #D93025
+type PlannedColor = DoneColor | 'red'
+const APP_RGB = { ...RGB, red: RED }
 type ColorStyle = { rgbColor?: { red?: number; green?: number; blue?: number }; themeColor?: string }
-const isRed = (c?: ColorStyle) => !!c?.rgbColor && (['red', 'green', 'blue'] as const).every((k) => Math.abs((c.rgbColor![k] ?? 0) - RED[k]) < 0.02)
+const same = (c: ColorStyle | undefined, rgb: { red: number; green: number; blue: number }) => !!c?.rgbColor && (['red', 'green', 'blue'] as const).every((k) => Math.abs((c.rgbColor![k] ?? 0) - rgb[k]) < 0.02)
+const appColorOf = (c?: ColorStyle): PlannedColor => ((Object.keys(APP_RGB) as (keyof typeof APP_RGB)[]).find((k) => same(c, APP_RGB[k])) ?? null)
 const savedKey = (id: string, sheet: string, row: number) => `trainer:sheetB:${id}:${sheet}:${row}`
 
 /**
- * Cella B (allenamento previsto): testo rosso se saltato. Il colore che aveva prima (es. l'arancione delle gare scelto dal coach)
- * si ricorda sul dispositivo e torna quando l'allenamento non è più saltato. Non tocca un colore che non ha messo l'app.
+ * Cella B (allenamento previsto), stessi colori dell'esito (regola di Emilio): verde svolto, arancione in parte, rosso saltato.
+ * Il colore che aveva prima (es. l'arancione delle gare scelto dal coach) si ricorda sul dispositivo e torna quando l'allenamento
+ * non ha più un esito. Un colore che non ha messo l'app non si perde mai.
  */
-export async function colorPlannedCell(spreadsheetId: string, sheetName: string, row: number, skipped: boolean): Promise<void> {
+export async function colorPlannedCell(spreadsheetId: string, sheetName: string, row: number, color: PlannedColor): Promise<void> {
   const gid = await sheetGid(spreadsheetId, sheetName)
   if (gid === null) return
   const a1 = encodeURIComponent(`'${sheetName}'!B${row}`)
@@ -175,11 +179,13 @@ export async function colorPlannedCell(spreadsheetId: string, sheetName: string,
   const j = (await cur.json()) as { sheets?: { data?: { rowData?: { values?: { userEnteredFormat?: { textFormat?: { foregroundColorStyle?: ColorStyle } } }[] }[] }[] }[] }
   const now = j.sheets?.[0]?.data?.[0]?.rowData?.[0]?.values?.[0]?.userEnteredFormat?.textFormat?.foregroundColorStyle
   const key = savedKey(spreadsheetId, sheetName, row)
+  const current = appColorOf(now)
   let next: ColorStyle | null | undefined
-  if (skipped && !isRed(now)) {
-    try { localStorage.setItem(key, JSON.stringify(now ?? null)) } catch { /* ignora */ }
-    next = { rgbColor: RED }
-  } else if (!skipped && isRed(now)) {
+  if (color && current !== color) {
+    // il colore del coach si salva solo la prima volta (quando non c'è ancora un colore dell'app)
+    if (!current) try { localStorage.setItem(key, JSON.stringify(now ?? null)) } catch { /* ignora */ }
+    next = { rgbColor: APP_RGB[color] }
+  } else if (!color && current) {
     let saved: ColorStyle | null = null
     try { saved = JSON.parse(localStorage.getItem(key) ?? 'null') as ColorStyle | null; localStorage.removeItem(key) } catch { /* ignora */ }
     next = saved
